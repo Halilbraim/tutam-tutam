@@ -15,7 +15,7 @@ export class Girdi {
     this.dustu = -1e9; this.istek = 0; this.sonIstek = 0; this.birakti = false;
     document.addEventListener('pointerlockchange', () => {
       const k = document.pointerLockElement === alan, vardi = this.kilit; this.kilit = k;
-      if (k) { this.istek = 0; if (G.kip !== 'oyun') this.coz(); return; }
+      if (k) { this.istek = 0; if (G.kip !== 'oyun' && G.kip !== 'giris') this.coz(); return; }
       if (vardi && !this.birakti && G.kip === 'oyun') { this.dustu = performance.now(); G.menuAc(); } this.birakti = false;
     });
     // Tam ekranda Esc'i de oyun alır: menü tam ekrandan çıkmadan açılır, dönüşte fare hemen kilitlenir

@@ -1,7 +1,7 @@
 // Birinci şahıs hareket. Makine ve araçlar baktığın yöne döner; yaya aletlerinde göz alete göre alçalır.
 import * as THREE from 'three';
 import { aletBilgi, deger, kesHizi } from './ekonomi.js';
-import { IC, MAKINELER, ENGEL, KALE_DUVAR } from './stadyum.js';
+import { IC, MAKINELER, ENGEL, KALE_DUVAR, itele } from './stadyum.js';
 
 const sar = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Oyuncu {
@@ -35,12 +35,8 @@ export class Oyuncu {
     const fark = sar(this.yon - this.govde), dn = Math.sign(fark) * Math.min(Math.abs(fark), d * (arac ? 1.1 + 0.5 * Math.min(2, this.hiz) : 5)); this.govde = sar(this.govde + dn); this.don += ((d ? dn / d : 0) - this.don) * Math.min(1, d * 8);
     // tribün duvarı ve alım makineleri
     const px = IC.x - 0.9, pz = IC.z - 0.9, r = IC.r - 0.9, cx = Math.max(-(px - r), Math.min(px - r, this.x)), cz = Math.max(-(pz - r), Math.min(pz - r, this.z)), ux = this.x - cx, uz = this.z - cz, u = Math.hypot(ux, uz); if (u > r) { this.x = cx + ux / u * r; this.z = cz + uz / u * r; }
-    const it = (mx, mz, my, w, h, ka) => { // dönük dikdörtgen: en yakın kenardan dışarı iter
-      const c = Math.cos(my), s = Math.sin(my), dx = this.x - mx, dz = this.z - mz; let a = dx * c - dz * s - ka, b = dx * s + dz * c; w += 0.3; h += 0.3; if (Math.abs(a) >= w || Math.abs(b) >= h) return;
-      if (w - Math.abs(a) < h - Math.abs(b)) a = a >= 0 ? w : -w; else b = b >= 0 ? h : -h; a += ka; this.x = mx + a * c + b * s; this.z = mz - a * s + b * c;
-    };
-    for (let i = 0; i < G.makineSay(); i++) it(...MAKINELER[i], 3.1, 0.75, -0.35); for (const e of ENGEL) if (Math.abs(e[0] - this.x) + Math.abs(e[1] - this.z) < 8) it(...e, 0);
-    if (Math.abs(this.x) > 50 && Math.abs(this.z) < 6) { const s = this.x < 0 ? 0 : 1; if (G.stad.kale[s].userData.y < 1.2) for (const e of KALE_DUVAR[s]) it(...e, 0); }
+    for (let i = 0; i < G.makineSay(); i++) itele(this, ...MAKINELER[i], 3.1, 0.75, -0.35); for (const e of ENGEL) if (Math.abs(e[0] - this.x) + Math.abs(e[1] - this.z) < 8) itele(this, ...e);
+    if (Math.abs(this.x) > 50 && Math.abs(this.z) < 6) { const s = this.x < 0 ? 0 : 1; if (G.stad.kale[s].userData.y < 1.2) for (const e of KALE_DUVAR[s]) itele(this, ...e); }
     // kamera
     this.goz += (a.goz - this.goz) * Math.min(1, d * 6); this.adim += this.hiz * d * (arac ? 0.4 : 2.1); this.sars *= Math.exp(-d * 9);
     const b = arac ? 0.006 : 0.028, az = Math.min(1, this.hiz / 3), y = this.goz + Math.sin(this.adim * 2) * b * az + Math.sin(performance.now() * 0.06) * this.sars * 0.012;

@@ -1,6 +1,6 @@
 # TUTAM TUTAM
 
-Tarayıcıda çalışan birinci şahıs çim biçme oyunu. Koca stadyumda milyonlarca tutam çim, elinde bir tırnak makası var. Zorluğu seç; kes, sat, geliştir, bütün sahayı bitir.
+Tarayıcıda çalışan birinci şahıs çim biçme oyunu. Koca stadyumda milyonlarca tutam çim, elinde bir tırnak makası var. Takımını ve zorluğunu seç, tünelden sahaya çık; kes, sat, geliştir, bütün sahayı bitir.
 
 ![Traktörle biçilen saha](belge/traktor.jpg)
 
@@ -12,6 +12,7 @@ Tarayıcıda çalışan birinci şahıs çim biçme oyunu. Koca stadyumda milyon
 |---|---|
 | ![Başlık ekranı](belge/baslik.jpg) | ![Tırnak makası](belge/tirnak.jpg) |
 | ![Çim alım makinesi](belge/satis.jpg) | ![Stadyum](belge/stadyum.jpg) |
+| ![Yenilenmeden önceki stadyum](belge/eski.jpg) | ![Kulübün desen siparişi](belge/siparis.jpg) |
 | ![Koyunlar ve robotlar](belge/surusu.jpg) | ![Gece maçında biçerdöver](belge/gece.jpg) |
 
 ## Nasıl oynanır
@@ -22,6 +23,9 @@ Tarayıcıda çalışan birinci şahıs çim biçme oyunu. Koca stadyumda milyon
 - **10 alet.** Tırnak makasından kâğıt makasına, orağa, tırpana, traktöre ve biçerdövere.
 - **Geliştirmeler ve yardımcılar.** El çabukluğu, torba, bıçak genişliği, koyun sürüsü, robotlar, torbayı satışa taşıyan dron.
 - **Sahanın bölgeleri.** Orta yuvarlak, ceza sahaları ve çeyrekler ayrı ayrı biter, her biri ödül ve satış bonusu verir.
+- **Eskimiş bir stadyum.** Koltuklar solmuş, projektörlerin çoğu yanmıyor. Kazandığın parayla on yeri yenile, her biri satışlarını kalıcı artırır.
+- **Kulübün siparişleri.** Damalı, çapraz, şeritli ya da halkalı desen istenir. Okların yönüne dönerek kes, yönlerin ne kadarı tuttuysa o kadar ödül al. Arada köstebek çıkar, bazen de maça beş dakika kalır.
+- **Yaşayan saha.** Biçtiğin yere saksağan konar, yaklaşınca kalkar. Kedi gezer, kelebekler uzun çimi sever, yağmur yağar, akşam olunca ışıklar sırayla yanar.
 - **Mola.** Kenardaki topu sür ya da şut çek, gol atarsan küçük bir harçlık gelir. Yedek kulübesine ve taburelere oturabilirsin.
 - **Bulunacaklar.** Altın tutamlar ve çimin altında kaybolmuş 16 eşya.
 - **Sezonlar.** Saha bitince kupa kazanırsın, çim yeniden uzar: yaz, sonbahar, gece maçı, kış.
@@ -36,7 +40,7 @@ Tarayıcıda çalışan birinci şahıs çim biçme oyunu. Koca stadyumda milyon
 | Sol tık (basılı tut) | KES düğmesi | Kes (makineler yürüyünce kendisi biçer) |
 | Shift | Çubuğu sonuna kadar it | Koş |
 | E | Dükkân düğmesi | Dükkân |
-| F | Ekranda çıkan düğme | Otur, kalk, şut çek |
+| F | Ekranda çıkan düğme | Otur, kalk, şut çek, kediyi sev, köstebek yuvasını düzelt |
 | Q | Dükkân, Aletler | Önceki alete geç |
 | Esc | ☰ | Menü, ses, görüntü, kayıt |
 
@@ -49,6 +53,7 @@ Hazır model, doku ya da ses dosyası yoktur; hepsi kodla üretilir. Stadyum par
 - **Saha bir matristir.** Orta zorlukta 1440 × 2304 hücre, her hücre 5 cm ve 1 bayt (Kolay 8 cm, Zor 2,5 cm): dik mi, altın mı, hangi yönde biçildi. Ekrandaki yüzde, bu matristeki dik hücrelerin sayımıdır; hiçbir tutam göz kararı sayılmaz.
 - **İki kaba katman.** Hücreler 3 × 3 ve 9 × 9 öbeklerde toplanır. Uzaktaki çim kaba katmandan çizilir, en yakın çim de önce öbeklerde aranır.
 - **Biçme izleri.** Gerçek sahadaki açık ve koyu şeritler yatan çimin ışığı yansıtmasıdır. Burada da renk, biçme yönü ile bakış yönünün iç çarpımından çıkar: `parlaklık ~ b · g`. Karşı tarafa geçince şeritler yer değiştirir.
+- **Desen puanı da bir sayımdır.** Her hücre hangi yönde biçildiğini 3 bitle (0-7) zaten tutar. Sipariş bir `istenen(x, z)` fonksiyonudur; puan, `|yön - istenen| ≤ 1` olan hücrelerin oranıdır.
 - **Tırpanın alanı.** Halka dilimi `A = α·(r₂² − r₁²)`; bıçak genişliği yarıçapı büyüttükçe kazanç doğrusal değil karesel artar.
 - **Eldiven bir uzaklık fonksiyonudur.** El, `f(p) < 0` içeride olacak şekilde kapsüllerin yumuşak birleşimiyle tarif edilir; yüzeyin normali `∇f`'dir. Bilek her karede kolu omza çeviren dönüşle bükülür.
 - **Ekonomi.** Aletin hızı da fiyatı da üstel büyür. `test/ekonomi.mjs` bütün sezonu saniye saniye benzetip aletlerin ne zaman alındığını ölçer.

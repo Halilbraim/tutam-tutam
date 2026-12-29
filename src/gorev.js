@@ -1,0 +1,90 @@
+// Saha görevleri: kulübün desen siparişleri (kaydedilir), köstebek yuvaları ve maça geri sayım. Hiçbiri zorunlu değildir, yapılmazsa ceza yoktur.
+import * as THREE from 'three';
+import { Yap, tuval } from './yap.js';
+import { modelMesh } from './model.js';
+import { H } from './saha.js';
+import { DESENLER, istenen, oklar, olc, alanHizi, desenKur } from './desen.js';
+import * as E from './ekonomi.js';
+
+const rnd = (a, b) => a + Math.random() * (b - a), saat = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const SIRA = ['desen', 'kostebek', 'desen', 'sure'];
+
+export class Gorev {
+  constructor(G) {
+    this.G = G; this.g = new THREE.Group(); G.sahne.add(this.g); this.yuva = []; this.bek = 45; this.sira = 0; this.t = 0;
+    const ok = tuval(128, 128, c => { c.lineCap = c.lineJoin = 'round'; for (const [r, k] of [['#0b1a0c', 26], ['#ffffff', 15]]) { c.strokeStyle = r; c.lineWidth = k; for (const x of [28, 62]) { c.beginPath(); c.moveTo(x, 26); c.lineTo(x + 36, 64); c.lineTo(x, 102); c.stroke(); } } });
+    this.okM = new THREE.MeshBasicMaterial({ map: ok, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.78 }); this.okG = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); this.okG.userData.kalici = true;
+  }
+  get desen() { return this.G.D.gorev; }
+  /** Dünya kurulunca: kayıttaki siparişi geri getirir */
+  kur() { this.temizle(); this.yuvaSil(); this.sure = null; this.bek = 45; if (this.desen) this.ciz(); }
+  temizle() { this.g.traverse(m => { if (m.geometry && !m.geometry.userData.kalici) m.geometry.dispose(); }); this.g.clear(); this.oklarM = null; this.son = null; }
+
+  // ---- Desen siparişi
+  /** Tutam sayısını paraya çevirir: `n` tutamın bugünkü satış değeri */
+  deger(n) { return E.yuvarla(Math.max(10, n * E.carpan(this.G.D))); }
+  siparis(tur) { const { G } = this, g = desenKur(G.D, G.saha, G.oyuncu, tur); if (!g) return false; G.D.gorev = g; this.ciz(); this.son = olc(g, G.saha); g.odul = this.deger(this.son.top * 1.2); G.kirli = true; G.ui.bildir(`Kulüpten sipariş: ${DESENLER[g.tur].ad.toLocaleLowerCase('tr')}`, `Okların baktığı yöne dönüp kes. Ödül ${E.para(g.odul)}`, true, 5); G.ses.duduk(1); return true; }
+  ciz() {
+    const g = this.desen, y = g.e / 2, k = new Yap(), h = 0.62, n = g.tur === 'halka' ? 10 : 4, kose = Array.from({ length: n }, (_, i) => n === 4 ? [[-1, -1], [1, -1], [1, 1], [-1, 1]][i].map(v => v * (y + 0.04)) : [Math.cos(i / n * 6.2832) * (y + 0.04), Math.sin(i / n * 6.2832) * (y + 0.04)]), r = Math.max(0.007, Math.min(0.02, g.e * 0.003)); this.temizle();
+    kose.forEach(([x, z], i) => { const [a, b] = kose[(i + 1) % n]; k.sil(r * 1.4, r * 1.4, h, '#e9e2cc', x, h / 2, z, 0, 0, 0, 6).kure(r * 2.4, '#d8412f', x, h, z, 1, 6); const m = [(x + a) / 2, h - 0.07, (z + b) / 2]; k.arasi([x, h - 0.03, z], m, r * 0.45, r * 0.45, '#d8412f', 5).arasi(m, [a, h - 0.03, b], r * 0.45, r * 0.45, '#d8412f', 5); }); const m = k.mesh(); m.position.set(g.x, 0, g.z); this.g.add(m);
+    this.okL = oklar(g); const w = g.tur === 'halka' ? y / g.n : g.e / g.n, q = this.oklarM = new THREE.InstancedMesh(this.okG, this.okM, this.okL.length); q.frustumCulled = false; q.renderOrder = 3; this.g.add(q); this.okBoy = Math.min(0.95, w * 0.5); this.okCiz();
+  }
+  okCiz() { const o = this.o || (this.o = new THREE.Object3D()), S = this.G.saha; this.okL.forEach(([x, z, , a], i) => { o.position.set(x, 0.47, z); o.rotation.y = -a; o.scale.setScalar(S.acik(x, z) ? 1e-4 : this.okBoy); o.updateMatrix(); this.oklarM.setMatrixAt(i, o.matrix); }); this.oklarM.instanceMatrix.needsUpdate = true; }
+  /** Bu noktada istenen yön; sipariş yoksa ya da dışındaysa -1. Yardımcılar da buna uyar. */
+  yon(x, z) { const g = this.desen; return g && Math.abs(x - g.x) < g.e / 2 && Math.abs(z - g.z) < g.e / 2 ? istenen(g, x, z) : -1; }
+  birak() { if (!this.desen) return; this.G.D.gorev = null; this.temizle(); this.bek = rnd(60, 100); this.G.kirli = true; }
+  desenBak() {
+    const { G } = this, D = G.D, g = this.desen, s = this.son = olc(g, G.saha); this.okCiz(); if (s.kes < s.top * 0.96) return;
+    const p = s.iyi / s.kes, [k, ad, y] = p >= 0.9 ? [1, 'Kusursuz desen!', 3] : p >= 0.75 ? [0.6, 'Güzel desen', 2] : p >= 0.55 ? [0.3, 'Desen seçiliyor', 1] : [0, 'Desen tutmadı', 0], o = Math.round(g.odul * k);
+    D.para += o; D.ist.kazanc += o; D.gorevler.n += k ? 1 : 0; D.gorevler.puan += y; D.gorev = null; this.temizle(); this.bek = rnd(110, 170); G.kirli = true; G.tabela?.(`%${Math.round(p * 100)}`, `${DESENLER[g.tur].ad}`, ad.toLocaleUpperCase('tr'), 6);
+    G.ui.bildir(ad, k ? `Yönlerin %${Math.round(p * 100)} kadarı tuttu. +${E.para(o)}` : `Yönlerin yalnız %${Math.round(p * 100)} kadarı tuttu. Okların baktığı yöne dönerek kes.`, k > 0, 4.5); if (k) { G.ses.buldun(); G.efekt.konfeti(g.x, 0.5, g.z, 70, 4); } else G.ses.olmaz();
+  }
+
+  // ---- Köstebek
+  yuvaSil() { for (const y of this.yuva) y.g.removeFromParent(); this.yuva = []; this.yuvaTop = 0; }
+  kostebek() {
+    const { G } = this, o = G.oyuncu, S = G.saha, l = []; for (let i = 0; i < 400 && l.length < 4; i++) { const a = rnd(0, 6.28), u = rnd(4, 24), x = o.x + Math.cos(a) * u, z = o.z + Math.sin(a) * u; if (Math.abs(x) > 56 || Math.abs(z) > 34.5 || this.yon(x, z) >= 0 || l.some(q => Math.hypot(q[0] - x, q[1] - z) < 2.2) || G.esyalar.some(e => Math.hypot(e.x - x, e.z - z) < 1)) continue; if ([[0, 0], [0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]].every(([p, q]) => S.acik(x + p, z + q))) l.push([x, z]); }
+    if (l.length < 2) return false; this.yuva = l.map(([x, z], i) => { const g = new THREE.Group(), t = modelMesh('tepecik'), k = modelMesh('kostebek'); t.receiveShadow = k.receiveShadow = true; g.add(t, k); g.position.set(x, 0, z); t.rotation.y = i * 2; k.position.y = -0.3; g.scale.setScalar(0.01); this.G.sahne.add(g); return { x, z, g, t, k, b: 0, c: 0, f: i * 2.3, son: 1 }; });
+    this.yuvaTop = l.length; this.yuvaT = 240; this.yuvaOdul = this.deger(alanHizi(G.D) * 14 / (H * H)); G.ui.bildir('Sahada köstebek var!', `${l.length} yuvayı düzelt, her biri ${E.para(this.yuvaOdul)}`, true, 4.5); G.ses.olmaz(); return true;
+  }
+  /** Oyuncunun düzeltebileceği yuva */
+  yuvaBul(r = 1.7) { const o = this.G.oyuncu; let iyi = null; for (const y of this.yuva) { const u = Math.hypot(y.x - o.x, y.z - o.z); if (!y.duz && u < r && (!iyi || u < iyi.u)) iyi = { y, u }; } return iyi?.y; }
+  duzelt(y) {
+    const { G } = this, D = G.D; y.duz = true; D.para += this.yuvaOdul; D.ist.kazanc += this.yuvaOdul; G.kirli = true; G.ses.vur(); const c = new THREE.Color(0x5a3a20), L = G.stad.hal.x > 0.5 ? 0.55 : 1; for (let i = 0; i < 26; i++) { const a = rnd(0, 6.28), v = rnd(0.4, 1.7); G.efekt._ver(y.x + Math.cos(a) * 0.15, 0.1, y.z + Math.sin(a) * 0.15, Math.cos(a) * v, rnd(1, 2.4), Math.sin(a) * v, 0.8, 0.05, 0.035, c.setRGB(0.12 * L, 0.06 * L, 0.03 * L)); }
+    const kalan = this.yuva.filter(q => !q.duz).length; if (kalan) G.ui.bildir(`+${E.para(this.yuvaOdul)}`, `${kalan} yuva kaldı`, false, 1.4); else { G.ui.bildir('Köstebek pes etti', `Saha yeniden dümdüz. Son yuva +${E.para(this.yuvaOdul)}`, true, 3.5); G.ses.buldun(); D.gorevler.n++; this.bek = rnd(100, 160); }
+  }
+  yuvalar(d) {
+    if (!this.yuva.length) return; const { G } = this, o = G.oyuncu; this.yuvaT -= d; const makine = G.alet.makine && this.yuvaBul(1.3); if (makine) this.duzelt(makine);
+    for (const y of this.yuva) {
+      const git = y.duz || this.yuvaT <= 0; y.b = Math.max(0, Math.min(1, y.b + (git ? -d * 2.2 : d * 0.7))); const e = y.b * y.b * (3 - 2 * y.b); y.g.scale.set(0.5 + 0.5 * e, Math.max(0.001, e), 0.5 + 0.5 * e); y.g.visible = y.b > 0;
+      const u = Math.hypot(y.x - o.x, y.z - o.z), t = this.t * 0.5 + y.f, cik = !git && u > 3.2 && Math.sin(t) > 0.1 ? 1 : 0; y.c += (cik - y.c) * Math.min(1, d * (cik ? 4 : 11)); y.k.position.y = -0.32 + 0.30 * y.c; y.k.visible = y.c > 0.03; y.k.rotation.y = Math.sin(t * 2.7) * 1.1 + y.f; y.k.rotation.x = Math.sin(t * 5) * 0.06;
+    }
+    if (this.yuva.every(y => y.b <= 0 && (y.duz || this.yuvaT <= 0))) this.yuvaSil();
+  }
+
+  // ---- Maça geri sayım
+  geriSayim() { const { G } = this, n = Math.round(alanHizi(G.D) * 300 * 0.4 / (H * H) / 10) * 10; if (n > G.saha.kalan * 0.5) return false; this.sure = { t: 300, n, k: 0, odul: this.deger(n * 0.9), an: 0 }; G.ui.bildir('Maça 5 dakika kaldı!', `Düdük çalmadan ${E.sayi(n)} tutam kes. Ödül ${E.para(this.sure.odul)}`, true, 5); G.ses.duduk(2); return true; }
+  /** Oyuncunun kendi kestikleri (ana.js, kesildi) */
+  kesti(n) { this.bakT = Math.min(this.bakT ?? 1, 0.3); if (this.sure) this.sure.k += n; }
+  sayim(d) {
+    const s = this.sure, { G } = this, D = G.D; if (!s) return; s.t -= d;
+    if (s.k >= s.n) { D.para += s.odul; D.ist.kazanc += s.odul; D.gorevler.n++; G.kirli = true; this.sure = null; this.bek = rnd(110, 170); G.ui.bildir('Saha maça yetişti!', `${saat(s.t)} kala bitirdin. +${E.para(s.odul)}`, true, 4.5); G.ses.duduk(3); G.ses.buldun(); G.efekt.konfeti(G.oyuncu.x, 2, G.oyuncu.z, 80); return; }
+    if (s.t <= 0) { this.sure = null; this.bek = rnd(80, 130); G.ui.bildir('Maç başladı', `${E.sayi(s.n - s.k)} tutam kaldı, bir dahaki maça.`, false, 3.5); G.ses.duduk(1); return; }
+    const q = Math.ceil(s.t); if (q !== s.an) { s.an = q; G.tabela?.(saat(q), `${E.tamSayi(Math.max(0, s.n - s.k))} tutam kaldı`, 'MAÇA KALAN SÜRE', 1.5); }
+  }
+
+  /** Göstergedeki kart: { ad, oran, say } ya da null */
+  kart() {
+    if (this.sure) return { ad: 'Maça yetiştir', oran: this.sure.k / this.sure.n, say: `${saat(Math.max(0, this.sure.t))} · ${E.sayi(this.sure.k)} / ${E.sayi(this.sure.n)}` };
+    if (this.desen) { const s = this.son || (this.son = olc(this.desen, this.G.saha)); return { ad: `Sipariş: ${DESENLER[this.desen.tur].ad.toLocaleLowerCase('tr')}`, oran: s.kes / s.top, say: s.kes ? `%${Math.floor(s.kes / s.top * 100)} biçildi · yön %${Math.round(s.iyi / s.kes * 100)}` : `Ödül ${E.para(this.desen.odul)}` }; }
+    if (this.yuva.some(y => !y.duz) && this.yuvaT > 0) { const n = this.yuva.filter(y => y.duz).length; return { ad: 'Köstebek yuvalarını düzelt', oran: n / this.yuvaTop, say: `${n} / ${this.yuvaTop}` }; } return null;
+  }
+  /** Yön okunun göstereceği yer */
+  hedef() { const o = this.G.oyuncu, g = this.desen; if (g && Math.hypot(g.x - o.x, g.z - o.z) > g.e / 2 + 2.2) return { x: g.x, z: g.z, ad: 'Sipariş' }; let iyi = null; if (this.yuvaT > 0) for (const y of this.yuva) { const u = Math.hypot(y.x - o.x, y.z - o.z); if (!y.duz && u > 2.2 && (!iyi || u < iyi.u)) iyi = { x: y.x, z: y.z, u, ad: 'Köstebek yuvası' }; } return iyi; }
+
+  guncelle(d) {
+    const { G } = this; this.t += d; this.yuvalar(d); this.sayim(d); if (this.desen && (this.bakT = (this.bakT ?? 1) - d) <= 0) { this.bakT = 1.5; this.desenBak(); }
+    if (this.desen || this.yuva.length || this.sure || G.D.bitti || (G.test && !G.test.gorev) || !G.D.ist.sezonSatis) return; if ((this.bek -= d) > 0) return;
+    for (let i = 0; i < SIRA.length; i++) { const s = SIRA[this.sira++ % SIRA.length]; if (s === 'desen' ? this.siparis() : s === 'kostebek' ? this.kostebek() : this.geriSayim()) return; } this.bek = 40;
+  }
+}

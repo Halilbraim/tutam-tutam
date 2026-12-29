@@ -1,10 +1,10 @@
 // Gerçek fare ve klavyeyle: başla, kes, sat, al, kaydet, sayfayı yenile, kaldığın yerden sür; ikinci sekme; kayıt dosyası.
 import assert from 'node:assert/strict';
-import { ac, sayfa, bekle, kare } from './tarayici.mjs';
+import { ac, sayfa, oyunaGir, bekle, kare } from './tarayici.mjs';
 const { b, p, hata } = await ac({ en: 1280, boy: 720 }), D = k => p.evaluate(k);
 const bekleKi = (k, ms = 15000) => p.waitForFunction(k, { timeout: ms, polling: 100 });
 try {
-  await p.click('[data-is=zorluk][data-no=orta]'); await bekleKi("OYUN.kip === 'oyun'"); await bekle(300);
+  await oyunaGir(p); await bekle(300);
   // kesme: çime bakıp basılı tut, fareyi gezdir
   await p.mouse.move(640, 360); await p.mouse.down(); for (let i = 0; i < 25; i++) { await p.mouse.move(640 + (i % 2 ? 1 : -1) * 12 * (i % 7), 360 + (i % 5) * 4); await bekle(130); } await p.mouse.up();
   const kes = await D('OYUN.saha.kesilen'), once0 = await D('OYUN.D.para'); assert.ok(kes > 25, 'fareyle kesilmedi: ' + kes); assert.equal(await D('OYUN.D.torba'), kes);
@@ -17,7 +17,7 @@ try {
   await p.keyboard.press('e'); await bekleKi("OYUN.kip === 'panel'"); await D('OYUN.D.para = 400; OYUN.ui.panel()'); await p.click('[data-is=alet][data-no="1"]'); assert.equal(await D('OYUN.D.alet'), 1); assert.equal(await D('OYUN.D.para'), 140);
   await p.click('[data-is=sekme][data-no=yuk]'); const f = await D("+document.querySelector('[data-no=hiz][data-m]').dataset.m"); await p.click('[data-no=hiz][data-m]'); assert.equal(await D('OYUN.D.para'), 140 - f); assert.equal(await D('OYUN.D.yuk.hiz'), 1);
   await p.click('[data-is=alet]').catch(() => {}); await D('OYUN.D.para = 0; OYUN.ui.panel()'); await p.click('[data-no=torba][data-m]'); assert.equal(await D('OYUN.D.para'), 0, 'parasız alındı');
-  for (const s of ['yard', 'saha', 'esya', 'alet']) { await p.click(`[data-is=sekme][data-no=${s}]`); assert.ok(await D("document.querySelector('#icerik').textContent.length") > 60); }
+  for (const s of ['yard', 'stad', 'saha', 'esya', 'alet']) { await p.click(`[data-is=sekme][data-no=${s}]`); assert.ok(await D("document.querySelector('#icerik').textContent.length") > 60); }
   await p.keyboard.press('e'); await bekleKi("OYUN.kip === 'oyun'");
   // yenile: aynı yerden devam
   await D('OYUN.saha.sifirla(); OYUN.kesildi(OYUN.saha.daire(5, 5, 3, 2, 60), 5, 5, true)'); await bekle(1200); /* bekleyen hedef ödülü verilsin */ await D('OYUN.D.para = 777'); const once = await D('({ k: OYUN.saha.kesilen, p: OYUN.D.para, a: OYUN.D.alet, t: OYUN.D.torba, d: OYUN.D.torbaDeger, h: OYUN.saha.yaz() })');

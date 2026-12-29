@@ -60,6 +60,21 @@ export const KUPALAR = [
 ];
 export const KUPA_ODUL = 4;
 
+// Stadyum eski ve bakımsız başlar; bunlar bir kez alınır, sezon değişince de kalır. Her biri satışları %3 artırır.
+export const YAPILAR = [
+  { id: 'kulube', ad: 'Yedek kulübeleri', not: 'Pası kazınır, camı silinir, boyası yenilenir', fiyat: 900 },
+  { id: 'bayrak', ad: 'Çatı bayrakları', not: 'Boş duran 44 direğe takımının bayrağı çekilir', fiyat: 3500 },
+  { id: 'duvar', ad: 'Duvar ve panolar', not: 'Solmuş duvar boyanır, reklam panoları ışıklanır', fiyat: 9000 },
+  { id: 'alt', ad: 'Alt kat koltukları', not: 'Kırık koltuklar değişir, hepsi takım rengini alır', fiyat: 25000 },
+  { id: 'fiskiye', ad: 'Fıskiyeler', not: 'Saha kenarından düzenli aralıklarla sular', fiyat: 40000 },
+  { id: 'isik', ad: 'Işıklar', not: 'Akşam olunca bütün projektörler sırayla yanar', fiyat: 90000 },
+  { id: 'ust', ad: 'Üst kat koltukları', not: 'Koltuklardan yazılan yazı yeniden okunur', fiyat: 150000 },
+  { id: 'led', ad: 'Işıklı şerit', not: 'İki katın arasında dönen yazı', fiyat: 300000 },
+  { id: 'skor', ad: 'Skor tabelaları', not: 'Dört satırlık sönük tabela gider, renkli ekran gelir', fiyat: 500000 },
+  { id: 'cati', ad: 'Çatı', not: 'Paslı saclar ve sararmış paneller değişir', fiyat: 900000 },
+];
+export const YAPI_PAY = 0.03;
+
 export const SEZONLAR = [
   { ad: 'Yaz', saat: 'gunduz' }, { ad: 'Sonbahar', saat: 'aksam' }, { ad: 'Gece maçı', saat: 'gece' }, { ad: 'Kış', saat: 'kis' },
 ];
@@ -70,7 +85,7 @@ export const sezonMaliyet = n => 1.6 ** (n - 1);      // aletler de pahalanır
 export function yeniOyun() {
   return {
     surum: 1, para: 0, torba: 0, torbaDeger: 0, alet: 0, sahip: 0, yuk: {}, kupa: 0, kupaYuk: {}, sezon: 1,
-    zorluk: Z.id, tohum: (Math.random() * 2 ** 31) | 0, bolum: [], esya: [], esyaSezon: [], hedef: 0,
+    zorluk: Z.id, tohum: (Math.random() * 2 ** 31) | 0, bolum: [], esya: [], esyaSezon: [], hedef: 0, yapi: [], gorev: null, gorevler: { n: 0, puan: 0 },
     ist: { kesilen: 0, kazanc: 0, sure: 0, satis: 0, altin: 0, sezonSure: 0 }, yer: null, son: 0, bitti: false,
   };
 }
@@ -88,7 +103,7 @@ export const aletFiyat = (D, i) => yuvarla(ALETLER[i].fiyat * sezonMaliyet(D.sez
 export const kupaMaliyet = (D, id) => { const k = KUPALAR.find(a => a.id === id), l = D.kupaYuk[id] || 0; return l >= k.enCok ? Infinity : 1 + l; };
 
 export const torbaBoy = D => Math.round(deger(D, 'torba') * kupaDeger(D, 'derin') * [1, 1, 1, 1, 1, 1, 1.5, 2, 3, 5][D.alet] / Z.alan);
-export const carpan = D => Z.alan * deger(D, 'fiyat') * kupaDeger(D, 'marka') * sezonDeger(D.sezon) * (1 + 0.02 * D.esya.length) * (1 + 0.1 * D.bolum.length);
+export const carpan = D => Z.alan * deger(D, 'fiyat') * kupaDeger(D, 'marka') * sezonDeger(D.sezon) * (1 + 0.02 * D.esya.length) * (1 + 0.1 * D.bolum.length) * (1 + YAPI_PAY * (D.yapi?.length || 0));
 export const kesHizi = D => deger(D, 'hiz') * kupaDeger(D, 'usta');
 
 // Türkçe sayı yazımı

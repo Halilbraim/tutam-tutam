@@ -4,7 +4,7 @@ import { LISTE, VERI, MAFSAL } from './modeller.gen.js';
 
 export { MAFSAL };
 /** Bütün modellerin paylaştığı değerler: takım renkleri ve projektör parlaklığı */
-export const renkler = { uTakimA: { value: new THREE.Color('#f2a900') }, uTakimB: { value: new THREE.Color('#a90f1d') }, uLamba: { value: 0 } };
+export const renkler = { uTakimA: { value: new THREE.Color('#f2a900') }, uTakimB: { value: new THREE.Color('#a90f1d') }, uLamba: { value: 0 }, uSira: { value: 1 }, uSaglam: { value: 1 } };
 
 // base64 + gzip çözümü ve akışların geri toplanması (yazan: araclar/paketle.mjs)
 function bayt(s) { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const h = atob(s), n = h.length, d = new Uint8Array(n); for (let i = 0; i < n; i++) d[i] = h.charCodeAt(i); return d; }
@@ -25,18 +25,28 @@ export async function modelAc() {
 }
 export const modelGeo = ad => { const g = geo.get(ad); if (!g) throw Error('model yok: ' + ad); return g; };
 
+// Eskimiş yüzey: rengi solmuş, yer yer kir ve pas. uEski 1 = bakımsız, 0 = yeni
+const ESKI = `uniform float uEski; float eh(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+  float eg(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0., 1.); return mix(mix(mix(eh(i), eh(i + e.yxx), f.x), mix(eh(i + e.xyx), eh(i + e.yyx), f.x), f.y), mix(mix(eh(i + e.xxy), eh(i + e.yxy), f.x), mix(eh(i + e.xyy), eh(i + e.yyy), f.x), f.y), f.z); }\n`;
+// Projektörler sırayla yanar: her lamba stadyumdaki açısına göre sırasını bekler (uSira 0-1), bozuk olanlar hiç yanmaz (uSaglam)
+const LAMBA_V = `vec4 lm = vec4(0., 0., 0., 1.);
+#ifdef USE_INSTANCING
+  lm = instanceMatrix * lm;
+#endif
+  lm = modelMatrix * lm; float la = fract(atan(lm.z, lm.x) / 6.2831853 + .75), lh = fract(sin(dot(floor(lm.xz), vec2(12.9898, 78.233))) * 43758.5453); vYan = smoothstep(la, la + .012, uSira * 1.02) * step(lh, uSaglam);`;
 /** Köşe verisini okuyan malzeme. `ek.v` ve `ek.f` gölgelendiriciye eklenecek kod, `ek.u` değişkenleri. */
 export function modelMalzeme(ek = {}, ayar = {}) {
+  if (ek.lamba) ek = { ad: 'lamba', vt: 'varying float vYan; uniform float uSira, uSaglam;\n', ft: 'varying float vYan;\n', v: LAMBA_V, ...ek }; if (ek.eski) ek = { ad: 'eski', ft: ESKI, u: { uEski: ek.eski }, ...ek };
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, ...ayar });
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, renkler, ek.u || {});
     s.vertexShader = 'attribute vec4 aRenk, aMat; varying vec4 vR, vM; varying vec3 vNes;\n' + (ek.vt || '') + s.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n vR = aRenk; vM = aMat; vNes = position;\n${ek.n || ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${ek.v || ''}`);
     s.fragmentShader = 'varying vec4 vR, vM; varying vec3 vNes; uniform vec3 uTakimA, uTakimB; uniform float uLamba;\n' + (ek.ft || '') + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 mr = pow(vR.rgb, vec3(2.2)); ${ek.boya ? '' : 'mr *= vM.w > .75 ? uTakimA : vM.w > .25 ? uTakimB : vec3(1.);'} ${ek.boya || ''} diffuseColor.rgb *= mr;`)
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = ${ek.boya ? 'mPuruz' : 'vM.y'};`).replace('#include <metalnessmap_fragment>', `float metalnessFactor = ${ek.boya ? 'mMetal' : 'vM.x'};`)
+        vec3 mr = pow(vR.rgb, vec3(2.2)); ${ek.boya ? '' : 'mr *= vM.w > .75 ? uTakimA : vM.w > .25 ? uTakimB : vec3(1.);'} ${ek.boya || ''} ${ek.eski ? 'float kir = smoothstep(.3, .72, eg(vNes * 2.6) * .6 + eg(vNes * 9.) * .4); mr = mix(mr, mix(mix(vec3(dot(mr, vec3(.33))), mr, .25) * .5 + vec3(.05, .04, .028), vec3(.17, .065, .025), kir * .75), uEski * (.55 + .4 * kir));' : ''} diffuseColor.rgb *= mr;`)
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = ${ek.boya ? 'mPuruz' : ek.eski ? 'mix(vM.y, .95, uEski * .85)' : 'vM.y'};`).replace('#include <metalnessmap_fragment>', `float metalnessFactor = ${ek.boya ? 'mMetal' : ek.eski ? 'vM.x * (1. - uEski * .85)' : 'vM.x'};`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${ek.f || ''}`)
-      .replace('#include <emissivemap_fragment>', ek.boya ? '' : `totalEmissiveRadiance += mr * (vM.z > .75 ? uLamba * 5. : vM.z * 2.2);`)
+      .replace('#include <emissivemap_fragment>', ek.boya ? '' : `totalEmissiveRadiance += mr * (vM.z > .75 ? uLamba * 5.${ek.lamba ? ' * vYan' : ''} : vM.z * 2.2);`)
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= vR.a; reflectedLight.indirectSpecular *= vR.a; reflectedLight.directDiffuse *= .5 + .5 * vR.a; reflectedLight.directSpecular *= vR.a;`);
   };
   m.customProgramCacheKey = () => 'model' + (ek.ad || ''); return m;

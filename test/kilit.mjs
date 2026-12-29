@@ -1,13 +1,13 @@
 // Fare kilidi: Esc bir kez açar, dönüşte imleç kalmaz ve bakış tıklamadan çalışır.
 // Başsız Chrome'da Esc kilidi kendisi çözmez; tarayıcının yaptığı exitPointerLock + hemen ardından gelen Escape tuşuyla canlandırılır.
 import assert from 'node:assert/strict';
-import { ac, bekle } from './tarayici.mjs';
+import { ac, bekle, oyunaGir } from './tarayici.mjs';
 const { b, p, hata } = await ac({ en: 1000, boy: 600 }), D = k => p.evaluate(k), kilit = () => D('!!document.pointerLockElement');
 const bekleKi = (k, ms = 4000) => p.waitForFunction(k, { timeout: ms, polling: 30 });
 const esc = async () => { await D('document.exitPointerLock()'); await p.keyboard.press('Escape'); };
 try {
   await D("window.gec = []; new MutationObserver(() => gec.push(document.body.dataset.kip)).observe(document.body, { attributes: true, attributeFilter: ['data-kip'] })");
-  await p.click('[data-is=zorluk][data-no=orta]'); await bekleKi('OYUN.girdi.kilit'); assert.equal(await D("getComputedStyle(document.body).cursor"), 'none');
+  await oyunaGir(p); await bekleKi('OYUN.girdi.kilit'); assert.equal(await D("getComputedStyle(document.body).cursor"), 'none');
   for (let i = 0; i < 3; i++) {
     // Esc: menü bir kez açılır, kendiliğinden kapanmaz
     await D('gec.length = 0'); await esc(); await bekle(350); assert.deepEqual(await D('gec'), ['menu'], 'Esc menüyü bir kez açmadı'); assert.equal(await kilit(), false); assert.notEqual(await D("getComputedStyle(document.body).cursor"), 'none');

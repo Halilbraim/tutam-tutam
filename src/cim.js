@@ -10,21 +10,21 @@ export const ortak = {
   uGunes: { value: new THREE.Vector3(0.45, 0.62, 0.35).normalize() }, uGunesRenk: { value: new THREE.Color(1, 1, 1) }, uOrtam: { value: new THREE.Color(1, 1, 1) },
   uSis: { value: new THREE.Color(0xbfd8e6) }, uSisYog: { value: 0.0022 }, uGolgeK: { value: 0.5 },
   uKok: { value: new THREE.Color() }, uUc: { value: new THREE.Color() }, uKuru: { value: new THREE.Color() }, uKisaA: { value: new THREE.Color() }, uKisaB: { value: new THREE.Color() },
-  uBoy: { value: 0.36 }, uKar: { value: 0 }, uIz: { value: 0 },
+  uBoy: { value: 0.36 }, uKar: { value: 0 }, uIz: { value: 0 }, uBulut: { value: 0 }, uIslak: { value: 0 },
   uN: { value: new THREE.Vector4(0, 0, 0, 0) }, uN2: { value: new THREE.Vector4(0, 0, 0, 0) },
 };
 
 export const ORTAK_KOD = /* glsl */`
 precision highp float; precision highp int; precision highp usampler2D;
 uniform usampler2D uH; uniform sampler2D uK1, uK2;
-uniform float uZaman, uSisYog, uGolgeK, uBoy, uKar, uIz; uniform vec3 uGoz, uGunes, uGunesRenk, uOrtam, uSis, uKok, uUc, uKuru, uKisaA, uKisaB;
+uniform float uZaman, uSisYog, uGolgeK, uBoy, uKar, uIz, uBulut, uIslak; uniform vec3 uGoz, uGunes, uGunesRenk, uOrtam, uSis, uKok, uUc, uKuru, uKisaA, uKisaB;
 uniform vec4 uOyuncu, uN, uN2; uniform float uHc; uniform vec2 uBoyut;
 vec4 rast(vec2 p) { vec4 q = fract(vec4(p.xyxy) * vec4(.1031, .1030, .0973, .1099)); q += dot(q, q.wzxy + 33.33); return fract((q.xxyz + q.yzzw) * q.zywx); }
 float rast1(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float gur(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(rast1(i), rast1(i + vec2(1, 0)), f.x), mix(rast1(i + vec2(0, 1)), rast1(i + vec2(1, 1)), f.x), f.y); }
 float yuvKutu(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
-// Tribün çatısının sahaya düşen gölgesi: güneşe doğru çatı yüksekliğine çıkınca çatının altında mıyız?
-float golge(vec2 p) { vec2 q = p + uGunes.xz * (23. / uGunes.y); return 1. - uGolgeK * smoothstep(-1.5, 1.5, yuvKutu(q, vec2(74., 52.), 26.)); }
+// Tribün çatısının sahaya düşen gölgesi: güneşe doğru çatı yüksekliğine çıkınca çatının altında mıyız? Üstüne geçen bulutların gölgesi biner.
+float golge(vec2 p) { vec2 q = p + uGunes.xz * (23. / uGunes.y); float b = uBulut > .01 ? uBulut * smoothstep(.52, .74, gur(p * .021 + uZaman * vec2(.030, .017)) * .75 + gur(p * .06 + uZaman * vec2(.05, .02)) * .25) : 0.; return (1. - uGolgeK * smoothstep(-1.5, 1.5, yuvKutu(q, vec2(74., 52.), 26.))) * (1. - b); }
 float dogru(vec2 p, vec2 a, vec2 b) { vec2 k = b - a, q = p - a; return length(q - k * clamp(dot(q, k) / dot(k, k), 0., 1.)); }
 // En yakın saha çizgisine uzaklık
 float cizgi(vec2 p) {

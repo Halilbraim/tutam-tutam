@@ -21,7 +21,7 @@ export class Alet {
     if (yeni) { this.p = 0; this.cek = 0; this.bek = 0.25; G.oyuncu.govde = G.oyuncu.yon; }
   }
   /** Dünya ışığını eldeki alete uydurur */
-  isik(st) { this.gun.position.copy(st.gunes.position); this.gun.color.copy(st.gunes.color); this.gun.intensity = st.gunes.intensity; this.hem.intensity = st.hem.intensity; this.el.environment = st.cevre.texture; this.el.environmentIntensity = 0.6; }
+  isik(st) { this.gun.position.copy(st.gunes.position); this.gun.position.z = Math.abs(this.gun.position.z); this.gun.color.copy(st.gunes.color); this.gun.intensity = st.gunes.intensity; this.hem.intensity = st.hem.intensity; this.el.environment = st.cevre.texture; this.el.environmentIntensity = 0.6; }
 
   guncelle(d) {
     this.kur(); const { G, a, m } = this, o = G.oyuncu, D = G.D, g = this.gen, h = kesHizi(D), S = G.saha, yer = Math.max(0, G.torbaBoy() - D.torba), bas = G.girdi.kes && G.kip === 'oyun' && !o.oturan; this.t += d; this.cek = o.oturan ? Math.max(0, this.cek - d * 3) : Math.min(1, (this.cek || 0) + d * 3.5);
@@ -39,7 +39,7 @@ export class Alet {
       if (this.p > 0) {
         const e = Math.min(1, this.p / 0.62); this.p += d * h / a.sure; const s = Math.min(1, this.p / 0.62), f = x => x * x * (3 - 2 * x);
         if (e < 1) { // bıçak sağdan sola giderken geçtiği dilimi biçer
-          const a1 = ac - 2 * ac * f(e), a0 = ac - 2 * ac * f(s), c = aci + (a0 + a1) / 2; S.sifirla(); S.yay(o.x, o.z, aci, s >= 1 ? -ac : a0, a1 + 0.02, a.r0, r1, yonKod(Math.sin(c), -Math.cos(c)), yer);
+          const a1 = ac - 2 * ac * f(e), a0 = ac - 2 * ac * f(s), c = aci + (a0 + a1) / 2; S.sifirla(); S.yay(o.x, o.z, aci, s >= 1 ? -ac : a0, a1 + 0.02, a.r0, r1, G.gorev.yon(o.x + Math.cos(c) * r1, o.z + Math.sin(c) * r1) < 0 ? yonKod(Math.sin(c), -Math.cos(c)) : yonKod(fx, fz), yer); // siparişte baktığın yön sayılır
           if (S.s.n) G.kesildi(S.s, o.x + Math.cos(c) * (a.r0 + r1) / 2, o.z + Math.sin(c) * (a.r0 + r1) / 2, true);
         }
         if (this.p >= 1) this.p = 0;

@@ -31,7 +31,7 @@ export class Yardimcilar {
       }
       if (Math.abs(y.x) > 57.4 || Math.abs(y.z) > 35.8) y.yon += sar(Math.atan2(y.x, y.z) - y.yon) * Math.min(1, d * 4);
       y.v += (yuru * hiz - y.v) * Math.min(1, d * 6); y.x += fx * y.v * d; y.z += fz * y.v * d;
-      if (y.but >= 1) { S.sifirla(); S.daire(bx, bz, y.Y.r, yonKod(fx, fz), Math.floor(y.but)); if (S.s.n) { y.but -= S.s.n; yiyor = !robot; G.yardimKesti(S.s, bx, bz, robot); } }
+      if (y.but >= 1) { S.sifirla(); const yn = G.gorev.yon(bx, bz); S.daire(bx, bz, y.Y.r, yn < 0 ? yonKod(fx, fz) : yn, Math.floor(y.but)); if (S.s.n) { y.but -= S.s.n; yiyor = !robot; G.yardimKesti(S.s, bx, bz, robot); } }
       y.yer = yiyor ? 0.5 : (y.yer || 0) - d; y.m.g.position.set(y.x, 0, y.z); y.m.g.rotation.y = y.yon; y.m.oyna(Math.min(1, y.v / hiz), this.t + y.no, y.yer > 0);
     }
     // satış dronu: torba dolunca gelir, alıp götürür
