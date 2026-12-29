@@ -20,7 +20,7 @@ try {
   for (const s of ['yard', 'saha', 'esya', 'alet']) { await p.click(`[data-is=sekme][data-no=${s}]`); assert.ok(await D("document.querySelector('#icerik').textContent.length") > 60); }
   await p.keyboard.press('e'); await bekleKi("OYUN.kip === 'oyun'");
   // yenile: aynı yerden devam
-  await D('OYUN.saha.sifirla(); OYUN.kesildi(OYUN.saha.daire(5, 5, 3, 2, 60), 5, 5, true); OYUN.D.para = 777'); const once = await D('({ k: OYUN.saha.kesilen, p: OYUN.D.para, a: OYUN.D.alet, t: OYUN.D.torba, d: OYUN.D.torbaDeger, h: OYUN.saha.yaz() })');
+  await D('OYUN.saha.sifirla(); OYUN.kesildi(OYUN.saha.daire(5, 5, 3, 2, 60), 5, 5, true)'); await bekle(1200); /* bekleyen hedef ödülü verilsin */ await D('OYUN.D.para = 777'); const once = await D('({ k: OYUN.saha.kesilen, p: OYUN.D.para, a: OYUN.D.alet, t: OYUN.D.torba, d: OYUN.D.torbaDeger, h: OYUN.saha.yaz() })');
   await p.reload({ waitUntil: 'domcontentloaded' }); await bekleKi('window.OYUN?.hazir', 40000);
   const sonra = await D('({ k: OYUN.saha.kesilen, p: OYUN.D.para, a: OYUN.D.alet, t: OYUN.D.torba, d: OYUN.D.torbaDeger, h: OYUN.saha.yaz() })'); assert.deepEqual(sonra, once, 'yenileyince ilerleme değişti'); assert.match(await D("document.querySelector('#basla').textContent"), /Devam et/);
   // bozuk yuva: öteki sağlam yuvadan açılır
