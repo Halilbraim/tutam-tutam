@@ -1,0 +1,218 @@
+// Sahanın kendisi: her biri 5 cm'lik 3.317.760 hücre. Bir hücre = bir tutam çim.
+// Bu dosyada ekran kodu yoktur; test/saha.mjs onu tarayıcısız dener.
+
+export const H = 0.05;                 // hücre kenarı (m)
+export const GX = 2304, GZ = 1440;     // hücre sayısı
+export const EN = GX * H, BOY = GZ * H; // 115,2 m × 72 m
+export const TOPLAM = GX * GZ;
+export const K1X = GX / 3, K1Z = GZ / 3, K2X = GX / 9, K2Z = GZ / 9;
+export const PARCA = 72;               // ekran kartına bu kenarlı parçalar hâlinde gönderilir (9'un katı)
+export const PX = GX / PARCA, PZ = GZ / PARCA;
+
+// Hücre baytı: 128 = kesilmemiş, 64 = altın, 0-7 = biçilme yönü
+export const DIK = 128, ALTIN = 64;
+
+// Futbol sahası ölçüleri (m)
+export const SAHA = { x: 52.5, z: 34, yuvarlak: 9.15, cezaX: 16.5, cezaZ: 20.16, altiX: 5.5, altiZ: 9.16, nokta: 11 };
+
+export const BOLGELER = [
+  'Orta yuvarlak', 'Batı ceza sahası', 'Doğu ceza sahası',
+  'Kuzeybatı çeyreği', 'Kuzeydoğu çeyreği', 'Güneybatı çeyreği', 'Güneydoğu çeyreği', 'Saha kenarı',
+];
+
+export function bolgeBul(x, z) {
+  const ax = Math.abs(x), az = Math.abs(z);
+  if (ax > SAHA.x || az > SAHA.z) return 7;
+  if (x * x + z * z < SAHA.yuvarlak * SAHA.yuvarlak) return 0;
+  if (ax > SAHA.x - SAHA.cezaX && az < SAHA.cezaZ) return x < 0 ? 1 : 2;
+  return 3 + (x < 0 ? 0 : 1) + (z < 0 ? 0 : 2);
+}
+
+export function karma(a, b) { // tohumlu tamsayı karma, 0-1
+  let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x3c6ef372, 0xc2b2ae35);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+}
+
+const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const TERS = Object.fromEntries([...ABC].map((c, i) => [c, i]));
+const YON = Array.from({ length: 8 }, (_, i) => [Math.round(127.5 + 127.5 * Math.cos(i * Math.PI / 4)), Math.round(127.5 + 127.5 * Math.sin(i * Math.PI / 4))]);
+
+export const yonKod = (dx, dz) => (Math.round(Math.atan2(dz, dx) / (Math.PI / 4)) + 8) & 7;
+
+export class Saha {
+  constructor() {
+    this.h = new Uint8Array(TOPLAM);
+    this.k1 = new Uint8Array(K1X * K1Z * 4); this.n1 = new Uint8Array(K1X * K1Z);
+    this.k2 = new Uint8Array(K2X * K2Z * 4); this.n2 = new Uint8Array(K2X * K2Z);
+    this.bolge = new Uint8Array(TOPLAM);
+    this.bolgeTop = new Array(8).fill(0);
+    for (let j = 0, i = 0; j < GZ; j++) for (let k = 0; k < GX; k++, i++) {
+      const b = bolgeBul((k + 0.5) * H - EN / 2, (j + 0.5) * H - BOY / 2);
+      this.bolge[i] = b; this.bolgeTop[b]++;
+    }
+    this.kirli = new Uint8Array(PX * PZ);
+    this.satir = new Array(GZ); this.satirKirli = new Uint8Array(GZ);
+    this.kalan = 0; this.bolgeKalan = new Array(8).fill(0);
+    // son kesimin sonucu; çağıran okur
+    this.s = { n: 0, altin: 0, bolge: new Array(8).fill(0) };
+  }
+
+  altinMi(k1, tohum) { return karma(k1, tohum) < 1 / 460; }
+
+  /** Çimi baştan uzatır; `veri` verilirse kayıtlı hâline getirir. */
+  kur(tohum, veri) {
+    const { h, bolge } = this;
+    h.fill(DIK);
+    for (let b = 0; b < K1Z; b++) for (let a = 0; a < K1X; a++) if (this.altinMi(b * K1X + a, tohum)) {
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) h[(b * 3 + j) * GX + a * 3 + i] = DIK | ALTIN;
+    }
+    if (veri) this._coz(veri);
+    this.kalan = 0; this.bolgeKalan.fill(0);
+    this.n1.fill(0); this.n2.fill(0); this.k1.fill(0); this.k2.fill(0);
+    for (let j = 0, i = 0; j < GZ; j++) for (let k = 0; k < GX; k++, i++) {
+      const v = h[i], a = ((j / 3) | 0) * K1X + ((k / 3) | 0), b = ((j / 9) | 0) * K2X + ((k / 9) | 0);
+      if (v & DIK) {
+        this.kalan++; this.bolgeKalan[bolge[i]]++; this.n1[a]++; this.n2[b]++;
+        if (v & ALTIN) this.k1[a * 4 + 3] = 255;
+      } else { const y = YON[v & 7]; this.k1[a * 4 + 1] = this.k2[b * 4 + 1] = y[0]; this.k1[a * 4 + 2] = this.k2[b * 4 + 2] = y[1]; }
+    }
+    for (let a = 0; a < this.n1.length; a++) this.k1[a * 4] = this.n1[a] * 255 / 9;
+    for (let b = 0; b < this.n2.length; b++) this.k2[b * 4] = this.n2[b] * 255 / 81;
+    this.kirli.fill(1); this.satirKirli.fill(1);
+  }
+
+  get kesilen() { return TOPLAM - this.kalan; }
+  get oran() { return this.kesilen / TOPLAM; }
+
+  sifirla() { const s = this.s; s.n = s.altin = 0; s.bolge.fill(0); return s; }
+
+  _kes(k, j, yon) {
+    const i = j * GX + k, v = this.h[i], s = this.s;
+    const b = this.bolge[i], a1 = ((j / 3) | 0) * K1X + ((k / 3) | 0), a2 = ((j / 9) | 0) * K2X + ((k / 9) | 0), y = YON[yon];
+    this.h[i] = yon; this.kalan--; this.bolgeKalan[b]--; s.n++; s.bolge[b]++;
+    if (v & ALTIN) s.altin++;
+    const n1 = --this.n1[a1], n2 = --this.n2[a2], p = a1 * 4, q = a2 * 4;
+    this.k1[p] = n1 * 255 / 9; this.k1[p + 1] = y[0]; this.k1[p + 2] = y[1]; if (!n1) this.k1[p + 3] = 0;
+    this.k2[q] = n2 * 255 / 81; this.k2[q + 1] = y[0]; this.k2[q + 2] = y[1];
+    this.kirli[((j / PARCA) | 0) * PX + ((k / PARCA) | 0)] = 1; this.satirKirli[j] = 1;
+  }
+
+  /** (x0..x1, z0..z1) kutusunda `ic(x, z)` doğru olan dik tutamları keser; en çok `sinir` kadar. */
+  _tara(x0, z0, x1, z1, yon, sinir, ic) {
+    const k0 = Math.max(0, Math.floor((x0 + EN / 2) / H)), k1 = Math.min(GX - 1, Math.floor((x1 + EN / 2) / H));
+    const j0 = Math.max(0, Math.floor((z0 + BOY / 2) / H)), j1 = Math.min(GZ - 1, Math.floor((z1 + BOY / 2) / H));
+    const s = this.s, h = this.h;
+    for (let j = j0; j <= j1; j++) for (let k = k0, i = j * GX + k0; k <= k1; k++, i++) {
+      if (!(h[i] & DIK)) continue;
+      if (s.n >= sinir) return s;
+      if (ic((k + 0.5) * H - EN / 2, (j + 0.5) * H - BOY / 2)) this._kes(k, j, yon);
+    }
+    return s;
+  }
+
+  daire(x, z, r, yon, sinir = Infinity) {
+    const rr = r * r;
+    return this._tara(x - r, z - r, x + r, z + r, yon, sinir, (a, b) => (a - x) * (a - x) + (b - z) * (b - z) < rr);
+  }
+
+  /** Oyuncunun önündeki yay: merkez açı `yon0` (rad, +x'ten), yarım açılar a0..a1, yarıçap r0..r1. */
+  yay(x, z, yon0, a0, a1, r0, r1, yon, sinir = Infinity) {
+    const cx = Math.cos(yon0), cz = Math.sin(yon0);
+    return this._tara(x - r1, z - r1, x + r1, z + r1, yon, sinir, (a, b) => {
+      const dx = a - x, dz = b - z, d = dx * dx + dz * dz;
+      if (d < r0 * r0 || d > r1 * r1) return false;
+      const t = Math.atan2(cx * dz - cz * dx, cx * dx + cz * dz);
+      return t >= a0 && t <= a1;
+    });
+  }
+
+  /** Makinenin iki kare arasında süpürdüğü şerit: a'dan b'ye, yarı genişlik g. Bıçağın doğrultusu `yon0`. */
+  serit(ax, az, bx, bz, yon0, g, boy, yon, sinir = Infinity) {
+    const fx = Math.cos(yon0), fz = Math.sin(yon0), L = Math.hypot(bx - ax, bz - az), adim = Math.max(1, Math.ceil(L / 0.25));
+    const R = Math.hypot(g, boy);
+    for (let n = 1; n <= adim; n++) {
+      const x = ax + (bx - ax) * n / adim, z = az + (bz - az) * n / adim, yb = boy + L / adim / 2;
+      this._tara(x - R - 0.2, z - R - 0.2, x + R + 0.2, z + R + 0.2, yon, sinir, (a, b) => {
+        const dx = a - x, dz = b - z;
+        return Math.abs(dx * fx + dz * fz) < yb && Math.abs(dx * fz - dz * fx) < g;
+      });
+      if (this.s.n >= sinir) break;
+    }
+    return this.s;
+  }
+
+  /** Dairenin içinde dik çim var mı? */
+  dikVar(x, z, r) {
+    const k0 = Math.max(0, Math.floor((x - r + EN / 2) / H)), k1 = Math.min(GX - 1, Math.floor((x + r + EN / 2) / H)), j0 = Math.max(0, Math.floor((z - r + BOY / 2) / H)), j1 = Math.min(GZ - 1, Math.floor((z + r + BOY / 2) / H));
+    for (let j = j0; j <= j1; j++) for (let k = k0; k <= k1; k++) if (this.h[j * GX + k] & DIK && Math.hypot((k + 0.5) * H - EN / 2 - x, (j + 0.5) * H - BOY / 2 - z) < r) return true;
+    return false;
+  }
+
+  bolgeTemizle(b) {
+    for (let i = 0; i < TOPLAM; i++) if (this.bolge[i] === b && this.h[i] & DIK) this._kes(i % GX, (i / GX) | 0, 0);
+    return this.s;
+  }
+
+  /** (x, z) çevresindeki 15 cm'lik karede çim kaldı mı? */
+  acik(x, z) {
+    const a = Math.floor((x + EN / 2) / (H * 3)), b = Math.floor((z + BOY / 2) / (H * 3));
+    if (a < 0 || b < 0 || a >= K1X || b >= K1Z) return true;
+    return this.n1[b * K1X + a] === 0;
+  }
+
+  /** En yakın dik çimin yeri. 45 cm'lik öbekleri halka halka gezer, yalnız daha yakın olabilecek öbeğin içine bakar. */
+  enYakin(x, z, enUzak = 260) {
+    const O = H * 9, a = Math.max(0, Math.min(K2X - 1, Math.floor((x + EN / 2) / O))), b = Math.max(0, Math.min(K2Z - 1, Math.floor((z + BOY / 2) / O)));
+    let iyi = null, u = Infinity;
+    for (let r = 0; r <= enUzak; r++) {
+      if ((r - 1) * O > u) break;
+      for (let j = b - r; j <= b + r; j++) {
+        if (j < 0 || j >= K2Z) continue;
+        const kenar = j === b - r || j === b + r;
+        for (let i = a - r; i <= a + r; i += kenar ? 1 : 2 * r || 1) {
+          if (i < 0 || i >= K2X || !this.n2[j * K2X + i]) continue;
+          const x0 = i * O - EN / 2, z0 = j * O - BOY / 2; // öbeğe olan en kısa uzaklık
+          if (Math.hypot(Math.max(x0 - x, 0, x - x0 - O), Math.max(z0 - z, 0, z - z0 - O)) >= u) continue;
+          for (let q = 0; q < 9; q++) for (let p = 0; p < 9; p++) if (this.h[(j * 9 + q) * GX + i * 9 + p] & DIK) {
+            const wx = x0 + (p + 0.5) * H, wz = z0 + (q + 0.5) * H, d = Math.hypot(wx - x, wz - z); if (d < u) { u = d; iyi = { x: wx, z: wz, d, i, j }; }
+          }
+        }
+      }
+    }
+    return iyi;
+  }
+
+  // Kayıt: her satır "değer × uzunluk" dizisi olarak sıkışır (8 = dik çim, 0-7 = biçilme yönü).
+  yaz() {
+    for (let j = 0; j < GZ; j++) if (this.satirKirli[j]) {
+      let t = '', o = -1, n = 0;
+      const ekle = () => { let v = n * 9 + o; while (v > 31) { t += ABC[32 | (v & 31)]; v = Math.floor(v / 32); } t += ABC[v]; };
+      for (let i = j * GX, son = i + GX; i < son; i++) {
+        const v = this.h[i] & DIK ? 8 : this.h[i] & 7;
+        if (v === o) n++; else { if (n) ekle(); o = v; n = 1; }
+      }
+      ekle();
+      this.satir[j] = t; this.satirKirli[j] = 0;
+    }
+    return this.satir.join('.');
+  }
+
+  _coz(veri) {
+    const sat = veri.split('.');
+    if (sat.length !== GZ) throw Error('saha kaydı bozuk');
+    for (let j = 0; j < GZ; j++) {
+      let i = j * GX, v = 0, k = 1; const son = i + GX;
+      for (const c of sat[j]) {
+        const b = TERS[c]; if (b === undefined) throw Error('saha kaydı bozuk');
+        v += (b & 31) * k;
+        if (b & 32) { k *= 32; continue; }
+        const d = v % 9, n = (v - d) / 9; v = 0; k = 1;
+        if (i + n > son) throw Error('saha kaydı bozuk');
+        if (d !== 8) this.h.fill(d, i, i + n);
+        i += n;
+      }
+      if (i !== son) throw Error('saha kaydı bozuk');
+    }
+  }
+}

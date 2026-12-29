@@ -1,0 +1,97 @@
+// Göstergeler, dükkân, menü, sezon sonu ekranı.
+import * as E from './ekonomi.js';
+import { BOLGELER, TOPLAM, EN, BOY, K2X, K2Z } from './saha.js';
+import { HEDEFLER } from './hedefler.js';
+import { ESYALAR } from './modeller.js';
+import { TAKIMLAR, MAKINELER } from './stadyum.js';
+
+const $ = s => document.querySelector(s);
+const sureYaz = s => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h} sa ${m} dk` : m ? `${m} dk` : `${Math.floor(s)} sn`; };
+export class Arayuz {
+  constructor(G) {
+    this.G = G; this.sekme = 'alet'; this.e = {}; for (const i of ['para', 'hedef', 'hedef-ad', 'hedef-dolu', 'hedef-say', 'yuzde', 'say', 'torba', 'torba-say', 'torba-dolu', 'torba-deger', 'alet-ad', 'ritim', 'ok', 'bildirim', 'icerik', 'sekmeler', 'cuzdan', 'menu', 'son', 'hud', 'basla', 'nasil']) this.e[i] = document.getElementById(i);
+    this.hc = $('#harita').getContext('2d'); this.him = this.hc.createImageData(K2X, K2Z); this.t = 0; this.gosterPara = 0;
+    addEventListener('click', e => { const b = e.target.closest('[data-is]'); if (b) { b.blur(); this.is(b.dataset.is, b.dataset.no, b); } });
+    this.e.hedef.addEventListener('click', () => { if (G.kip === 'oyun') G.panelAc('saha'); });
+    this.e.menu.addEventListener('input', e => this.ayar(e.target));
+  }
+  yaz(id, v) { const e = this.e[id]; if (e._v !== v) { e._v = v; e.textContent = v; } }
+  olcek(id, v) { const e = this.e[id]; v = Math.round(v * 400) / 400; if (e._s !== v) { e._s = v; e.style.transform = `scaleX(${v})`; } }
+
+  is(ad, no, b) {
+    const { G } = this, D = G.D, s = G.ses; s.ac();
+    const f = {
+      basla: () => G.basla(), dukkan: () => G.panelAc(), menu: () => G.menuAc(), kapat: () => G.don(), devam: () => G.don(),
+      sekme: () => { this.sekme = no; s.tik(); this.panel(true); },
+      alet: () => { const i = +no; if (i <= D.sahip) { D.alet = i; G.torbaSigdir(); s.al(); } else if (!G.aletAl(i)) return s.olmaz(); this.panel(); },
+      yuk: () => { if (!G.yukAl(no)) return s.olmaz(); this.panel(); }, kupa: () => { if (!G.kupaAl(no)) return s.olmaz(); this.panel(); },
+      sezon: () => { if (b.dataset.emin) G.yeniSezon(); else { b.dataset.emin = 1; b.textContent = 'Emin misin? Saha yeniden uzayacak'; } },
+      gez: () => G.don(), sezonAc: () => { this.sekme = 'kupa'; G.panelAc('kupa'); },
+      disari: () => G.disariVer(), iceri: () => $('#dosya').click(),
+      sil: () => { if (b.dataset.emin) G.sil(); else { b.dataset.emin = 1; b.textContent = 'Emin misin? Bütün ilerleme silinir'; } },
+      tam: () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); },
+      burada: () => location.reload(),
+    }[ad]; f?.();
+  }
+
+  bildir(m, alt = '', onemli = false, sn = 2.6) { const k = this.e.bildirim, d = document.createElement('div'); d.textContent = m; if (alt) { const s = document.createElement('small'); s.textContent = alt; d.append(s); } if (onemli) d.className = 'onemli'; while (k.children.length > 2) k.firstChild.remove(); k.append(d); setTimeout(() => d.remove(), sn * 1000 + (alt ? 1500 : 0)); }
+  ucur(m) { const d = document.createElement('div'); d.className = 'uc'; d.textContent = m; this.e.hud.append(d); setTimeout(() => d.remove(), 1150); const p = this.e.para; p.classList.remove('zip'); void p.offsetWidth; p.classList.add('zip'); }
+
+  guncelle(d) {
+    const { G } = this, D = G.D, S = G.saha; this.t += d;
+    const f = D.para - this.gosterPara; this.gosterPara = Math.abs(f) < 1 ? D.para : this.gosterPara + f * Math.min(1, d * 9); this.yaz('para', E.para(this.gosterPara));
+    this.yaz('yuzde', E.yuzde(S.oran)); const boy = G.torbaBoy(), dolu = D.torba >= boy; this.yaz('say', `${E.tamSayi(S.kesilen)} / ${E.tamSayi(TOPLAM)} tutam`);
+    this.yaz('alet-ad', dolu ? 'Torba dolu, sat!' : E.ALETLER[D.alet].ad); this.yaz('torba-say', `${E.sayi(D.torba)} / ${E.sayi(boy)}`); this.olcek('torba-dolu', Math.min(1, D.torba / boy)); this.yaz('torba-deger', `Değeri ${E.para(D.torbaDeger * E.carpan(D))}`); this.e.torba.classList.toggle('dolu', dolu);
+    const r = G.ritim; this.e.ritim.style.opacity = r > 1.03 ? 1 : 0; if (r > 1.03) this.yaz('ritim', `Ritim ×${r.toFixed(2).replace('.', ',')}`);
+    const h = HEDEFLER[D.hedef]; if (h) { const [a, b, ikili] = h.say(D, S); this.yaz('hedef-ad', h.ad); this.olcek('hedef-dolu', Math.min(1, a / b)); this.yaz('hedef-say', ikili ? `Ödül ${E.para(G.hedefOdul(h))}` : `${E.sayi(Math.min(a, b))} / ${E.sayi(b)}`); this.e.hedef.style.display = ''; } else this.e.hedef.style.display = 'none';
+    // yön oku: torba doluysa alım makinesi, son yüzde birde en yakın çim
+    const y = G.yonHedef(); this.e.ok.classList.toggle('acik', !!y); if (y) { const o = G.oyuncu, a = Math.atan2(y.x - o.x, -(y.z - o.z)) + o.yon; this.e.ok.firstChild.style.transform = `rotate(${a}rad)`; const m = `${y.ad} · ${Math.round(Math.hypot(y.x - o.x, y.z - o.z))} m`; if (this._ok !== m) this.e.ok.lastChild.textContent = this._ok = m; }
+    if (this.t > 0.35) { this.t = 0; this.harita(); $('[data-is=dukkan]').classList.toggle('isik', G.alinabilir().toplam > 0 && G.D.sahip + 1 < E.ALETLER.length && D.para >= E.aletFiyat(D, D.sahip + 1)); if (G.kip === 'panel') this.panelHafif(); }
+  }
+  harita() {
+    const { G } = this, S = G.saha, p = this.him.data, c = this.hc;
+    for (let i = 0; i < S.n2.length; i++) { const u = S.n2[i] / 81, q = i * 4, iz = u > 0 && S.oran > 0.97; p[q] = iz ? 255 : 96 + (38 - 96) * u; p[q + 1] = iz ? 150 : 176 + (66 - 176) * u; p[q + 2] = iz ? 40 : 74 + (32 - 74) * u; p[q + 3] = 255; }
+    c.putImageData(this.him, 0, 0); const X = x => (x + EN / 2) / EN * K2X, Z = z => (z + BOY / 2) / BOY * K2Z;
+    c.strokeStyle = '#ffffff70'; c.lineWidth = 1.2; c.strokeRect(X(-52.5), Z(-34), X(52.5) - X(-52.5), Z(34) - Z(-34)); c.beginPath(); c.moveTo(X(0), Z(-34)); c.lineTo(X(0), Z(34)); c.moveTo(X(9.15), Z(0)); c.arc(X(0), Z(0), 20.3, 0, 7); c.stroke(); for (const s of [-1, 1]) c.strokeRect(s < 0 ? X(-52.5) : X(36), Z(-20.16), X(52.5) - X(36), Z(20.16) - Z(-20.16));
+    c.fillStyle = '#f6c945'; for (let i = 0; i < G.makineSay(); i++) { const [x, z] = MAKINELER[i]; c.fillRect(Math.max(1, Math.min(K2X - 9, X(x) - 4)), Math.max(1, Math.min(K2Z - 9, Z(z) - 4)), 8, 8); }
+    for (const y of G.yardim.l) { c.fillStyle = y.Y.id === 'robot' ? '#ffb27a' : '#fff'; c.fillRect(X(y.x) - 2, Z(y.z) - 2, 4, 4); }
+    const o = G.oyuncu; c.save(); c.translate(Math.max(5, Math.min(K2X - 5, X(o.x))), Math.max(5, Math.min(K2Z - 5, Z(o.z)))); c.rotate(-o.yon); c.beginPath(); c.moveTo(0, -9); c.lineTo(6.5, 7); c.lineTo(0, 3.5); c.lineTo(-6.5, 7); c.closePath(); c.fillStyle = '#fff'; c.strokeStyle = '#c8232c'; c.lineWidth = 2.5; c.stroke(); c.fill(); c.restore();
+  }
+
+  // ---- Dükkân
+  fiyat(is, no, m, para) { return m === Infinity ? '<button class="fiyat" disabled>En üst</button>' : `<button type="button" class="fiyat${para < m ? ' pahali' : ''}" data-is="${is}" data-no="${no}" data-m="${m}">${is === 'kupa' ? m + ' kupa' : E.para(m)}</button>`; }
+  yukKart(y) { const D = this.G.D, l = E.seviye(D, y.id), m = E.maliyet(D, y.id); return `<div class="kart"><div><h3>${y.ad}<small>${l}/${y.enCok}</small></h3><p>${y.not}</p><div class="deger"><s>${y.yaz(y.deger(l))}</s>${l < y.enCok ? ' → ' + y.yaz(y.deger(l + 1)) : ''}</div></div>${this.fiyat('yuk', y.id, m, D.para)}</div>`; }
+  panelHafif() { const D = this.G.D; this.yaz('cuzdan', this.sekme === 'kupa' ? `${D.kupa} kupa` : E.para(D.para)); for (const b of this.e.icerik.querySelectorAll('.fiyat[data-m]')) b.classList.toggle('pahali', +b.dataset.m > (b.dataset.is === 'kupa' ? D.kupa : D.para)); this.sekmeYaz(); }
+  sekmeYaz() { const a = this.G.alinabilir(), k = this.G.D.kupa || this.G.D.sezon > 1 || this.G.D.bitti; const h = [['alet', 'Aletler', a.alet], ['yuk', 'Geliştirmeler', a.yuk], ['yard', 'Yardımcılar', a.yard], ['saha', 'Saha', 0], ['esya', 'Kayıp eşyalar', 0], ...(k ? [['kupa', 'Kupalar', a.kupa]] : [])].map(([i, ad, n]) => `<button type="button" data-is="sekme" data-no="${i}" class="${i === this.sekme ? 'secili' : ''}">${ad}${n ? `<em>${n}</em>` : ''}</button>`).join(''); if (this._s !== h) { this._s = h; this.e.sekmeler.innerHTML = h; } }
+  panel(bas) {
+    const { G } = this, D = G.D, S = G.saha, i = this.e.icerik; let h = '';
+    if (this.sekme === 'alet') h = '<div class="liste">' + E.ALETLER.slice(0, D.sahip + 3).map((a, n) => { const var_ = n <= D.sahip, sira = n === D.sahip + 1, gor = n <= D.sahip + 2; return `<div class="kart${n === D.alet ? ' elde' : ''}${var_ || sira ? '' : ' kilitli'}"><div><h3>${gor ? a.ad : 'Kilitli alet'}</h3><p>${gor ? a.not : 'Öncekini alınca görünür.'}</p></div>${var_ ? (n === D.alet ? '<button class="fiyat" disabled>Elinde</button>' : `<button type="button" class="fiyat sec" data-is="alet" data-no="${n}">Eline al</button>`) : sira ? this.fiyat('alet', n, E.aletFiyat(D, n), D.para) : `<button class="fiyat" disabled>${gor ? E.para(E.aletFiyat(D, n)) : ''}</button>`}</div>`; }).join('') + '</div>' + (D.sahip + 3 < E.ALETLER.length ? `<p style="margin-top:14px">${E.ALETLER.length - D.sahip - 3} alet daha var. Yenisini aldıkça ortaya çıkarlar.</p>` : '');
+    else if (this.sekme === 'yuk') h = '<div class="liste">' + E.YUKSELTMELER.map(y => this.yukKart(y)).join('') + '</div>';
+    else if (this.sekme === 'yard') h = `<p>Yardımcılar sen başka işle uğraşırken de, oyun kapalıyken de çim biçer. Kestiklerinin %60'ı sana para olarak gelir.</p><div class="liste">` + E.YARDIMCILAR.map(y => this.yukKart(y)).join('') + '</div>';
+    else if (this.sekme === 'saha') h = `<h2>${D.sezon}. sezon: ${E.sezonBilgi(D.sezon).ad}</h2><p>Bir bölgeyi bitirince para ödülü alırsın ve bu sezon bütün satışların %10 artar.</p>` + BOLGELER.map((b, n) => { const o = 1 - S.bolgeKalan[n] / S.bolgeTop[n]; return `<div class="bolge${o >= 1 ? ' tam' : ''}"><span>${b}</span><span class="cizgi"><i style="transform:scaleX(${o})"></i></span><span>${E.yuzde(o)}</span></div>`; }).join('') + `<h2>Sayılar</h2><div class="bolge"><span>Toplam kesilen</span><span></span><span>${E.sayi(D.ist.kesilen)}</span></div><div class="bolge"><span>Toplam kazanç</span><span></span><span>${E.para(D.ist.kazanc)}</span></div><div class="bolge"><span>Altın tutam</span><span></span><span>${E.sayi(D.ist.altin)}</span></div><div class="bolge"><span>Oynama süresi</span><span></span><span>${sureYaz(D.ist.sure)}</span></div>`;
+    else if (this.sekme === 'esya') h = `<p>Uzun çimin altında ${ESYALAR.length} kayıp eşya var. Üstündeki çimi kesince parlar, yanına gidince alırsın. Her yeni eşya satışlarını kalıcı olarak %2 artırır.</p><div class="esyalar">` + ESYALAR.map((e, n) => D.esya.includes(n) ? `<div class="esya"><b>${e.ad}</b>${e.not}</div>` : '<div class="esya yok"><b>?</b>Henüz bulunmadı</div>').join('') + '</div>';
+    else h = (D.bitti ? `<h2>Yeni sezon</h2><p>Çimler yeniden uzar, para ve aletler sıfırlanır. Kupalar, kupayla aldıkların ve bulduğun eşyalar kalır. Sıradaki sezon: <b>${E.sezonBilgi(D.sezon + 1).ad}</b>.</p><div class="dugmeler" style="margin-bottom:18px"><button type="button" class="ana" data-is="sezon">${D.sezon + 1}. sezonu başlat</button></div>` : '') + '<h2>Kalıcı güçler</h2><p>Sahayı her bitirişinde 4 kupa kazanırsın. Buradan aldıkların hiçbir sezonda silinmez.</p><div class="liste">' + E.KUPALAR.map(k => { const l = D.kupaYuk[k.id] || 0; return `<div class="kart"><div><h3>${k.ad}<small>${l}/${k.enCok}</small></h3><p>${k.not}</p><div class="deger"><s>${k.yaz(k.deger(l))}</s>${l < k.enCok ? ' → ' + k.yaz(k.deger(l + 1)) : ''}</div></div>${this.fiyat('kupa', k.id, E.kupaMaliyet(D, k.id), D.kupa)}</div>`; }).join('') + '</div>';
+    const y = i.scrollTop; i.innerHTML = h; i.scrollTop = bas ? 0 : y; this.panelHafif();
+  }
+
+  menu() {
+    const { G } = this, a = G.ayar, sec = (id, l, v) => `<select id="${id}">${l.map(([d, ad]) => `<option value="${d}"${String(v) === String(d) ? ' selected' : ''}>${ad}</option>`).join('')}</select>`;
+    this.e.menu.innerHTML = `<h2>${G.basladi ? 'Mola' : 'Ayarlar'}</h2>
+      <label>Ses<input type="range" id="a-ses" min="0" max="1" step="0.05" value="${a.ses}"></label><label>Bakış hızı<input type="range" id="a-duyar" min="0.3" max="2.5" step="0.1" value="${a.duyar}"></label>
+      <label>Görüntü${sec('a-gor', [['oto', 'Otomatik'], ['0', 'Yüksek'], ['2', 'Orta'], ['4', 'Düşük']], a.gor)}</label><label>Takım rengi${sec('a-takim', TAKIMLAR.map((t, i) => [i, t.ad]), a.takim)}</label>
+      <div class="dugmeler"><button type="button" class="ana" data-is="devam">${G.basladi ? 'Oyuna dön' : 'Geri'}</button><button type="button" class="sade" data-is="tam">Tam ekran</button></div>
+      <h2 style="margin-top:22px;font-size:24px">Kayıt</h2><p class="not">Oyun kendiliğinden bu tarayıcıya kaydedilir. Başka bir cihazda sürdürmek için kaydı indir, orada yükle.</p>
+      <div class="dugmeler"><button type="button" class="sade" data-is="disari">Kaydı indir</button><button type="button" class="sade" data-is="iceri">Kayıt yükle</button><button type="button" class="tehlike" data-is="sil">Baştan başla</button></div><input type="file" id="dosya" accept=".tutam,.txt" hidden>`;
+    $('#dosya').addEventListener('change', async e => { const f = e.target.files[0]; if (f) G.iceriAl(await f.text()); });
+  }
+  ayar(e) { const { G } = this, a = G.ayar; if (e.id === 'a-ses') { a.ses = +e.value; G.ses.ac(); G.ses.ayarla(a.ses); } else if (e.id === 'a-duyar') G.girdi.duyar = a.duyar = +e.value; else if (e.id === 'a-gor') { a.gor = e.value; a.kademe = undefined; G.goruntu(); } else if (e.id === 'a-takim') { a.takim = +e.value; G.stad.renk(a.takim); } else return; G.ayarYaz(); }
+
+  son() {
+    const { G } = this, D = G.D; this.e.son.innerHTML = `<h2>Son tutam da kesildi.</h2><p>3.317.760 tutamın hepsi. Tribünler dolu, çizgiler bembeyaz, saha maça hazır.</p><dl><dt>Sezon süresi</dt><dd>${sureYaz(D.ist.sezonSure)}</dd><dt>Toplam kazanç</dt><dd>${E.para(D.ist.kazanc)}</dd><dt>Kayıp eşya</dt><dd>${D.esya.length} / ${ESYALAR.length}</dd><dt>Kazanılan kupa</dt><dd>${E.KUPA_ODUL}</dd></dl><div class="dugmeler"><button type="button" class="ana" data-is="sezonAc">Yeni sezona geç</button><button type="button" class="sade" data-is="gez">Sahada gez</button></div>`;
+  }
+  baska() { this.e.son.innerHTML = '<h2>Oyun başka bir sekmede açıldı</h2><p>İlerlemen karışmasın diye burası durdu.</p><div class="dugmeler"><button type="button" class="ana" data-is="burada">Burada oyna</button></div>'; }
+  baslik(varMi) {
+    const { G } = this; this.yaz('basla', varMi ? `Devam et · ${E.yuzde(G.saha.oran)}` : 'Başla'); if (varMi) $('#slogan').innerHTML = `${G.D.sezon}. sezon, ${E.sezonBilgi(G.D.sezon).ad.toLocaleLowerCase('tr')}. Elinde: ${E.ALETLER[G.D.alet].ad.toLocaleLowerCase('tr')}.`;
+    this.e.nasil.innerHTML = G.girdi.dokun ? 'Sol yarı: yürü. Sağ yarı: etrafına bak.<br>KES düğmesini basılı tut, torba dolunca sarı halkada sat.' : 'W A S D yürü · Shift koş · Fare bak · Sol tık basılı tut, kes<br>E dükkân · Q önceki alet · Esc mola';
+  }
+}

@@ -1,0 +1,16 @@
+// Simgeleri, paylaşım kapağını ve README karelerini üretir: `node araclar/gorsel.mjs`
+import { mkdirSync, readFileSync } from 'node:fs';
+import { ac, bekle } from '../test/tarayici.mjs';
+const kok = new URL('../', import.meta.url).pathname.replace(/^\/([A-Z]:)/i, '$1'); mkdirSync(kok + 'belge', { recursive: true });
+const { b, p } = await ac({ en: 1280, boy: 720 }); const cek = (ad, k = 86) => p.screenshot({ path: kok + ad, type: 'jpeg', quality: k });
+await p.evaluate('OYUN.test = { kayitsiz: 1 }'); await bekle(1200); await cek('belge/baslik.jpg');
+await p.evaluate("document.querySelector('#hud').style.visibility = 'hidden'; document.querySelector('#bildirim').style.display = 'none'"); await cek('public/kapak.jpg', 80); await p.evaluate("document.querySelector('#hud').style.visibility = ''");
+// alet, saha hazırlığı, yer, bakış
+const sahne = async (ad, alet, oran, x, z, yon, egim, sezon = 1, yrd = 0) => {
+  await p.evaluate(`(() => { const G = OYUN, D = G.D, S = G.saha; if (G.kip !== 'oyun') G.basla(); D.sezon = ${sezon}; G.stad.donem(['gunduz', 'aksam', 'gece', 'kis'][${sezon - 1}]); G.alet.isik(G.stad); D.sahip = D.alet = ${alet}; D.hedef = 12; D.para = 184250; D.yuk = { torba: 6, koyun: ${yrd}, robot: ${yrd ? 2 : 0} };
+    for (let q = -36, i = 0; q < -36 + 72 * ${oran}; q += .9, i++) { S.sifirla(); S.serit(-57.6, q, 57.6, q, 0, .5, .4, i % 2 * 4, 1e9); if (S.s.n) S.s.n = 0; } if (${alet} < 4) for (let q = 0; q < 26; q++) { S.sifirla(); S.daire(${x} - .5 + (q % 7) * .1, ${z} - 1.55 - (q / 7 | 0) * .11, .075, q % 8, 1e9); } const o = G.oyuncu; o.x = ${x}; o.z = ${z}; o.yon = o.govde = ${yon}; o.egim = ${egim}; D.torba = 60; })()`);
+  await bekle(3500); await p.evaluate(`(() => { const o = OYUN.oyuncu; o.x = ${x}; o.z = ${z}; o.yon = o.govde = ${yon}; o.egim = ${egim}; })()`); await bekle(500); await cek(`belge/${ad}.jpg`);
+};
+await sahne('tirnak', 0, 0, 3, 20, 0.12, -0.5); await sahne('tirpan', 4, 0.3, -12, -10, 0.5, -0.3); await sahne('traktor', 8, 0.5, 14, 4, 1.2, -0.3); await sahne('surusu', 7, 0.55, -6, 9, 0.6, -0.25, 1, 5); await sahne('gece', 9, 0.6, 22, 11, 1.1, -0.22, 3);
+const s = await b.newPage(); for (const n of [192, 512]) { await s.setViewport({ width: n, height: n }); await s.setContent(`<style>*{margin:0}svg{display:block;width:${n}px;height:${n}px}</style>` + readFileSync(kok + 'public/simge.svg', 'utf8')); await s.screenshot({ path: `${kok}public/simge-${n}.png` }); }
+await b.close(); console.log('görseller hazır');
