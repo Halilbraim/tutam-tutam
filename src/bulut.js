@@ -48,7 +48,7 @@ export class Bulut {
   }
   dilim(hedef, a, b) { const { r } = this, e = r.getRenderTarget(), o = r.autoClear; this.q.m.material = this.mal; r.autoClear = false; hedef.scissorTest = true; hedef.scissor.set(0, a, this.B, b - a); r.setRenderTarget(hedef); r.render(this.q.s, this.q.k); r.setRenderTarget(e); r.autoClear = o; }
   ayar(st) { const U = st.gm.uniforms, u = this.mal.uniforms; u.uT.value = ortak.uZaman.value; u.uOrt.value = (st.ad === 'kis' ? 0.60 : 0.47) + 0.38 * U.kapali.value; u.uKoyu.value = U.kapali.value; u.uIsik.value.copy(ortak.uGunesRenk.value).lerp(U.gun.value, 0.35).multiplyScalar(U.gece.value > 0.5 ? 0.05 : 1.15 * (1 - 0.6 * U.kapali.value)); u.uTepe.value.copy(U.tepe.value); u.uUfuk.value.copy(U.ufuk.value); }
-  hepsi(st) { this.ayar(st); for (const t of this.l) this.dilim(t, 0, this.B); this.i = 0; this.bagla(st, 0); }
+  hepsi(st) { this.hx = st.hal?.x; this.ayar(st); for (const t of this.l) this.dilim(t, 0, this.B); this.i = 0; this.bagla(st, 0); }
   bagla(st, k) { const U = st.gm.uniforms; U.tB0.value = this.l[0].texture; U.tB1.value = this.l[1].texture; U.uBk.value = k; U.uBul.value = 1; }
-  guncelle(st) { if (!this.i) this.ayar(st); const b = this.B / this.N; this.dilim(this.l[2], Math.floor(this.i * b), Math.ceil((this.i + 1) * b)); this.bagla(st, ++this.i / this.N); if (this.i >= this.N) { this.l.push(this.l.shift()); this.i = 0; this.bagla(st, 0); } }
+  guncelle(st) { const hx = st.hal?.x; if (Math.abs(hx - this.hx) > .12) return this.hepsi(st); this.hx = hx; /* gece kaydı açılınca bulutlar gündüzden kalmasın */ if (!this.i) this.ayar(st); const b = this.B / this.N; this.dilim(this.l[2], Math.floor(this.i * b), Math.ceil((this.i + 1) * b)); this.bagla(st, ++this.i / this.N); if (this.i >= this.N) { this.l.push(this.l.shift()); this.i = 0; this.bagla(st, 0); } }
 }

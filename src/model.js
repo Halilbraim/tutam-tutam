@@ -5,7 +5,7 @@ import { ortak, YAKIN_GOLGE } from './cim.js';
 
 export { MAFSAL };
 /** Bütün modellerin paylaştığı değerler: takım renkleri ve projektör parlaklığı */
-export const renkler = { uTakimA: { value: new THREE.Color('#f2a900') }, uTakimB: { value: new THREE.Color('#a90f1d') }, uLamba: { value: 0 }, uSira: { value: 1 }, uSaglam: { value: 1 } };
+export const renkler = { uTakimA: { value: new THREE.Color('#f2a900') }, uTakimB: { value: new THREE.Color('#a90f1d') }, uLamba: { value: 0 }, uSira: { value: 1 }, uSaglam: { value: 1 }, uAyna: { value: null }, uAynaVar: { value: 0 } };
 
 // base64 + gzip çözümü ve akışların geri toplanması (yazan: araclar/paketle.mjs)
 function bayt(s) { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const h = atob(s), n = h.length, d = new Uint8Array(n); for (let i = 0; i < n; i++) d[i] = h.charCodeAt(i); return d; }
@@ -61,12 +61,13 @@ export function modelMalzeme(ek = {}, ayar = {}) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, renkler, ek.u || {}, GOLGE_U);
     s.vertexShader = 'attribute vec4 aRenk, aMat; varying vec4 vR, vM; varying vec3 vNes, vDun, vNn;\n' + (ek.vt || '') + s.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n vR = aRenk; vM = aMat; vNes = position; vNn = normal;\n${ek.n || ''}`).replace('#include <project_vertex>', `#include <project_vertex>\n${DUNYA}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${ek.v || ''}`);
-    s.fragmentShader = 'varying vec4 vR, vM; varying vec3 vNes, vDun, vNn; uniform vec3 uTakimA, uTakimB; uniform float uLamba;\n' + YAKIN_GOLGE + DETAY + (ek.ft || '') + s.fragmentShader
+    s.fragmentShader = 'varying vec4 vR, vM; varying vec3 vNes, vDun, vNn; uniform vec3 uTakimA, uTakimB; uniform float uLamba, uAynaVar; uniform samplerCube uAyna;\n' + YAKIN_GOLGE + DETAY + (ek.ft || '') + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 mr = pow(vR.rgb, vec3(2.2)); ${ek.boya ? '' : 'mr *= vM.w > .75 ? uTakimA : vM.w > .25 ? uTakimB : vec3(1.);'} ${ek.boya || ''} ${ek.eski ? 'float kir = smoothstep(.3, .72, eg(vNes * 2.6) * .6 + eg(vNes * 9.) * .4); mr = mix(mr, mix(mix(vec3(dot(mr, vec3(.33))), mr, .25) * .5 + vec3(.05, .04, .028), mix(vec3(.075, .066, .054), vec3(.17, .065, .025), smoothstep(.07, .16, dot(mr, vec3(.33)))), kir * .75), uEski * (.55 + .4 * kir));' : ''} ${ek.renk || ''} ${ek.boya || ek.ad === 'kurk' ? '' : DETAY_RENK} diffuseColor.rgb *= mr;`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = ${ek.boya ? 'mPuruz' : ek.eski ? 'mix(vM.y, .95, uEski * .85)' : 'vM.y'}; ${ek.boya || ek.ad === 'kurk' ? '' : 'roughnessFactor = clamp(roughnessFactor + dPur, .05, 1.);'}`).replace('#include <metalnessmap_fragment>', `float metalnessFactor = ${ek.boya ? 'mMetal' : ek.eski ? 'vM.x * (1. - uEski * .85)' : 'vM.x'};`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${ek.f || ''} ${ek.boya || ek.ad === 'kurk' ? '' : DETAY_NORMAL}`)
-      .replace('#include <emissivemap_fragment>', ek.boya ? '' : `totalEmissiveRadiance += mr * (vM.z > .75 ? uLamba * 5.${ek.lamba ? ' * vYan' : ''} : vM.z * 2.2);`)
+      .replace('#include <emissivemap_fragment>', ek.boya ? '' : `totalEmissiveRadiance += mr * (vM.z > .75 ? uLamba * 5.${ek.lamba ? ' * vYan' : ''} : vM.z * 2.2);
+ if (uAynaVar > .5 && vM.x > .97 && vM.y < .06) { totalEmissiveRadiance += textureCube(uAyna, reflect(normalize(vDun - cameraPosition), inverseTransformDirection(normal, viewMatrix))).rgb * .9; diffuseColor.rgb = vec3(0.); metalnessFactor = 0.; roughnessFactor = 1.; } // dikiz aynası: stadyumun keskin görüntüsü`)
       .replace('#include <aomap_fragment>', `${GOLGE_F} reflectedLight.indirectDiffuse *= vR.a; reflectedLight.indirectSpecular *= vR.a; reflectedLight.directDiffuse *= .5 + .5 * vR.a; reflectedLight.directSpecular *= vR.a;`);
   };
   m.customProgramCacheKey = () => 'model' + (ek.ad || ''); return m;

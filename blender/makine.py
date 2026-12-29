@@ -4,6 +4,14 @@ from saha import yol, dolgu
 from satis import civata, panel, yuvarla
 from esya import yazi
 
+
+def ayna(m, en, boy, yer, don, bombe=.016, nu=10, nv=12):
+    """dışbükey dikiz aynası: hafif kubbe, bu yüzden küçük camda geniş bir alan görünür. Yüzü -Y"""
+    bm = bmesh.new(); h = [[bm.verts.new((u * en / 2, -bombe * (1 - (u * u + v * v) / 2), v * boy / 2)) for v in (j / nv * 2 - 1 for j in range(nv + 1))] for u in (i / nu * 2 - 1 for i in range(nu + 1))]
+    for i in range(nu):
+        for j in range(nv): bm.faces.new((h[i][j], h[i + 1][j], h[i + 1][j + 1], h[i][j + 1]))
+    donustur(bm, yer, don); m.ekle(bm, 'ayna', yumusak=80, cift=True)
+
 D = lambda a, e: Matrix.Rotation(math.radians(a), 4, e)
 T = lambda *p: Matrix.Translation(Vector(p))
 XE = (0, 0, 90)   # torna eksenini X'e çevirir
@@ -265,9 +273,9 @@ def bicer(m):
     m.torna([(0, 0), (.06, 0), (.06, .03), (.05, .035), (.05, .10), (.035, .125), (0, .13)], 18, ['koyu', 'isikT'], (.55, -.20, 3.865), ZE, matfn=lambda c, n: 'koyu' if c.z < 3.897 else 'isikT'); m.boru([(-.58, -.3, 3.86), (-.60, -.36, 4.55)], .006, 'siyah', 5)
     # klima ağızları, okuma lambası, güneşlik, dikiz aynası, sarkan flama
     for s in (-1, 1): m.kutu((.22, .12, .025), (s * .38, 1.10, 3.685), mat='koyu', pah=.006); kutular(m, [((.19, .010, .014), T(s * .38, 1.065 + i * .023, 3.673) @ D(30, 'X')) for i in range(4)], 'siyah')
-    m.kutu((.62, .012, .19), (0, 1.285, 3.56), (-16, 0, 0), 'koyu', .006); m.kutu((.26, .02, .075), (.30, 1.22, 3.42), (-10, 0, 14), 'siyah', .012); m.kutu((.24, .004, .062), (.297, 1.208, 3.42), (-10, 0, 14), 'krom'); m.boru([(-.42, 1.27, 3.62), (-.42, 1.27, 3.44)], .003, 'beyaz', 4); m.levha([(-.055, 0), (.055, 0), (0, -.17)], .004, 'takimB', (-.42, 1.27, 3.44), (0, 0, 12), 0, duzlem='xz'); m.levha([(-.036, -.012), (.036, -.012), (0, -.12)], .007, 'takimA', (-.42, 1.27, 3.44), (0, 0, 12), 0, duzlem='xz')
+    m.kutu((.62, .012, .19), (0, 1.285, 3.56), (-16, 0, 0), 'koyu', .006); m.kutu((.26, .02, .075), (.30, 1.22, 3.42), (-10, 0, 14), 'siyah', .012); ayna(m, .24, .062, (.297, 1.209, 3.42), (-10, 0, 14), .010, 14, 5); m.boru([(-.42, 1.27, 3.62), (-.42, 1.27, 3.44)], .003, 'beyaz', 4); m.levha([(-.055, 0), (.055, 0), (0, -.17)], .004, 'takimB', (-.42, 1.27, 3.44), (0, 0, 12), 0, duzlem='xz'); m.levha([(-.036, -.012), (.036, -.012), (0, -.12)], .007, 'takimA', (-.42, 1.27, 3.44), (0, 0, 12), 0, duzlem='xz')
     # dış aynalar, silecek, tutamaklar
-    for s in (-1, 1): m.boru(yol([(s * .70, 1.42, 2.20), (s * .92, 1.60, 2.30), (s * 1.02, 1.62, 2.55)], 4), .013, 'siyah', 7); m.kutu((.20, .05, .34), (s * 1.02, 1.62, 2.72), (0, 0, s * 14), 'siyah', .022, seg=2); m.kutu((.165, .006, .29), (s * 1.018, 1.592, 2.72), (0, 0, s * 14), 'krom', .002); m.boru([(s * .64, 1.30, 2.55), (s * .63, 1.23, 2.60), (s * .63, 1.20, 3.0), (s * .64, 1.29, 3.05)], .012, 'sari', 8)
+    for s in (-1, 1): m.boru(yol([(s * .70, 1.42, 2.20), (s * .92, 1.60, 2.30), (s * 1.02, 1.62, 2.55)], 4), .013, 'siyah', 7); m.kutu((.20, .05, .34), (s * 1.02, 1.62, 2.72), (0, 0, s * 14), 'siyah', .022, seg=2); ayna(m, .165, .29, (s * 1.014, 1.594, 2.72), (0, 0, s * 14)); m.boru([(s * .64, 1.30, 2.55), (s * .63, 1.23, 2.60), (s * .63, 1.20, 3.0), (s * .64, 1.29, 3.05)], .012, 'sari', 8)
     m.kutu((.09, .05, .06), (.18, 1.445, 1.83), mat='siyah', pah=.01); m.boru([(.18, 1.47, 1.85), (-.12, 1.45, 2.32)], .007, 'siyah', 5); m.boru([(-.27, 1.442, 2.12), (.03, 1.428, 2.52)], .009, 'lastik', 5)
     # direksiyon kolonu ve gösterge başlığı
     m.kutu((.20, .20, .50), (0, 1.27, 1.74), mat='siyah', pah=.03, ust=(.6, .6)); m.boru([(0, 1.27, 1.95), (0, 1.24, 2.20), (0, 1.06, 2.35)], .026, 'siyah', 12); m.kutu((.46, .07, .19), (0, 1.36, 2.30), (-30, 0, 0), 'siyah', .028, seg=2); M = Matrix.Translation(Vector((0, 1.36, 2.30))) @ D(-30, 'X'); h = lambda u, v: M @ Vector((u, -.044, v))
