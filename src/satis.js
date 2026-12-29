@@ -35,7 +35,7 @@ export class SatisMakineleri {
   /** Satış anında çim tekneye düşer; makine onu bitirene kadar çalışır, sonunda bir balya verir */
   sat(i, p) { const s = this.l[i]; if (s) { s.yuk = Math.min(1, s.yuk + 0.75); s.bek = 0.55; s.is = true; this.son = { p, t: 3 }; this.ekran(0, 0, 0, true); } }
   ekran(deger, torba, boy, zorla) {
-    const kazanc = this.son?.t > 0 ? this.son.p : 0, an = `${Math.floor(deger)}|${torba}|${kazanc}`; if (!zorla && an === this._an) return; this._an = an;
+    const kazanc = this.son?.t > 0 ? this.son.p : 0, an = `${Math.floor(deger)}|${torba}|${kazanc}`; const t = performance.now(); if (!zorla && (an === this._an || t - (this._t || 0) < 120)) return; this._an = an; this._t = t; // makine biçerken her karede yeniden çizilmesin
     const c = this.ek.getContext('2d'); c.fillStyle = kazanc ? '#f6c945' : '#07150d'; c.fillRect(0, 0, 512, 320); c.textAlign = 'center'; c.textBaseline = 'middle';
     if (kazanc) { c.fillStyle = '#17301f'; c.font = `700 60px ${DAR}`; c.fillText('SATILDI', 256, 70); c.font = `800 170px ${DAR}`; c.fillText('+' + para(kazanc), 256, 180, 480); }
     else {

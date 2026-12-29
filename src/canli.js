@@ -128,7 +128,7 @@ export class Canli {
   /** Oyuncu kediye yakın mı? */
   kediYakin() { const k = this.kedi, o = this.G.oyuncu, dx = k.x - o.x, dz = k.z - o.z, u = Math.hypot(dx, dz), [fx, fz] = o.ileri; return u < 1.9 && k.hal !== 'sev' && dx * fx + dz * fz > u * 0.5; }
   kediAdim(d) {
-    const { G, kedi: k } = this, p = G.oyuncu, S = G.saha, u = Math.hypot(p.x - k.x, p.z - k.z), makine = ['arac', 'makine'].includes(ALETLER[G.D.alet].tur); k.t -= d; let hiz = 0;
+    const { G, kedi: k } = this, p = G.oyuncu, S = G.saha, u = Math.hypot(p.x - k.x, p.z - k.z) || 1e-3, makine = ['arac', 'makine'].includes(ALETLER[G.D.alet].tur); k.t -= d; let hiz = 0;
     const git = (x, z, hal) => { k.hedef = [Math.max(-59.5, Math.min(59.5, x)), Math.max(-39, Math.min(39, z))]; k.hal = hal; k.t = 14; };
     if (makine && u < 4.5 && k.hal !== 'kac') git(k.x + (k.x - p.x) / u * 9, k.z + (k.z - p.z) / u * 9, 'kac');
     if (k.hal === 'otur' && k.t <= 0) {

@@ -4,8 +4,9 @@ export class Girdi {
     this.G = G; this.alan = alan; this.x = 0; this.y = 0; this.bx = 0; this.by = 0; this.kes = false; this.kos = false; this.tus = {}; this.dokun = false; this.duyar = 1;
     this.kilit = false; this.cubuk = null; this.bakan = null; this.kesP = null;
     addEventListener('keydown', e => {
+      if (e.code === 'Tab' && ['oyun', 'panel'].includes(G.kip)) e.preventDefault(); // dükkân tuşu: odağı düğmelere kaydırmasın
       if (e.repeat) { if (e.code === 'Space') e.preventDefault(); return; }
-      this.tus[e.code] = 1; if (['Space', 'Tab', 'ArrowUp', 'ArrowDown'].includes(e.code) && G.kip === 'oyun') e.preventDefault();
+      this.tus[e.code] = 1; if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && G.kip === 'oyun') e.preventDefault();
       if (e.code === 'Escape' && performance.now() - this.dustu < 450) return; // bu Esc'i tarayıcı kilidi açmaya kullandı, menü zaten açıldı
       G.tusBas(e.code); if (e.code !== 'Escape' && G.kip === 'oyun') this.kilitle();
     });
@@ -37,15 +38,17 @@ export class Girdi {
     if (this.G.kip !== 'oyun') return;
     if (e.pointerType === 'touch') {
       this.dokunAc(); e.preventDefault();
-      if (e.clientX < innerWidth * 0.42 && e.clientY > innerHeight * 0.3 && !this.cubuk) { this.cubuk = { id: e.pointerId, x: e.clientX, y: e.clientY }; this.cEl.style.left = e.clientX + 'px'; this.cEl.style.top = e.clientY + 'px'; this.cEl.classList.add('acik'); this.cEl.firstElementChild.style.transform = ''; this.x = this.y = 0; }
+      if (e.clientX < innerWidth * 0.42 && e.clientY > innerHeight * 0.3 && !this.cubuk) { this.cubuk = { id: e.pointerId, x: e.clientX, y: e.clientY }; this.cEl.style.left = e.clientX + 'px'; this.cEl.style.top = e.clientY + 'px'; this.cEl.classList.add('acik'); this.cEl.firstElementChild.style.transform = ''; this.jx = this.jy = 0; }
       else if (!this.bakan) this.bakan = { id: e.pointerId, x: e.clientX, y: e.clientY };
       return;
     }
+    if (this.dokun && !this.G.tel) { this.dokun = false; document.body.classList.remove('dokun'); } // dokunmatik ekranlı bilgisayarda fareye geri dönüldü
     if (!this.kilit) this.kilitle();
     if (e.button === 0) this.fareD = true;
   }
   oyna(e) {
     if (this.G.kip !== 'oyun') return;
+    if (e.pointerType === 'mouse' && e.button > -1) this.fareD = !!(e.buttons & 1); // bir tuş basılıyken ötekine basılır ya da bırakılırsa yalnız pointermove gelir
     if (e.pointerType === 'mouse' && !this.dokun) { this.bx += e.movementX * 0.0021 * this.duyar; this.by += e.movementY * 0.0021 * this.duyar; return; }
     const c = this.cubuk;
     if (c && e.pointerId === c.id) { const dx = e.clientX - c.x, dy = e.clientY - c.y, u = Math.hypot(dx, dy) || 1, k = Math.min(u, 52); this.jx = dx / u * k / 52; this.jy = -dy / u * k / 52; this.cEl.firstElementChild.style.transform = `translate(${dx / u * k}px, ${dy / u * k}px)`; return; }
@@ -55,7 +58,7 @@ export class Girdi {
     if (this.cubuk?.id === e.pointerId) { this.cubuk = null; this.jx = this.jy = 0; this.cEl.classList.remove('acik'); }
     if (this.bakan?.id === e.pointerId) this.bakan = null;
     if (this.kesP?.id === e.pointerId) { this.kesP = null; this.kesD = false; document.getElementById('kes').classList.remove('basili'); }
-    if (e.pointerType !== 'touch' && e.button === 0) this.fareD = false;
+    if (e.pointerType !== 'touch') this.fareD = false;
   }
   oku() {
     if (this.istek && !this.kilit) { const t = performance.now(); if (t > this.istek) this.istek = 0; else if (t - this.sonIstek > 220) this.kilitle(); }
