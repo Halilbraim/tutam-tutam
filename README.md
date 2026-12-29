@@ -33,7 +33,7 @@ Tarayıcıda çalışan birinci şahıs çim biçme oyunu. Koca stadyumda milyon
 |---|---|---|
 | W A S D | Ekranın sol yarısı | Yürü, sür |
 | Fare | Ekranın sağ yarısı | Etrafına bak |
-| Sol tık ya da Boşluk (basılı tut) | KES düğmesi | Kes (makineler yürüyünce kendisi biçer) |
+| Sol tık (basılı tut) | KES düğmesi | Kes (makineler yürüyünce kendisi biçer) |
 | Shift | Çubuğu sonuna kadar it | Koş |
 | E | Dükkân düğmesi | Dükkân |
 | F | Ekranda çıkan düğme | Otur, kalk, şut çek |

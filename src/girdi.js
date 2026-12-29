@@ -63,6 +63,6 @@ export class Girdi {
     this.x = (t.KeyD || t.ArrowRight ? 1 : 0) - (t.KeyA || t.ArrowLeft ? 1 : 0) + (j ? this.jx || 0 : 0); this.y = (t.KeyW || t.ArrowUp ? 1 : 0) - (t.KeyS || t.ArrowDown ? 1 : 0) + (j ? this.jy || 0 : 0);
     const u = Math.hypot(this.x, this.y); if (u > 1) { this.x /= u; this.y /= u; }
     this.kos = !!(t.ShiftLeft || t.ShiftRight) || (j && Math.hypot(this.jx || 0, this.jy || 0) > 0.96);
-    this.kes = !!(this.fareD || this.kesD || t.Space);
+    this.kes = !!(this.fareD || this.kesD);
   }
 }

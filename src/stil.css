@@ -30,7 +30,7 @@ body[data-kip=oyun] #hud, body[data-kip=panel] #hud { opacity: 1; }
 .dugmeler { display: flex; gap: 8px; }
 .dugmeler button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 0 18px; font-size: 18px; font-weight: 700; line-height: 1; border-radius: 6px; background: #0c110fd6; color: var(--yazi); transition: background .12s, color .12s; }
 .dugmeler button:hover { background: #2b352f; } .dugmeler button.ana { background: var(--sari); color: var(--koyu); } .dugmeler button.ana:hover { background: #ffca3a; } #ust-sag [data-is=menu] { padding: 0 12px; }
-.dugmeler button.isik { animation: isik 1.2s infinite; } @keyframes isik { 50% { box-shadow: 0 0 0 5px #f8b70a55; } }
+.dugmeler button.isik { position: relative; } .dugmeler button.isik::after { content: ''; position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border-radius: 50%; background: var(--kirmizi); box-shadow: 0 0 0 2px #0c110f; } /* yeni alete para yetti: durağan işaret, hareketli olan titreme gibi görünüyordu */
 #torba { position: absolute; left: 50%; bottom: var(--alt); transform: translateX(-50%); display: flex; width: min(430px, 62vw); border-radius: 6px; overflow: hidden; }
 #alet-resim { width: 104px; flex: none; object-fit: cover; background: #33413a; } #alet-resim:not([src]) { visibility: hidden; } #torba .ic { flex: 1; min-width: 0; padding: 10px 16px 11px 14px; }
 #torba .satir { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; line-height: 1.15; white-space: nowrap; } #alet-ad { font-size: 18px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; } #torba-say { font-size: 18px; font-weight: 700; }
