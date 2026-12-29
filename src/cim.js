@@ -7,16 +7,32 @@ import { GX, GZ, K1X, K1Z, K2X, K2Z, PARCA, PX, PZ, EN, BOY, H } from './saha.js
 export const ortak = {
   uH: { value: null }, uHc: { value: 0.05 }, uBoyut: { value: new THREE.Vector2(2304, 1440) }, uK1: { value: null }, uK2: { value: null },
   uZaman: { value: 0 }, uGoz: { value: new THREE.Vector3() }, uOyuncu: { value: new THREE.Vector4(0, 0, 0, 0.7) },
-  uGunes: { value: new THREE.Vector3(0.45, 0.62, 0.35).normalize() }, uGunesRenk: { value: new THREE.Color(1, 1, 1) }, uOrtam: { value: new THREE.Color(1, 1, 1) },
+  uKul: { value: 0 }, uGunes: { value: new THREE.Vector3(0.45, 0.62, 0.35).normalize() }, uGunesRenk: { value: new THREE.Color(1, 1, 1) }, uOrtam: { value: new THREE.Color(1, 1, 1) },
   uSis: { value: new THREE.Color(0xbfd8e6) }, uSisYog: { value: 0.0022 }, uGolgeK: { value: 0.5 },
   uKok: { value: new THREE.Color() }, uUc: { value: new THREE.Color() }, uKuru: { value: new THREE.Color() }, uKisaA: { value: new THREE.Color() }, uKisaB: { value: new THREE.Color() },
   uBoy: { value: 0.36 }, uKar: { value: 0 }, uIz: { value: 0 }, uBulut: { value: 0 }, uIslak: { value: 0 },
+  // yakın gölge haritaları (goruntu.js): A duran eşyalar, B hareket edenler; uGV 0 ise kapalı
+  uGA: { value: null }, uGB: { value: null }, uMA: { value: new THREE.Matrix4() }, uMB: { value: new THREE.Matrix4() }, uGV: { value: 0 }, uKare: { value: 0 }, uDetay: { value: null },
   uN: { value: new THREE.Vector4(0, 0, 0, 0) }, uN2: { value: new THREE.Vector4(0, 0, 0, 0) },
 };
+
+/** Yakın gölge: gölgeyi yapan şey uzaklaştıkça kenarı yumuşar. d: 0-1 arası gürültü */
+export const YAKIN_GOLGE = /* glsl */`
+uniform highp sampler2D uGA, uGB; uniform mat4 uMA, uMB; uniform float uGV, uKare;
+float gHar(highp sampler2D h, vec3 s, vec2 olc, float uz, float d) {
+  float a = d * 6.2832, b = 0., n = 0.; for (int i = 0; i < 4; i++) { float r = sqrt((float(i) + .5) / 4.), t = a + float(i) * 2.4; float z = textureLod(h, s.xy + vec2(cos(t), sin(t)) * r * .22 * olc, 0.).r; if (z < s.z) { b += s.z - z; n++; } }
+  float en = clamp((n > 0. ? b / n * uz * .035 : 0.) + .012, .012, .22), g = 0.;
+  for (int i = 0; i < 8; i++) { float r = sqrt((float(i) + .5) / 8.), t = a + float(i) * 2.4; g += step(s.z, textureLod(h, s.xy + vec2(cos(t), sin(t)) * r * en * olc, 0.).r); } return g / 8.;
+}
+float yakinGolge(vec3 w, float d) {
+  if (uGV < .5) return 1.; float g = 1.; vec3 a = (uMA * vec4(w, 1.)).xyz * .5 + .5; if (all(greaterThan(a.xy, vec2(.002))) && all(lessThan(a.xy, vec2(.998)))) g = gHar(uGA, a - vec3(0., 0., .00022), vec2(1. / 152., 1. / 116.), 239., d);
+  vec3 b = (uMB * vec4(w, 1.)).xyz * .5 + .5; vec2 k = abs(b.xy - .5) * 2.; float m = max(k.x, k.y); if (m < 1.) g = min(g, mix(gHar(uGB, b - vec3(0., 0., .00012), vec2(1. / 30.), 239., d), 1., smoothstep(.85, 1., m))); return g;
+}`;
 
 export const ORTAK_KOD = /* glsl */`
 precision highp float; precision highp int; precision highp usampler2D;
 uniform usampler2D uH; uniform sampler2D uK1, uK2;
+${YAKIN_GOLGE}
 uniform float uZaman, uSisYog, uGolgeK, uBoy, uKar, uIz, uBulut, uIslak; uniform vec3 uGoz, uGunes, uGunesRenk, uOrtam, uSis, uKok, uUc, uKuru, uKisaA, uKisaB;
 uniform vec4 uOyuncu, uN, uN2; uniform float uHc; uniform vec2 uBoyut;
 vec4 rast(vec2 p) { vec4 q = fract(vec4(p.xyxy) * vec4(.1031, .1030, .0973, .1099)); q += dot(q, q.wzxy + 33.33); return fract((q.xxyz + q.yzzw) * q.zywx); }
@@ -90,7 +106,7 @@ void main() {
     egim += d / m * it * boy * .8; boy *= 1. - .55 * it;
   } else egim += yon * .022;
   vec3 w = vec3(p.x, boy * t, p.y); w.xz += egim * t * t + yan * aV.z * en * (1. - t * .15);
-  vec3 renk; float gl = golge(p);
+  vec3 renk; float gl = golge(p); if (uGV > .5 && u < 60.) gl *= mix(.12, 1., yakinGolge(w, r.w));
   if (dik) {
     vec3 uc = mix(uUc, uKuru, clamp(n2 * 1.25 - .3 + (r2.w - .5) * .55, 0., 1.));
     renk = mix(uKok, uc, t * (.45 + .55 * t)) * (.82 + .36 * r.w);
@@ -139,7 +155,8 @@ void main() {
   kisa *= 1. - .4 * k1.r;
   vec3 dip = mix(uKok * .8, mix(uKok, mix(uUc, uKuru, .3), .5), smoothstep(5., 26., u));
   dip = mix(dip, vec3(.7, .76, .82), uKar * .5);
-  vec3 renk = isik(mix(kisa, dip, smoothstep(.25, .75, dik)), golge(p), 1.);
+  float gl = golge(p); if (uGV > .5 && u < 60.) gl *= mix(.12, 1., yakinGolge(vec3(p.x, .01, p.y), rast1(gl_FragCoord.xy + uKare * 7.)));
+  vec3 renk = isik(mix(kisa, dip, smoothstep(.25, .75, dik)), gl, 1.);
   if (uN.w > .5 && uN.w < 1.5) { float h = abs(distance(p, uN.xy) - uN.z); renk = mix(renk, vec3(1., .95, .6), (1. - smoothstep(.004, .012, h)) * .7); }
   gl_FragColor = vec4(sisle(renk, u), 1.);
 #include <tonemapping_fragment>
@@ -190,12 +207,12 @@ export class Cim {
   nitelik(n) {
     const sahne = this.sahne, q = (H / 0.05) ** 2; this.n = n;
     for (const l of this.lod) { sahne.remove(l.m); l.g.dispose(); l.m.material.dispose(); }
-    const Y = [[2, 1, 3, 5], [3, 1, 4, 7], [4, 2, 5, 8]][n];
-    this.R0 = [2.6, 3.8, 5.2][n]; this.R1 = [9, 14, 21][n];
+    const Y = [[2, 1, 3, 5], [3, 1, 4, 7], [4, 2, 5, 8], [5, 2, 6, 10]][n];
+    this.R0 = [2.6, 3.8, 5.2, 7][n]; this.R1 = [9, 14, 21, 30][n];
     const tanim = [
-      { ad: 1, yap: Y[0], dil: Y[1], en: [0.012, 0.0095, 0.0075][n], max: 220, doku: 'uK1' },
-      { ad: 3, yap: Y[2], dil: 1, en: [0.03, 0.024, 0.019][n], max: 260, doku: 'uK1' },
-      { ad: 9, yap: Y[3], dil: 1, en: [0.085, 0.068, 0.058][n], max: 40, doku: 'uK2' },
+      { ad: 1, yap: Y[0], dil: Y[1], en: [0.012, 0.0095, 0.0075, 0.0066][n], max: n > 2 ? 340 : 220, doku: 'uK1' },
+      { ad: 3, yap: Y[2], dil: 1, en: [0.03, 0.024, 0.019, 0.017][n], max: n > 2 ? 420 : 260, doku: 'uK1' },
+      { ad: 9, yap: Y[3], dil: 1, en: [0.085, 0.068, 0.058, 0.050][n], max: 40, doku: 'uK2' },
     ];
     this.lod = tanim.map((t, i) => {
       const y = Math.max(1, Math.round(t.yap * q)); t.en *= Math.max(0.6, Math.min(1.3, t.yap * q / y)); t.yap = y; t.max = Math.ceil(t.max * Math.max(1, 1.15 / q));

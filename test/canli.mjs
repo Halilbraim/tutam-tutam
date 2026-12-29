@@ -6,7 +6,7 @@ if (var_('baslik')) { await bekle(1500); await kare(p, 'c_baslik_1'); await p.cl
 if (var_('giris')) { await p.evaluate(() => { OYUN.elle = true; OYUN.yeniBasla('orta'); }); let t = 0; for (const s of [0.9, 2.6, 4.1, 5.4, 7]) { await p.evaluate(n => { for (let i = 0; i < n; i++) OYUN.adim(1 / 60); OYUN.ciz(); }, Math.round((s - t) * 60)); t = s; await bekle(60); await kare(p, `c_giris_${s}`); } await p.evaluate(() => { for (let i = 0; i < 60; i++) OYUN.adim(1 / 60); OYUN.ciz(); }); await kare(p, 'c_giris_son'); }
 await p.evaluate(() => {
   const G = OYUN; G.test = { kayitsiz: 1 }; if (G.kip === 'baslik') G.yeniBasla('orta'); G.elle = true; document.querySelector('#yukleniyor').style.display = 'none'; const S = G.saha; S.sifirla(); S.daire(0, 0, 20, 2);
-  window.cek = (kx, ky, kz, hx, hy, hz, fov = 55) => { document.querySelector('#hud').style.opacity = 0; G.alet.el.visible = false; const k = G.kam; k.fov = fov; k.updateProjectionMatrix(); k.position.set(kx, ky, kz); k.lookAt(hx, hy, hz); G.ciz(); };
+  window.cek = (kx, ky, kz, hx, hy, hz, fov = 55) => { document.querySelector('#hud').style.opacity = 0; G.alet.el.visible = false; const k = G.kam; k.fov = fov; k.updateProjectionMatrix(); k.position.set(kx, ky, kz); k.lookAt(hx, hy, hz); G.stad.bulut?.hepsi(G.stad); for (let i = 0; i < 12; i++) G.ciz(); };
   window.ilerle = (n, sabit = 1) => { for (let i = 0; i < n; i++) { const o = G.oyuncu, [x, z, y] = [o.x, o.z, o.yon]; G.adim(1 / 60); if (sabit) { o.x = x; o.z = z; o.yon = y; } } }; window.hepsi = ['kulube', 'bayrak', 'duvar', 'alt', 'fiskiye', 'isik', 'ust', 'led', 'skor', 'cati'];
   window.saatYap = s => { G.D.ist.sezonSure = s; for (let i = 0; i < 40; i++) G.adim(1 / 60); };
 });

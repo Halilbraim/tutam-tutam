@@ -6,7 +6,7 @@ from mathutils import Vector, Matrix
 from araclar import *
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); CIKTI = os.path.join(KOK, 'blender', 'cikti'); ACI = (28, 205)
 import importlib
-for _m in ('tribun', 'saha', 'satis', 'alet', 'el', 'makine', 'koyun', 'canli'):
+for _m in ('tribun', 'saha', 'satis', 'alet', 'el', 'makine', 'koyun', 'canli', 'esya'):
     if os.path.exists(os.path.join(KOK, 'blender', _m + '.py')): importlib.import_module(_m)
 
 
@@ -62,7 +62,7 @@ if __name__ == '__main__':
     adlar = [a for a, (g, _) in MODELLER.items() if not secim or g in secim or a in secim]
     for ad in adlar:
         t = time.time()
-        m = Model(ad)
+        m = Model(ad); KALITE[0] = 1 if MODELLER[ad][0] == 'tribun' or ad in ('satis_palet', 'satis_tutam', 'satis_rulo') else 2
         MODELLER[ad][1](m)
         ob = m.bitir()
         v, u = disa_aktar(ob, os.path.join(CIKTI, ad + '.bin'))

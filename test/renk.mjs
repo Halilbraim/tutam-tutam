@@ -1,0 +1,10 @@
+// Çimin rengi yeni görüntü hattında eskisiyle aynı mı? Aynı kareyi iki yolla çizer, bölge ortalamalarını karşılaştırır. `node test/renk.mjs`
+import { ac, kare, bekle } from './tarayici.mjs';
+const { b, p, hata } = await ac({ en: 1280, boy: 720 });
+const olc = async ad => { const s = (await kare(p, ad, 'png')).toString('base64'); return p.evaluate(async s => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const k = c.getContext('2d'); k.drawImage(i, 0, 0); return [[300, 480, 600, 200], [300, 20, 600, 120], [100, 300, 1000, 60]].map(([x, y, w, h]) => { const d = k.getImageData(x, y, w, h).data, o = [0, 0, 0]; for (let q = 0; q < d.length; q += 4) for (let j = 0; j < 3; j++) o[j] += d[q + j]; return o.map(v => Math.round(v * 4 / d.length)); }); }, s); };
+await p.evaluate(() => { const G = OYUN; G.test = { kayitsiz: 1 }; G.yeniBasla('orta'); document.querySelector('#hud').style.display = 'none'; const S = G.saha; S.sifirla(); S.daire(0, 0, 9, 2); G.elle = true; for (let i = 0; i < 20; i++) G.adim(1 / 60); G.alet.el.visible = false; });
+for (const [ad, x, y, z, hx, hy, hz] of [['uzun', 0, 1.65, 30, 0, 0.9, 20], ['kesik', 0, 1.65, 6, 0, 0.6, 0]]) {
+  const o = []; for (const duz of [1, 0]) { await p.evaluate(([duz, x, y, z, hx, hy, hz]) => { const G = OYUN; G.duzCiz = duz; G.goruntu(); const k = G.kam; k.position.set(x, y, z); k.lookAt(hx, hy, hz); for (let i = 0; i < 30; i++) G.ciz(); }, [duz, x, y, z, hx, hy, hz]); await bekle(120); o.push(await olc(`r_${ad}_${duz ? 'duz' : 'yeni'}`)); }
+  console.log(ad, 'çim eski', o[0][0].join(), 'yeni', o[1][0].join(), '| gök', o[0][1].join(), o[1][1].join(), '| orta', o[0][2].join(), o[1][2].join());
+}
+console.log([...new Set(hata)].slice(0, 5).join('\n') || 'hata yok'); await b.close();

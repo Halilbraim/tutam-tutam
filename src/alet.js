@@ -6,6 +6,9 @@ import { MAKINE } from './modeller.js';
 import { EL_ALETI, OMUZ } from './el.js';
 import { ortak } from './cim.js';
 
+/** Oyuncu tribün çatısının gölgesinde mi (0-1): cim.js golge() ile aynı hesap */
+function catiGolge(x, z) { const g = ortak.uGunes.value, k = 23 / g.y, qx = Math.abs(x + g.x * k) - 74 + 26, qz = Math.abs(z + g.z * k) - 52 + 26, d = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - 26, t = Math.max(0, Math.min(1, (d + 1.5) / 3)); return t * t * (3 - 2 * t); }
+
 export class Alet {
   constructor(G) {
     this.G = G; this.el = new THREE.Scene(); this.kam = new THREE.PerspectiveCamera(58, 1, 0.01, 10); this.i = -1; this.t = 0; this.p = 0; this.bek = 0; this.butce = 0; this.dir = 1;
@@ -17,13 +20,16 @@ export class Alet {
     if (this.m) { this.m.g.removeFromParent(); this.m.g.traverse(o => { if (o.geometry && !o.geometry.userData.kalici) o.geometry.dispose(); }); }
     this.makine = a.tur === 'makine' || a.tur === 'arac';
     this.m = this.makine ? MAKINE[a.id](a.g * g) : EL_ALETI[a.id]();
-    (this.makine ? G.sahne : this.kok).add(this.m.g);
+    if (!this.makine) this.m.g.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = o.receiveShadow = true; }); (this.makine ? G.sahne : this.kok).add(this.m.g);
     if (yeni) { this.p = 0; this.cek = 0; this.bek = 0.25; G.oyuncu.govde = G.oyuncu.yon; }
   }
+  /** Eldeki aletin kendi üstüne düşen gölgesi */
+  golge(v) { const g = this.gun; if (g.castShadow === v) return; g.castShadow = v; if (v) { g.shadow.mapSize.setScalar(2048); Object.assign(g.shadow.camera, { left: -0.95, right: 0.95, top: 0.95, bottom: -0.95, near: 0.1, far: 6 }); g.shadow.normalBias = 0.0035; g.shadow.bias = -0.0006; g.shadow.radius = 2.2; g.shadow.intensity = 0.85; } }
   /** Dünya ışığını eldeki alete uydurur */
-  isik(st) { this.gun.position.copy(st.gunes.position); this.gun.position.z = Math.abs(this.gun.position.z); this.gun.color.copy(st.gunes.color); this.gun.intensity = st.gunes.intensity; this.hem.intensity = st.hem.intensity; this.el.environment = st.cevre.texture; this.el.environmentIntensity = 0.6; }
+  isik(st) { this.gun.position.copy(st.gunes.position).normalize().multiplyScalar(3); this.gun.position.z = Math.abs(this.gun.position.z); this.gun.color.copy(st.gunes.color); this.gunG = st.gunes.intensity; this.hem.intensity = st.hem.intensity; this.el.environment = st.cevre.texture; this.el.environmentIntensity = 0.6; }
 
   guncelle(d) {
+    { const o = this.G.oyuncu, h = 1 - ortak.uGolgeK.value * 1.35 * catiGolge(o.x, o.z); this.isk = (this.isk ?? h) + (h - (this.isk ?? h)) * Math.min(1, d * 5); this.gun.intensity = (this.gunG || 0) * this.isk; }
     this.kur(); const { G, a, m } = this, o = G.oyuncu, D = G.D, g = this.gen, h = kesHizi(D), S = G.saha, yer = Math.max(0, G.torbaBoy() - D.torba), bas = G.girdi.kes && G.kip === 'oyun' && !o.oturan; this.t += d; this.cek = o.oturan ? Math.max(0, this.cek - d * 3) : Math.min(1, (this.cek || 0) + d * 3.5);
     const [fx, fz] = o.ileri, aci = Math.atan2(fz, fx), N = ortak.uN.value, N2 = ortak.uN2.value; let calis = false; this.bek -= d;
     if (a.tur === 'nokta') {

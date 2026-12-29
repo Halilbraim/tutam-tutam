@@ -1,5 +1,6 @@
 # Saha kenarındaki eşyalar: kulübe, kale iskeleti, çizgi arabası... -Y sahaya bakar.
 from araclar import *
+from esya import panelli, yazi, yuvarlak
 
 
 def teker(m, r, g, yer, jant='beyaz', seg=20, don=(0, 0, 90)):
@@ -70,6 +71,7 @@ def kale(m):  # kale çizgisi y=0, ağ +Y'ye; iç ölçü 7,32 × 2,44
 def korner(m):
     m.silindir(.05, .02, (0, 0, .01), (90, 0, 0), 'koyu', 10); m.torna([(0, 0), (.018, .0), (.017, .7), (.015, 1.5), (.02, 1.505), (.012, 1.53), (0, 1.535)], 8, 'beyaz', (0, 0, 0), (90, 0, 0))
     for z in (.35, .8): m.silindir(.0195, .12, (0, 0, z), (90, 0, 0), 'takimB', 8)
+    m.torna([(0, 0), (.028, 0), (.028, .012), (.021, .020), (.021, .085), (.026, .088), (.026, .096), (.019, .10), (0, .10)], 14, 'siyah', (0, 0, .012), (90, 0, 0)); m.kure(.021, (0, 0, 1.532), 'takimA', bol=2)
 
 
 @model('saha')
@@ -94,7 +96,7 @@ def elarabasi(m):  # içi biçilmiş ot dolu el arabası
     dolgu(m, [(-.322, -.55, .632), (.322, -.55, .632), (.362, .45, .592), (-.362, .45, .592)], .20, 520, 4)
 
 
-def dolgu(m, K, h, n, tohum, us=2.6, boy=(.05, .13), G=13):
+def dolgu(m, K, h, n, tohum, us=2.6, boy=(.05, .13), G=22):
     """teknenin içini kenardan kenara dolduran biçilmiş çim. K: ağzın dört köşesi, h: ortadaki yığılma"""
     rg = random.Random(tohum); K = [Vector(k) for k in K]; ek = max((K[1] - K[0]).length, (K[2] - K[1]).length)
     def nokta(u, v):
@@ -103,10 +105,10 @@ def dolgu(m, K, h, n, tohum, us=2.6, boy=(.05, .13), G=13):
     bm = bmesh.new(); H = [[bm.verts.new(nokta(i / G, j / G)) for j in range(G + 1)] for i in range(G + 1)]
     for i in range(G):
         for j in range(G): bm.faces.new((H[i][j], H[i + 1][j], H[i + 1][j + 1], H[i][j + 1]))
-    m.ekle(bm, ['cimB'], yumusak=80, matfn=lambda c, q: rg.choice(('cimB', 'cimB', 'cimB', 'cimA')))
+    m.ekle(bm, ['cimB'], yumusak=80); n = int(n * 2.4)
     yap = {k: bmesh.new() for k in ('cimA', 'cimB', 'cimC')}
     for _ in range(n):
-        u, v = rg.uniform(.02, .98), rg.uniform(.02, .98); p = nokta(u, v); d = Vector((rg.gauss(0, 1), rg.gauss(0, 1), rg.uniform(.05, .75))).normalized(); L = rg.uniform(*boy); y = d.cross(Vector((0, 0, 1))).normalized() * L * rg.uniform(.05, .085); b = yap[rg.choice(('cimA', 'cimA', 'cimB', 'cimC'))]
+        u, v = rg.uniform(.02, .98), rg.uniform(.02, .98); p = nokta(u, v); d = Vector((rg.gauss(0, 1), rg.gauss(0, 1), rg.uniform(.05, .75))).normalized(); L = rg.uniform(*boy); y = d.cross(Vector((0, 0, 1))).normalized() * L * rg.uniform(.032, .058); b = yap[rg.choice(('cimA', 'cimA', 'cimB', 'cimC'))]
         q = [p - y, p + y, p + d * L * .6 + y * .7 + Vector((0, 0, .004)), p + d * L - Vector((0, 0, L * .25))]
         if (q[1] - q[0]).cross(q[3] - q[0]).z < 0: q = [q[1], q[0], p + d * L * .6 - y * .7 + Vector((0, 0, .004)), q[3]]
         b.faces.new([b.verts.new(k) for k in q])
@@ -129,22 +131,22 @@ def yigin(m, yer, r, n, tohum, taban=True):
 
 @model('saha')
 def top(m):  # klasik 32 parçalı top: beşgenler koyu
-    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=4, radius=.11); ph = (1 + 5 ** .5) / 2
-    kos = [Vector(v).normalized() for a in (-1, 1) for b in (-ph, ph) for v in ((0, a, b), (a, b, 0), (b, 0, a))]
-    def renk(c, n): q = sorted((c.normalized().dot(k) for k in kos), reverse=True); return 'siyah' if q[0] > .938 else 'beyaz'
-    m.ekle(bm, ['beyaz', 'siyah'], matfn=renk, yumusak=60)
+    panelli(m, .1105, bol=2)
 
 
 @model('saha')
-def koni(m): m.kutu((.24, .24, .02), (0, 0, .01), mat='turuncu', pah=.005); m.torna([(.085, 0), (.062, .10), (.045, .18), (.022, .30), (.0, .31)], 12, ['turuncu', 'beyaz'], (0, 0, .02), (90, 0, 0), matfn=lambda c, n: 'beyaz' if .12 < c.z < .2 else 'turuncu')
+def koni(m):
+    m.levha(yuvarlak(.120, .120, .022), .016, 'turuncu', (0, 0, .012), pah=.004); [m.kutu((.03, .03, .008), (x, y, .004), mat='siyah', pah=.002) for x in (-.095, .095) for y in (-.095, .095)]
+    m.torna([(.098, 0), (.094, .008), (.088, .012), (.0655, .098), (.0672, .100), (.0672, .102), (.0475, .178), (.0455, .180), (.0245, .272), (.0245, .282), (.0215, .290), (.0160, .290), (.0160, .270), (.030, .20), (0, .19)], 26, ['turuncu', 'beyaz', 'karanlik'], (0, 0, .020), (90, 0, 0), matfn=lambda c, n: 'karanlik' if math.hypot(c.x, c.y) < .0235 and c.z > .2 and n.z > -.2 and math.hypot(c.x, c.y) < .016 else 'beyaz' if .121 < c.z < .199 else 'turuncu')
 
 
 @model('saha')
 def manken(m):  # baraj mankeni
     m.kutu((.42, .30, .03), (0, 0, .015), mat='koyu', pah=.01); m.boru([(0, 0, .02), (0, 0, .7)], .018, 'celik', 7)
     n = [(-.16, .45), (.16, .45), (.18, .95), (.25, 1.05), (.27, 1.42), (.18, 1.53), (.09, 1.57), (.11, 1.70), (.07, 1.82), (-.07, 1.82), (-.11, 1.70), (-.09, 1.57), (-.18, 1.53), (-.27, 1.42), (-.25, 1.05), (-.18, .95)]
-    m.levha(n, .03, 'takimA', pah=.01, duzlem='xz')
-    for x in (-.09, .09): m.kutu((.035, .04, .40), (x, 0, 1.2), mat='takimB')
+    m.govde([(.44, .150, .020, 0), (.47, .165, .030, 0), (.70, .160, .034, 0), (.95, .172, .038, 0), (1.10, .225, .046, 0), (1.34, .262, .052, 0), (1.45, .250, .050, 0), (1.52, .165, .044, 0), (1.555, .085, .036, 0), (1.585, .080, .036, 0), (1.62, .096, .048, 0), (1.70, .110, .056, 0), (1.77, .100, .052, 0), (1.815, .062, .036, 0), (1.83, .02, .016, 0)], 30, ['takimA', 'takimB'], us=2.5, don=(90, 0, 0), matfn=lambda c, n: 'takimB' if c.z < .72 or 1.00 < c.z < 1.10 or 1.24 < c.z < 1.34 else 'takimA')
+    for x in (-.045, .045): m.kutu((.004, .10, .24), (x * 2.2, 0, .58), mat='koyu')
+    yazi(m, '4', .20, (0, -.0535, 1.20), (90, 0, 0), 'siyah', .003); m.kutu((.30, .20, .018), (0, 0, .034), mat='celik2', pah=.004); [m.silindir(.010, .012, (x, y, .046), (90, 0, 0), 'celik', 6) for x in (-.12, .12) for y in (-.07, .07)]; m.boru([(-.10, 0, .03), (0, 0, .22), (.10, 0, .03)], .010, 'celik2', 6); m.silindir(.030, .06, (0, 0, .45), (90, 0, 0), 'koyu', 12)
 
 
 @model('saha')
@@ -166,8 +168,8 @@ def panoayak(m):  # reklam panosunun arka desteği
 
 @model('saha')
 def bank(m):  # top toplayıcı oturağı ve yedek top filesi
-    m.silindir(.17, .05, (0, 0, .42), (90, 0, 0), 'takimB', 16, pah=.012)
-    for a in range(4): k = math.radians(45 + a * 90); m.boru([(.10 * math.cos(k), .10 * math.sin(k), .41), (.19 * math.cos(k), .19 * math.sin(k), .01)], .013, 'celik', 6)
+    m.torna([(0, 0), (.150, 0), (.158, .004), (.158, .018), (.150, .020), (0, .020)], 26, 'koyu', (0, 0, .385), (90, 0, 0)); m.torna([(.150, 0), (.166, .004), (.174, .016), (.174, .034), (.166, .046), (.145, .052), (.06, .048), (.012, .043), (0, .042)], 28, ['takimB', 'takimA'], (0, 0, .404), (90, 0, 0), matfn=lambda c, n: 'takimA' if .020 < c.z - .404 < .031 and math.hypot(c.x, c.y) > .16 else 'takimB', yumusak=50); m.halka(.166, .0028, (0, 0, .449), (90, 0, 0), 'takimA', 28, 6); m.silindir(.012, .006, (0, 0, .449), (90, 0, 0), 'koyu', 12)
+    for a in range(4): k = math.radians(45 + a * 90); m.boru([(.10 * math.cos(k), .10 * math.sin(k), .39), (.19 * math.cos(k), .19 * math.sin(k), .02)], .0125, 'celik', 9); m.torna([(0, 0), (.018, 0), (.018, .006), (.0145, .030), (0, .030)], 10, 'lastik', (.191 * math.cos(k), .191 * math.sin(k), 0), (90, 0, 0)); m.kure(.0165, (.1475 * math.cos(k), .1475 * math.sin(k), .2), 'celik', bol=2)
     m.halka(.14, .008, (0, 0, .2), (90, 0, 0), 'celik', 14, 5)
 
 

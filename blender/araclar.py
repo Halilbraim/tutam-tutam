@@ -46,6 +46,7 @@ MALZEME = {
 }
 
 
+KALITE = [1]   # 2: yakından görülen modeller (yuvarlak pah, sık silindir), 1: tribün gibi çok sayıda çizilenler
 MODELLER = {}  # ad -> (grup, üretici)
 AO_MENZIL = {} # model -> gömülü gölgenin baktığı uzaklık (m)
 MAFSAL = {}    # hareketli parça -> dönme noktası ve ekseni (oyun eksenlerinde)
@@ -95,7 +96,7 @@ class Model:
         if pah > 0:
             kenar = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(aci)]
             if kenar:
-                yeni = bmesh.ops.bevel(bm, geom=kenar, offset=pah, offset_type='OFFSET', segments=seg,
+                yeni = bmesh.ops.bevel(bm, geom=kenar, offset=pah, offset_type='OFFSET', segments=max(seg, KALITE[0]),
                                        profile=0.5, affect='EDGES', clamp_overlap=True, material=-1)['faces']
                 if self.asinma and not self.boya:
                     for f in yeni:
@@ -128,6 +129,9 @@ class Model:
         with bpy.context.temp_override(**dep):
             bpy.ops.object.join()
         ob = self.parcalar[0]
+        if 'o_nrm' not in ob.data.attributes:  # düz yüzler düz kalsın, yalnız pahlar yuvarlansın
+            md = ob.modifiers.new('n', 'WEIGHTED_NORMAL'); md.keep_sharp = True; md.weight = 50
+            with bpy.context.temp_override(object=ob, active_object=ob, selected_objects=[ob]): bpy.ops.object.modifier_apply(modifier='n')
         ob.name = self.ad
         if self.mafsal:
             m = Vector(self.mafsal); m.x *= self.yon
@@ -229,6 +233,7 @@ class Model:
 
     def torna(self, profil, seg=20, mat='metal', yer=(0, 0, 0), don=(0, 0, 0), ayna=False, matfn=None, pah=0, kapali=False, yumusak=34):
         """profil: [(r, y)] Y ekseni etrafında döndürülür"""
+        if KALITE[0] > 1: seg = seg if seg < 5 else min(64, max(seg + 4, int(seg * 1.7)))
         bm = bmesh.new()
         hal = []
         for r, y in profil:
@@ -273,6 +278,8 @@ class Model:
         self.torna(pr, seg, mat, yer, don, ayna, kapali=True, pah=0.03 if kare else 0)
 
     def boru(self, nokta, r, mat='koyu', seg=7, ayna=False):
+        if KALITE[0] > 1 and seg > 4: seg = max(seg, 10)
+        if KALITE[0] > 1 and len(nokta) > 3 and not callable(r): nokta = kivrim(nokta)
         bm = bmesh.new()
         nokta = [Vector(p) for p in nokta]
         onceki = None
@@ -302,6 +309,19 @@ class Model:
                 self.kutu((sx, sy, sz), (px, py, z), mat=m, pah=0.012, ust=(0.85, 0.9), ayna=ayna)
             else:
                 self.kutu((sz, sy, sx), (z, py, px), mat=m, pah=0.012, ayna=ayna)
+
+
+def kivrim(l, k=2):
+    """noktaların arasını Catmull-Rom ile sıklaştırır; keskin köşeler köşe kalır"""
+    p = [Vector(q) for q in l]; c = [p[0]]
+    for i in range(len(p) - 1):
+        a, b, d, e = p[max(0, i - 1)], p[i], p[i + 1], p[min(len(p) - 1, i + 2)]
+        egri = lambda x, y, z: (y - x).length > 1e-6 and (z - y).length > 1e-6 and (y - x).angle(z - y) < 0.75
+        if egri(a, b, d) or egri(b, d, e):
+            for j in range(1, k):
+                t = j / k; c.append(0.5 * (2 * b + (d - a) * t + (2 * a - 5 * b + 4 * d - e) * t * t + (3 * b - a - 3 * d + e) * t ** 3))
+        c.append(d)
+    return c
 
 
 def matris(yer, don):

@@ -1,5 +1,6 @@
 # Tribün parçaları. X: tribün boyunca, +Y: sahadan dışarı, Z: yukarı. Metre.
 from araclar import *
+from esya import yazi
 
 
 def kabuk(m, en, boy, yer, egim, kavis, kal, mat, nu=6, nv=5):
@@ -31,6 +32,36 @@ def koltuk(m):  # kalkık stadyum koltuğu
     m.kutu((.36, .035, .05), (0, .08, .40), mat='koyu')
     for x in (-.13, .13):
         m.kutu((.03, .05, .40), (x, .10, .20), mat='koyu')
+
+
+def kabuk2(m, en, boy, yer, egim, kavis, kal, r, kivrim=.035, nu=12, nv=10):
+    """yakından görülen kabuk: köşeleri gerçek yuvarlak, üst kenarı arkaya kıvrık, içi hafif çukur"""
+    bm = bmesh.new(); A, B = [], []
+    for i in range(nu + 1):
+        u = math.sin((i / nu - .5) * math.pi) * .5 + (i / nu - .5); A.append([]); B.append([])
+        for j in range(nv + 1):
+            v = .5 + (math.sin((j / nv - .5) * math.pi) * .5 + (j / nv - .5)) * .5; x, z = u * en / 2, (v - .5) * boy; hx, hz = en / 2 - r, boy / 2 - r
+            t = max(abs(x) / (en / 2), abs(z) / (boy / 2)); q = max(0, (t - .55) / .45)  # kenara yaklaştıkça yuvarlak dikdörtgene çek
+            if abs(x) > hx and abs(z) > hz:
+                dx, dz = abs(x) - hx, abs(z) - hz; l = math.hypot(dx, dz); k = max(dx, dz) / l if l > 0 else 1; x = math.copysign(hx + dx * k, x); z = math.copysign(hz + dz * k, z)
+            y = -kavis * (2 * x / en) ** 2 - .30 * kavis * math.sin(v * math.pi) + kivrim * max(0, (v - .82) / .18) ** 2 + .010 * q ** 3; A[-1].append(bm.verts.new((x, y - kal / 2, z + boy / 2))); B[-1].append(bm.verts.new((x, y + kal / 2, z + boy / 2)))
+    for i in range(nu):
+        for j in range(nv): bm.faces.new((A[i][j], A[i + 1][j], A[i + 1][j + 1], A[i][j + 1])); bm.faces.new((B[i][j], B[i][j + 1], B[i + 1][j + 1], B[i + 1][j]))
+    c = [(i, 0) for i in range(nu)] + [(nu, j) for j in range(nv)] + [(i, nv) for i in range(nu, 0, -1)] + [(0, j) for j in range(nv, 0, -1)]
+    for p, q in zip(c, c[1:] + c[:1]): bm.faces.new((A[p[0]][p[1]], B[p[0]][p[1]], B[q[0]][q[1]], A[q[0]][q[1]]))
+    donustur(bm, yer, (egim, 0, 0)); m.ekle(bm, 'ton', yumusak=60)
+
+
+@model('tribun')
+def koltuk_yakin(m):  # ön sıralar için: menteşe, cıvata, takviye çıtaları, sıra numarası
+    kabuk2(m, .45, .42, (0, .10, .39), -13, .045, .012, .085); kabuk2(m, .41, .335, (0, -.02, .365), -7, .03, .014, .075, .022)
+    for x in (-.10, 0, .10): m.kutu((.008, .007, .20), (x, -.046 + abs(x) * .06, .53), (-7, 0, 0), 'ton', .003)
+    m.torna([(0, 0), (.026, 0), (.026, .004), (0, .005)], 18, 'beyaz', (0, .178, .755), (-13, 0, 0)); m.kutu((.022, .004, .008), (0, .170, .757), (-13, 0, 0), 'siyah')
+    m.silindir(.016, .40, (0, .055, .395), (0, 0, 90), 'celik2', 14)
+    for s in (-1, 1):
+        m.torna([(0, 0), (.036, 0), (.038, .006), (.034, .016), (.014, .020), (0, .020)], 18, 'koyu', (s * .196, .055, .395), (0, 0, -90 * s)); m.silindir(.008, .008, (s * .220, .055, .395), (0, 0, 90), 'krom', 6)
+        m.kutu((.032, .050, .37), (s * .13, .10, .205), mat='koyu', pah=.006); m.kutu((.075, .11, .010), (s * .13, .10, .008), mat='koyu', pah=.003); m.kutu((.040, .075, .050), (s * .13, .078, .392), mat='koyu', pah=.008)
+        for y in (.062, .138): m.silindir(.008, .010, (s * .13 + .026 * s, y, .017), (90, 0, 0), 'krom', 6)
 
 
 def cikis(m, yuk, der):  # tribün çıkış ağzı: zemin y=0'daki sıranın hizası, kapı y=der'de
@@ -73,22 +104,43 @@ def tunel(m):  # oyuncu tüneli; y=0 tribün duvarı, körük sahaya (-Y) uzar
         for y in (.1, 1.2, 2.4, 3.6, 4.75): m.kutu((.045, .045, .42), (s * 2.2, y, 2.25 + max(0, y - .6) * .518 + .2), mat='celik')
         m.kutu((.55, .25, 2.7), (s * 1.95, d + .02, 1.35), mat='takimB', pah=.02)
     m.kutu((4.4, .25, 1.85), (0, d + .02, 3.55), mat='takimB', pah=.02); m.kutu((3.2, .06, .5), (0, d - .13, 3.5), mat='takimA', pah=.02); m.kutu((2.4, .03, .12), (0, d - .17, 3.5), mat='beyaz')
+    # yan duvarlar: boyalı pano, takım şeritleri, tutamak, armatür, kabartma yazı
+    for s in (-1, 1):
+        X = s * 2.1; dn = (90, 0, -90 * s); ic = lambda k: X - s * k
+        m.kutu((.03, d - .5, 1.98), (ic(.015), d / 2 + .02, 1.11), mat='beyaz', pah=.008); m.kutu((.05, d - .46, .12), (ic(.025), d / 2 + .02, .12), mat='koyu', pah=.008); m.kutu((.045, d - .46, .05), (ic(.022), d / 2 + .02, 2.12), mat='celik2', pah=.008)
+        for z, a, h in ((.62, 'takimA', .34), (.83, 'takimB', .06), (.41, 'takimB', .06)): m.kutu((.012, d - .5, h), (ic(.034), d / 2 + .02, z), mat=a)
+        for y in (1.62, 3.24): m.kutu((.008, .012, 1.98), (ic(.031), y, 1.11), mat='koyu')
+        yazi(m, 'TUTAM', .60, (ic(.036), 2.43, 1.50), dn, 'takimB', .008, .022); yazi(m, 'HER TUTAM SAYILIR', .165, (ic(.043), 2.43, .625), dn, 'beyaz', .003, .005)
+        m.boru([(ic(.02), .42, .98), (ic(.10), .48, .98), (ic(.10), d - .42, .98), (ic(.02), d - .36, .98)], .021, 'krom', 12)
+        for y in (.75, 1.9, 3.0, 4.1): m.boru([(ic(.02), y, .93), (ic(.075), y, .93), (ic(.10), y, .965)], .009, 'celik', 8); m.silindir(.030, .012, (ic(.036), y, .93), (0, 90, 0), 'celik', 16)
+        for y in (.85, 4.0):  # kafesli gemici armatürü
+            m.kutu((.03, .15, .27), (ic(.045), y, 1.62), mat='koyu', pah=.012); m.kutu((.06, .10, .21), (ic(.080), y, 1.62), mat='isikS', pah=.028)
+            for z in (-.07, 0, .07): m.boru([(ic(.05), y - .068, 1.62 + z), (ic(.115), y - .058, 1.62 + z), (ic(.125), y, 1.62 + z), (ic(.115), y + .058, 1.62 + z), (ic(.05), y + .068, 1.62 + z)], .005, 'celik2', 6)
+        for y in (3.2, 4.2): # kalıp izleri ve bağ delikleri (üstteki çıplak beton)
+            m.kutu((.006, .014, 1.0 if y > 4 else .55), (ic(.002), y, 2.75 if y > 4 else 2.48), mat='beton2'); m.silindir(.022, .006, (ic(.002), y - .35, 2.40), (0, 90, 0), 'koyu', 14); m.silindir(.022, .006, (ic(.002), y + .30, 2.40), (0, 90, 0), 'koyu', 14)
     for s in (-1, 1):
         m.kutu((.08, 4, 2.7), (s * 1.68, d + 2, 1.35), mat='beyaz')
         for z, a in ((1.0, 'takimB'), (1.22, 'takimA')): m.kutu((.03, 4, .16), (s * 1.63, d + 2, z), mat=a)
     m.kutu((3.4, 4, .08), (0, d + 2, 2.68), mat='beyaz'); m.kutu((3.4, .08, 2.7), (0, d + 4, 1.35), mat='koyu')
-    for y in (.6, 1.7, 2.8): m.kutu((1.6, .14, .04), (0, d + y, 2.62), mat='isikS')
+    for s in (-1, 1): yazi(m, 'TUTAM TUTAM', .30, (s * 1.632, d + 2, 1.72), (90, 0, -90 * s), 'takimB', .006, .010); m.kutu((.04, 4, .11), (s * 1.62, d + 2, .10), mat='koyu', pah=.008)
+    for y in (.6, 1.7, 2.8): m.kutu((1.7, .22, .05), (0, d + y, 2.63), mat='celik2', pah=.012); m.kutu((1.6, .14, .04), (0, d + y, 2.61), mat='isikS')
     for x in (-.55, .55): m.kutu((1.0, .06, 2.2), (x, d + 3.94, 1.1), mat='celik2', pah=.02); m.kutu((.05, .1, .4), (x * .25, d + 3.88, 1.1), mat='krom')
     # körüklü tente
-    def yay(y, en=1.75, h=2.62, r=.7, n=4):
+    def yay(y, en=1.75, h=2.62, r=.7, n=12):
         p = [(-en, y, 0)] + [(-en + r - r * math.cos(a), y, h - r + r * math.sin(a)) for a in [math.pi / 2 * i / n for i in range(n + 1)]]
         return p + [(-x, yy, z) for x, yy, z in reversed(p)]
     yy = [-.12, -.92, -1.72, -2.52, -3.32]
-    for y in yy: m.boru(yay(y), .045, 'celik', 6)
+    for y in yy:
+        m.boru(yay(y), .045, 'celik', 12)
+        for s in (-1, 1): # taban pabucu ve cıvatalar
+            m.kutu((.22, .17, .025), (s * 1.75, y, .062), mat='celik2', pah=.006)
+            for a in (-1, 1): m.silindir(.016, .02, (s * 1.75 + a * .075, y, .083), mat='krom', seg=6)
+    for s in (-1, 1): # iç yanlarda ışık şeridi, tente eteği
+        m.kutu((.03, 3.1, .035), (s * 1.53, -1.72, 2.10), mat='isikS'); m.kutu((.04, 3.2, .16), (s * 1.70, -1.72, .13), mat='lastik', pah=.008)
     for i, (a, b) in enumerate(zip(yy, yy[1:])):
-        N = 6; bm = bmesh.new(); hal = []
+        N = 14; bm = bmesh.new(); hal = []
         for k in range(N + 1):
-            t = k / N; s = .10 * math.sin(math.pi * t); hal.append([bm.verts.new(v) for v in yay(a + (b - a) * t, 1.77 - s, 2.64 - s, .7 - s * .4)])
+            t = k / N; s = .10 * math.sin(math.pi * t) + .008 * math.sin(math.pi * 6 * t) * math.sin(math.pi * t); hal.append([bm.verts.new(v) for v in yay(a + (b - a) * t, 1.77 - s, 2.64 - s, .7 - s * .4)])
         for p, q in zip(hal, hal[1:]):
             for j in range(len(p) - 1): bm.faces.new((p[j], p[j + 1], q[j + 1], q[j]))
         m.ekle(bm, 'takimA' if i % 2 else 'takimB', yumusak=60, cift=True)
@@ -199,9 +251,43 @@ def direk(m):  # köşe ışık direği; tribünün üstünden görünen kısmı
 
 @model('tribun')
 def kamera(m):  # yayın kamerası; -Y'ye bakar
-    for a in (30, 150, 270): m.boru([(0, 0, 1.05), (.48 * math.cos(math.radians(a)), .48 * math.sin(math.radians(a)), .04)], .025, 'koyu', 6); m.boru([(.24 * math.cos(math.radians(a)), .24 * math.sin(math.radians(a)), .54), (0, 0, .5)], .014, 'celik2', 5)
-    m.silindir(.08, .14, (0, 0, 1.1), (90, 0, 0), 'koyu', 12); m.kutu((.20, .34, .07), (0, 0, 1.2), mat='koyu', pah=.01)
-    m.kutu((.22, .46, .30), (0, .06, 1.40), mat='celik2', pah=.025); m.kutu((.26, .62, .28), (0, -.46, 1.41), mat='beyaz', pah=.03); m.kutu((.32, .16, .32), (0, -.82, 1.41), mat='siyah', pah=.02, on=(.75, .75))
-    m.silindir(.10, .03, (0, -.91, 1.41), mat='cam', seg=16); m.kutu((.16, .20, .13), (.0, .10, 1.63), mat='koyu', pah=.015); m.kutu((.13, .02, .09), (0, .21, 1.63), (12, 0, 0), 'isikS')
-    for s in (-1, 1): m.boru([(s * .06, .1, 1.2), (s * .20, .42, 1.12), (s * .22, .58, 1.18)], .012, 'koyu', 6); m.boru([(s * .22, .56, 1.17), (s * .22, .68, 1.20)], .02, 'lastik', 7)
-    m.kutu((.05, .05, .04), (0, -.6, 1.57), mat='isikK'); m.boru([(0, .28, 1.35), (.12, .5, .9), (.3, .55, .1), (.8, .9, .03), (1.4, .8, .03)], .012, 'siyah', 5)
+    KALITE[0] = 2; ZE = (90, 0, 0); XE = (0, 0, 90)
+    # üç ayak: iki parçalı bacak, kelebek vida, lastik pabuç, orta örümcek
+    m.silindir(.075, .05, (0, 0, 1.03), ZE, 'siyah', 20); m.silindir(.022, .30, (0, 0, .92), ZE, 'celik2', 12)
+    for g in (30, 150, 270):
+        c, s = math.cos(math.radians(g)), math.sin(math.radians(g)); p = lambda r, z, k=0: (r * c - k * s, r * s + k * c, z)
+        m.kutu((.09, .05, .07), p(.075, 1.02), (0, 0, g), 'koyu', .010)
+        for k in (-.022, .022): m.boru([p(.085, 1.02, k), p(.29, .50, k)], .013, 'siyah', 10)
+        m.boru([p(.20, .73), p(.475, .05)], .015, 'celik2', 10); m.kutu((.055, .075, .06), p(.29, .50), (0, 0, g), 'koyu', .010); m.silindir(.016, .055, p(.29, .50, .045), (0, 0, g), 'kirmizi', 10)
+        m.torna([(0, 0), (.040, 0), (.044, .012), (.026, .040), (0, .042)], 16, 'lastik', p(.485, .0), ZE); m.boru([(0, 0, .78), p(.262, .58)], .008, 'celik2', 8)
+    # yatay kafa ve kızak
+    m.torna([(0, 0), (.080, 0), (.085, .012), (.078, .035), (.060, .050), (.060, .075), (0, .075)], 24, 'koyu', (0, 0, 1.055), ZE); m.kutu((.15, .13, .10), (0, 0, 1.165), mat='koyu', pah=.02)
+    for s in (-1, 1): m.torna([(0, 0), (.044, 0), (.046, .010), (.040, .022), (0, .024)], 20, 'siyah', (s * .072, 0, 1.165), (0, 0, -90 * s)); m.silindir(.020, .012, (s * .098, 0, 1.165), XE, 'kirmizi', 12)
+    m.kutu((.13, .42, .026), (0, .0, 1.226), mat='celik2', pah=.006); m.kutu((.10, .30, .020), (0, .0, 1.246), mat='siyah', pah=.004)
+    # gövde: panelli, bağlantı ve düğmeli
+    m.kutu((.20, .44, .27), (0, .08, 1.392), mat='koyu', pah=.026); m.kutu((.208, .30, .17), (0, .10, 1.405), mat='siyah', pah=.012)
+    for s in (-1, 1):
+        for i in range(3): m.kutu((.006, .042, .022), (s * .107, .0 + i * .06, 1.450), mat='celik2', pah=.003)
+        for i in range(5): m.silindir(.0065, .008, (s * .107, -.02 + i * .036, 1.405), XE, ('kirmizi', 'gri', 'gri', 'gri', 'sari')[i], 10)
+        m.torna([(0, 0), (.020, 0), (.020, .010), (.014, .013), (0, .013)], 16, 'krom', (s * .103, .20, 1.36), (0, 0, -90 * s)); m.kutu((.004, .13, .045), (s * .107, .05, 1.345), mat='beyaz', pah=.002)
+        for y in (-.115, .275):
+            for z in (1.285, 1.500): m.silindir(.006, .006, (s * .101, y, z), XE, 'krom', 6)
+    m.boru([(0, -.08, 1.53), (0, -.06, 1.585), (0, .18, 1.585), (0, .22, 1.53)], .014, 'lastik', 12)
+    m.kutu((.17, .12, .19), (0, .355, 1.395), mat='siyah', pah=.014); m.kutu((.12, .004, .05), (0, .417, 1.43), mat='celik2', pah=.002); [m.silindir(.004, .004, (-.03 + i * .02, .419, 1.36), mat='isikY', seg=8) for i in range(4)]
+    # kutu mercek: beyaz gövde, siyah bant, güneşlik, bombeli cam
+    m.kutu((.235, .50, .235), (0, -.40, 1.405), mat='beyaz', pah=.030); m.kutu((.243, .045, .243), (0, -.235, 1.405), mat='koyu', pah=.028); m.kutu((.243, .018, .243), (0, -.56, 1.405), mat='kirmizi', pah=.028)
+    for s in (-1, 1): m.kutu((.004, .20, .030), (s * .1185, -.40, 1.425), mat='koyu', pah=.001); [m.silindir(.006, .006, (s * .118, y, z), XE, 'krom', 6) for y in (-.62, -.30) for z in (1.32, 1.49)]
+    m.torna([(.085, -.62), (.125, -.66), (.135, -.70), (.135, -.735), (.122, -.735), (.112, -.70), (.100, -.67)], 36, 'siyah', (0, 0, 1.405))
+    m.torna([(0, -.690), (.035, -.6875), (.068, -.680), (.094, -.668), (.100, -.655), (0, -.650)], 32, 'cam', (0, 0, 1.405)); m.halka(.104, .006, (0, -.672, 1.405), mat='celik2', seg=36, ks=8)
+    w, h = .168, .132  # dikdörtgen güneşlik
+    for s in (-1, 1): m.kutu((.008, .20, h * 2), (s * w, -.83, 1.405), (0, 0, s * 5), 'siyah', .003); m.kutu((w * 2, .20, .008), (0, -.83, 1.405 + s * h), (-s * 5, 0, 0), 'siyah', .003)
+    m.kutu((.30, .02, .235), (0, -.735, 1.405), mat='siyah', pah=.008)
+    # vizör, tepe lambası, mikrofon
+    m.kutu((.10, .05, .05), (0, .02, 1.60), mat='koyu', pah=.008); m.kutu((.20, .10, .14), (0, .06, 1.685), (-6, 0, 0), 'siyah', .016); m.kutu((.165, .004, .105), (0, .114, 1.680), (-6, 0, 0), 'isikS', .002); m.kutu((.20, .09, .006), (0, .155, 1.755), (-14, 0, 0), 'siyah', .002)
+    m.kutu((.045, .028, .022), (0, -.12, 1.542), mat='isikK', pah=.006); m.boru([(.115, .02, 1.56), (.150, -.02, 1.60)], .006, 'celik2', 8); m.boru([(.150, .08, 1.60), (.150, -.30, 1.60)], .022, 'lastik', 14); m.boru([(.150, .08, 1.60), (.150, .13, 1.60)], .012, 'krom', 10)
+    # kumanda kolları ve kablo
+    for s in (-1, 1): m.boru([(s * .055, .10, 1.19), (s * .17, .36, 1.12), (s * .20, .56, 1.15)], .010, 'celik2', 10); m.boru([(s * .198, .54, 1.148), (s * .206, .68, 1.170)], .018, 'lastik', 12)
+    m.kutu((.035, .05, .035), (.200, .60, 1.185), mat='koyu', pah=.006); m.silindir(.007, .012, (.200, .60, 1.207), ZE, 'kirmizi', 10)
+    m.boru([(.03, .41, 1.34), (.06, .50, 1.20), (.10, .46, .80), (.16, .42, .30), (.30, .52, .03), (.80, .86, .018), (1.4, .80, .018)], .010, 'siyah', 10); m.boru([(-.03, .41, 1.34), (-.05, .48, 1.16), (.06, .47, .78), (.14, .45, .26), (.34, .60, .02), (.84, .98, .014), (1.4, .92, .014)], .007, 'mavi', 8)
+    KALITE[0] = 1
+

@@ -17,9 +17,13 @@ const BOYA = `
   float mMetal = 0., mPuruz = .6, elY = 0.; vec3 kq = vNes - uBp; float kS = dot(kq, uEks); float ka = atan(dot(kq - uEks * kS, cross(uEks, vec3(1., 0., 0.))), kq.x);
   vec3 ton = mr * 1.38; float al = vM.z, aw = fwidth(al) + .004;
   if (kS < .0722) {
-    float dg = elG(vNes * 170.), di = elG(vNes * 560.); vec3 deri = vec3(.60, .285, .062) * (.80 + .28 * dg + .12 * di); float hd = .00055 * dg + .00022 * di;
-    float dk = (1. - smoothstep(.5, 1.6, fwidth(vNes.z * 2500.))) * sin(vNes.y * 2500. + vNes.x * 700.) * sin(vNes.z * 2500. - vNes.x * 700.); vec3 kumas = vec3(.050, .054, .060) * (1. + .35 * dk); float hk = .00016 * dk;
-    float k = smoothstep(.5 - aw, .5 + aw, al); mr = mix(deri, kumas, k); elY = mix(hd, hk, k); mPuruz = mix(.56 + .12 * di, .93, k);
+    float dg = elG(vNes * 170.), di = elG(vNes * 560.); vec3 deri = vec3(.60, .285, .062) * (.80 + .28 * dg + .12 * di); float hd = .00055 * dg + .00022 * di, asin = 0.;
+    if (uGV > .5) { // gözenek, kırışık, parmak sırtında aşınma, aralarda kir
+      vec4 d1 = ucEksen(vNes * 7.5, vNn), d2 = ucEksen(vNes * 3.1 + .2, vNn), d3 = ucEksen(vNes * 1.4 + .6, vNn); float pt = d1.r - .5, cr = smoothstep(.15, .6, d2.g), kv = length(fwidth(vNn)) / max(length(fwidth(vNes)), 1e-5);
+      asin = smoothstep(45., 130., kv) * smoothstep(.40, .62, d2.b * .6 + d3.b * .4) * smoothstep(.55, .9, vR.a); deri = vec3(.53, .262, .070) * (.82 + .26 * dg) * (1. + pt * .75) * (1. + (d3.b - .5) * .55) * (1. - .38 * cr);
+      deri = mix(deri, vec3(.66, .43, .20) * (1. + pt * .5), asin * .55); deri *= mix(vec3(.50, .42, .34), vec3(1.), smoothstep(.15, .85, vR.a)); hd = .00035 * dg + pt * .0008 - cr * .0008; di = .5 + pt; }
+    float dk = (1. - smoothstep(.5, 1.6, fwidth(vNes.z * 2500.))) * sin(vNes.y * 2500. + vNes.x * 700.) * sin(vNes.z * 2500. - vNes.x * 700.); vec3 kumas = vec3(.050, .054, .060) * (1. + .35 * dk); if (uGV > .5) { vec4 k1 = ucEksen(vNes * 2.2 + .4, vNn); kumas *= .75 + .6 * k1.b; } float hk = .00016 * dk;
+    float k = smoothstep(.5 - aw, .5 + aw, al); mr = mix(deri, kumas, k); elY = mix(hd, hk, k); mPuruz = mix(.50 + .22 * di - .08 * asin, .93, k);
     float bi = 1. - smoothstep(.0, .045, abs(al - .5)); mr *= 1. - .45 * bi; elY -= .0006 * bi;                       // birleşim yeri
     float sr = 1. - smoothstep(.022, .022 + aw, abs(al - .40)), ip = sr * smoothstep(.30, .42, abs(fract((vNes.z - vNes.y * .8) * 230.) - .5) + .12); mr = mix(mr, vec3(.72, .64, .46), ip * .9); elY += .0005 * ip;
     float ag = smoothstep(.0600, .0606, kS); mr = mix(mr, uTakimB * .8, ag); elY = mix(elY, .0005 * sin(ka * 60.), ag); mPuruz = mix(mPuruz, .85, ag);

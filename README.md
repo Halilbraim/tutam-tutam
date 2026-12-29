@@ -26,6 +26,7 @@ Tarayıcıda çalışan birinci şahıs çim biçme oyunu. Koca stadyumda milyon
 - **Eskimiş bir stadyum.** Koltuklar solmuş, projektörlerin çoğu yanmıyor. Kazandığın parayla on yeri yenile, her biri satışlarını kalıcı artırır.
 - **Kulübün siparişleri.** Damalı, çapraz, şeritli ya da halkalı desen istenir. Okların yönüne dönerek kes, yönlerin ne kadarı tuttuysa o kadar ödül al. Arada köstebek çıkar, bazen de maça beş dakika kalır.
 - **Yaşayan saha.** Biçtiğin yere saksağan konar, yaklaşınca kalkar. Kedi gezer, kelebekler uzun çimi sever, yağmur yağar, akşam olunca ışıklar sırayla yanar.
+- **Bilgisayarına göre görüntü.** İlk açılışta kısa bir ölçümle kalite kendiliğinden seçilir. Menüden Ultra, Yüksek, Orta ya da Düşük yapabilirsin.
 - **Mola.** Kenardaki topu sür ya da şut çek, gol atarsan küçük bir harçlık gelir. Yedek kulübesine ve taburelere oturabilirsin.
 - **Bulunacaklar.** Altın tutamlar ve çimin altında kaybolmuş 16 eşya.
 - **Sezonlar.** Saha bitince kupa kazanırsın, çim yeniden uzar: yaz, sonbahar, gece maçı, kış.
@@ -55,6 +56,8 @@ Hazır model, doku ya da ses dosyası yoktur; hepsi kodla üretilir. Stadyum par
 - **Biçme izleri.** Gerçek sahadaki açık ve koyu şeritler yatan çimin ışığı yansıtmasıdır. Burada da renk, biçme yönü ile bakış yönünün iç çarpımından çıkar: `parlaklık ~ b · g`. Karşı tarafa geçince şeritler yer değiştirir.
 - **Desen puanı da bir sayımdır.** Her hücre hangi yönde biçildiğini 3 bitle (0-7) zaten tutar. Sipariş bir `istenen(x, z)` fonksiyonudur; puan, `|yön - istenen| ≤ 1` olan hücrelerin oranıdır.
 - **Tırpanın alanı.** Halka dilimi `A = α·(r₂² − r₁²)`; bıçak genişliği yarıçapı büyüttükçe kazanç doğrusal değil karesel artar.
+- **Akıllı ölçekleme.** DLSS'in fikri, yapay zekâ olmadan: sahne düşük çözünürlükte, her karede piksel altı kadar kaydırılarak çizilir; önceki kareler `yeni = (1-a)·eski + a·şimdi` ile üst üste birikir ve büyük, temiz bir görüntü çıkar. Kamera dönünce eski piksel, hareket kadar geri taşınarak bulunur.
+- **Bulutlar üç boyutludur.** Gökyüzü boyunca ışın yürütülür, her adımda yoğunluk toplanır; ışık `e^(-yoğunluk)` ile söner (Beer yasası).
 - **Eldiven bir uzaklık fonksiyonudur.** El, `f(p) < 0` içeride olacak şekilde kapsüllerin yumuşak birleşimiyle tarif edilir; yüzeyin normali `∇f`'dir. Bilek her karede kolu omza çeviren dönüşle bükülür.
 - **Ekonomi.** Aletin hızı da fiyatı da üstel büyür. `test/ekonomi.mjs` bütün sezonu saniye saniye benzetip aletlerin ne zaman alındığını ölçer.
 

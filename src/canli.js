@@ -60,7 +60,7 @@ export class Canli {
     kg.setAttribute('position', new THREE.Float32BufferAttribute(KP, 3)); kg.setAttribute('uv', new THREE.Float32BufferAttribute(KU, 2)); kg.setIndex(KI);
     const km = this.kelMal = new THREE.MeshBasicMaterial({ map: kanat, alphaTest: 0.5, side: THREE.DoubleSide }); km.onBeforeCompile = q => { q.uniforms.uZaman = ortak.uZaman; q.vertexShader = 'uniform float uZaman;\n' + q.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; float kx = max(abs(position.x) - .0036, 0.) * step(-.0385, position.z) * step(.02, distance(uv, vec2(.469, .734))), ca = sin(uZaman * 19. - kx * 14. + float(gl_InstanceID) * 2.1) * .95 + .35; transformed.x -= sign(position.x) * kx * (1. - cos(ca)); transformed.y += kx * sin(ca);'); };
     const K = this.kelN = tel ? 5 : 9; this.kelM = new THREE.InstancedMesh(kg, km, K); this.kelM.frustumCulled = false; s.add(this.kelM); const renk = ['#ff9a2a', '#fffaf0', '#ffe04a', '#7fb4ff', '#ff6a35']; this.kel = Array.from({ length: K }, (_, i) => { this.kelM.setColorAt(i, new THREE.Color(renk[i % 5])); return { x: 0, y: 0.6, z: 0, ax: 99, az: 99, f: i * 1.7, t: 0 }; });
-    this.kediKur();
+    this.kediKur(); this.golgeli = [this.kusM.yer, this.kusM.govde, this.kusM.sag, this.kusM.sol, this.kedi.g, this.kelM, ...this.basliklar];
   }
 
   // ---- Gün ve hava
