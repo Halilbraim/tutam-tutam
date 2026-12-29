@@ -1,13 +1,32 @@
 // Saha görevleri: kulübün desen siparişleri (kaydedilir), köstebek yuvaları ve maça geri sayım. Hiçbiri zorunlu değildir, yapılmazsa ceza yoktur.
 import * as THREE from 'three';
 import { Yap, tuval } from './yap.js';
-import { modelMesh } from './model.js';
+import { modelMesh, modelMalzeme, ESKI } from './model.js';
 import { H } from './saha.js';
 import { DESENLER, istenen, oklar, olc, alanHizi, desenKur } from './desen.js';
 import * as E from './ekonomi.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), saat = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const SIRA = ['desen', 'kostebek', 'desen', 'sure'];
+
+/** Tornadan çıkmış boyalı kazık: topuz, bilezikler, kırmızı şeritler, ip yuvası, dibinde sıkıştırılmış toprak */
+function kazik(k, x, z, h, r, no) {
+  const ah = '#d9c49a', bo = '#e9e2cc', kr = '#c93424', R = r * 1.4, s = (a, b, y0, y1, renk, n = 12) => k.sil(b, a, y1 - y0, renk, x, (y0 + y1) / 2, z, 0, 0, 0, n);
+  s(R * 0.92, R, 0, h * 0.30, ah); s(R * 1.04, R * 1.04, h * 0.30, h * 0.42, kr); s(R, R, h * 0.42, h * 0.60, bo); s(R * 1.04, R * 1.04, h * 0.60, h * 0.72, kr); s(R, R * 0.96, h * 0.72, h - 0.075, bo); s(R * 0.80, R * 0.80, h - 0.075, h - 0.03, ah); s(R * 0.96, R * 1.35, h - 0.03, h - 0.016, bo); s(R * 1.35, R * 0.9, h - 0.016, h - 0.004, bo); k.kure(r * 2.1, kr, x, h + r * 1.5, z, [1, 0.92, 1], 14).kure(r * 0.5, bo, x, h + r * 3.4, z, 1, 8);
+  for (const y of [0.30, 0.42, 0.60, 0.72]) k.halka(R * 1.02, r * 0.16, '#8e2418', x, h * y, z, Math.PI / 2, 0, 0, undefined, 14);
+  for (let i = 0; i < 3; i++) k.halka(R * 0.98, r * 0.30, i % 2 ? '#efe6d2' : '#d8412f', x, h - 0.062 + i * r * 0.55, z, Math.PI / 2 + 0.08 * (i - 1), 0, 0, undefined, 14); // ipin düğümü
+  for (let i = 0; i < 4; i++) { const a = no * 1.7 + i * 1.57; k.kutu(r * 0.10, h * 0.2, r * 0.10, '#a98f62', x + Math.cos(a) * R * 0.93, h * 0.14 + 0.02 * i, z + Math.sin(a) * R * 0.93); } // budak çizgileri
+  for (let i = 0; i < 9; i++) { const a = i * 0.7 + no, u = R * (1.5 + 0.5 * Math.sin(i * 5.1)); k.kure(r * (0.7 + 0.3 * Math.sin(i * 3.3)), i % 3 ? '#4a3220' : '#6b4a2e', x + Math.cos(a) * u, r * 0.15, z + Math.sin(a) * u, [1, 0.7, 1], 6); }
+}
+/** İki renkli, bükülmüş, kendi ağırlığıyla sarkan ip */
+function ip(k, a, [bx, bz], r, tel) {
+  const L = Math.hypot(bx - a[0], bz - a[2]), dx = (bx - a[0]) / L, dz = (bz - a[2]) / L, sark = Math.min(0.13, 0.035 + L * 0.012), q = r * 0.42, tur = Math.max(4, Math.round(L / (r * 9))), n = Math.min(tel ? 60 : 260, tur * 6), yer = (t, f) => { const y = a[1] - sark * 4 * t * (1 - t), c = Math.cos(f) * q, s = Math.sin(f) * q; return [a[0] + dx * L * t - dz * c, y + s, a[2] + dz * L * t + dx * c]; };
+  if (tel) { k.boru(Array.from({ length: 13 }, (_, i) => yer(i / 12, 0)), r * 0.6, '#d8412f', 24); return; }
+  for (const [f0, renk] of [[0, '#d8412f'], [Math.PI, '#efe6d2']]) k.serit(Array.from({ length: n + 1 }, (_, i) => yer(i / n, f0 + i / n * tur * 6.2832)), r * 0.44, renk);
+}
+
+// Toprak: tane tane renk ve pürüz
+const toprakMal = modelMalzeme({ ad: 'toprak', ft: ESKI, u: { uEski: { value: 0 } }, renk: 'float tn = eg(vNes * 150.) * .6 + eg(vNes * 420.) * .4; mr *= mix(1., .55 + .95 * tn, step(.94, vM.y));', f: 'vec3 tq = vNes * 210.; normal = normalize(normal + (vec3(eg(tq), eg(tq + 17.), eg(tq + 31.)) - .5) * .9 * step(.94, vM.y));' });
 
 export class Gorev {
   constructor(G) {
@@ -26,7 +45,7 @@ export class Gorev {
   siparis(tur) { const { G } = this, g = desenKur(G.D, G.saha, G.oyuncu, tur); if (!g) return false; G.D.gorev = g; this.ciz(); this.son = olc(g, G.saha); g.odul = this.deger(this.son.top * 1.2); G.kirli = true; G.ui.bildir(`Kulüpten sipariş: ${DESENLER[g.tur].ad.toLocaleLowerCase('tr')}`, `Okların baktığı yöne dönüp kes. Ödül ${E.para(g.odul)}`, true, 5); G.ses.duduk(1); return true; }
   ciz() {
     const g = this.desen, y = g.e / 2, k = new Yap(), h = 0.62, n = g.tur === 'halka' ? 10 : 4, kose = Array.from({ length: n }, (_, i) => n === 4 ? [[-1, -1], [1, -1], [1, 1], [-1, 1]][i].map(v => v * (y + 0.04)) : [Math.cos(i / n * 6.2832) * (y + 0.04), Math.sin(i / n * 6.2832) * (y + 0.04)]), r = Math.max(0.007, Math.min(0.02, g.e * 0.003)); this.temizle();
-    kose.forEach(([x, z], i) => { const [a, b] = kose[(i + 1) % n]; k.sil(r * 1.4, r * 1.4, h, '#e9e2cc', x, h / 2, z, 0, 0, 0, 6).kure(r * 2.4, '#d8412f', x, h, z, 1, 6); const m = [(x + a) / 2, h - 0.07, (z + b) / 2]; k.arasi([x, h - 0.03, z], m, r * 0.45, r * 0.45, '#d8412f', 5).arasi(m, [a, h - 0.03, b], r * 0.45, r * 0.45, '#d8412f', 5); }); const m = k.mesh(); m.position.set(g.x, 0, g.z); this.g.add(m);
+    kose.forEach(([x, z], i) => { kazik(k, x, z, h, r, i); ip(k, [x, h - 0.05, z], kose[(i + 1) % n], r, this.G.tel); }); const m = k.mesh(); m.position.set(g.x, 0, g.z); this.g.add(m);
     this.okL = oklar(g); const w = g.tur === 'halka' ? y / g.n : g.e / g.n, q = this.oklarM = new THREE.InstancedMesh(this.okG, this.okM, this.okL.length); q.frustumCulled = false; q.renderOrder = 3; this.g.add(q); this.okBoy = Math.min(0.95, w * 0.5); this.okCiz();
   }
   okCiz() { const o = this.o || (this.o = new THREE.Object3D()), S = this.G.saha; this.okL.forEach(([x, z, , a], i) => { o.position.set(x, 0.47, z); o.rotation.y = -a; o.scale.setScalar(S.acik(x, z) ? 1e-4 : this.okBoy); o.updateMatrix(); this.oklarM.setMatrixAt(i, o.matrix); }); this.oklarM.instanceMatrix.needsUpdate = true; }
@@ -44,7 +63,7 @@ export class Gorev {
   yuvaSil() { for (const y of this.yuva) y.g.removeFromParent(); this.yuva = []; this.yuvaTop = 0; }
   kostebek() {
     const { G } = this, o = G.oyuncu, S = G.saha, l = []; for (let i = 0; i < 400 && l.length < 4; i++) { const a = rnd(0, 6.28), u = rnd(4, 24), x = o.x + Math.cos(a) * u, z = o.z + Math.sin(a) * u; if (Math.abs(x) > 56 || Math.abs(z) > 34.5 || this.yon(x, z) >= 0 || l.some(q => Math.hypot(q[0] - x, q[1] - z) < 2.2) || G.esyalar.some(e => Math.hypot(e.x - x, e.z - z) < 1)) continue; if ([[0, 0], [0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]].every(([p, q]) => S.acik(x + p, z + q))) l.push([x, z]); }
-    if (l.length < 2) return false; this.yuva = l.map(([x, z], i) => { const g = new THREE.Group(), t = modelMesh('tepecik'), k = modelMesh('kostebek'); t.receiveShadow = k.receiveShadow = true; g.add(t, k); g.position.set(x, 0, z); t.rotation.y = i * 2; k.position.y = -0.3; g.scale.setScalar(0.01); this.G.sahne.add(g); return { x, z, g, t, k, b: 0, c: 0, f: i * 2.3, son: 1 }; });
+    if (l.length < 2) return false; this.yuva = l.map(([x, z], i) => { const g = new THREE.Group(), t = modelMesh('tepecik', toprakMal), k = modelMesh('kostebek'); t.receiveShadow = k.receiveShadow = true; g.add(t, k); g.position.set(x, 0, z); t.rotation.y = i * 2; k.position.y = -0.3; g.scale.setScalar(0.01); this.G.sahne.add(g); return { x, z, g, t, k, b: 0, c: 0, f: i * 2.3, son: 1 }; });
     this.yuvaTop = l.length; this.yuvaT = 240; this.yuvaOdul = this.deger(alanHizi(G.D) * 14 / (H * H)); G.ui.bildir('Sahada köstebek var!', `${l.length} yuvayı düzelt, her biri ${E.para(this.yuvaOdul)}`, true, 4.5); G.ses.olmaz(); return true;
   }
   /** Oyuncunun düzeltebileceği yuva */
@@ -57,7 +76,7 @@ export class Gorev {
     if (!this.yuva.length) return; const { G } = this, o = G.oyuncu; this.yuvaT -= d; const makine = G.alet.makine && this.yuvaBul(1.3); if (makine) this.duzelt(makine);
     for (const y of this.yuva) {
       const git = y.duz || this.yuvaT <= 0; y.b = Math.max(0, Math.min(1, y.b + (git ? -d * 2.2 : d * 0.7))); const e = y.b * y.b * (3 - 2 * y.b); y.g.scale.set(0.5 + 0.5 * e, Math.max(0.001, e), 0.5 + 0.5 * e); y.g.visible = y.b > 0;
-      const u = Math.hypot(y.x - o.x, y.z - o.z), t = this.t * 0.5 + y.f, cik = !git && u > 3.2 && Math.sin(t) > 0.1 ? 1 : 0; y.c += (cik - y.c) * Math.min(1, d * (cik ? 4 : 11)); y.k.position.y = -0.32 + 0.30 * y.c; y.k.visible = y.c > 0.03; y.k.rotation.y = Math.sin(t * 2.7) * 1.1 + y.f; y.k.rotation.x = Math.sin(t * 5) * 0.06;
+      const u = Math.hypot(y.x - o.x, y.z - o.z), t = this.t * 0.5 + y.f, cik = !git && u > 3.2 && Math.sin(t) > 0.1 ? 1 : 0; y.c += (cik - y.c) * Math.min(1, d * (cik ? 4 : 11)); y.k.position.y = -0.32 + 0.355 * y.c; y.k.visible = y.c > 0.03; y.k.rotation.y = Math.sin(t * 2.7) * 1.1 + y.f; y.k.rotation.x = Math.sin(t * 5) * 0.06;
     }
     if (this.yuva.every(y => y.b <= 0 && (y.duz || this.yuvaT <= 0))) this.yuvaSil();
   }

@@ -31,6 +31,12 @@ export class Yap {
   }
   /** Verilen noktalardan geçen boru */
   boru(noktalar, r, renk, n = 24) { return this.ek(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(noktalar.map(p => new THREE.Vector3(...p))), n, r, 8), renk); }
+  /** Çok noktalı ince ip: üçgen kesitli, noktalar arası düz */
+  serit(noktalar, r, renk) {
+    const n = noktalar.length, P = new Float32Array(n * 9), I = [], p = noktalar.map(q => new THREE.Vector3(...q)), t = new THREE.Vector3(), y = new THREE.Vector3(), u = new THREE.Vector3(), g = new THREE.BufferGeometry();
+    for (let i = 0; i < n; i++) { t.subVectors(p[Math.min(n - 1, i + 1)], p[Math.max(0, i - 1)]).normalize(); y.set(-t.z, 0, t.x).normalize(); u.crossVectors(y, t); for (let j = 0; j < 3; j++) { const a = j * 2.0944 - 0.5236, c = Math.cos(a) * r, s = Math.sin(a) * r; P.set([p[i].x + y.x * c + u.x * s, p[i].y + y.y * c + u.y * s, p[i].z + y.z * c + u.z * s], (i * 3 + j) * 3); if (i) { const k = (i - 1) * 3, l = (j + 1) % 3; I.push(k + j, k + 3 + j, k + l, k + l, k + 3 + j, k + 3 + l); } } }
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return this.ek(g, renk);
+  }
   /** a noktasından b noktasına silindir */
   arasi(a, b, r1, r2, renk, n = 14) { const p = new THREE.Vector3(...a), q = new THREE.Vector3(...b), d = q.clone().sub(p), g = new THREE.CylinderGeometry(r2, r1, d.length(), n); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())); const o = p.add(q).multiplyScalar(0.5); return this.ek(g, renk, o.x, o.y, o.z); }
   geo() { return mergeGeometries(this.l); }

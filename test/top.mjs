@@ -4,7 +4,7 @@ import { ac, bekle, kare } from './tarayici.mjs';
 const { b, p, hata } = await ac({ en: 1280, boy: 720 }), D = (k, ...a) => p.evaluate(k, ...a);
 try {
   await D(() => {
-    const G = OYUN; G.test = { kayitsiz: 1 }; G.yeniBasla('orta'); G.elle = true; G.saha.sifirla(); G.saha.serit(30, 0, 57.6, 0, 0, 6, 0.4, 0, 1e9); G.D.torba = 0;
+    const G = OYUN; G.test = { kayitsiz: 1 }; G.yeniBasla('orta'); G.elle = true; G.saha.sifirla(); G.saha.serit(30, 0, 57.6, 0, 0, 6, 0.4, 0, 1e9); G.D.torba = 0; for (const e of G.esyalar) e.alindi = true; // yola denk gelen kayıp eşyanın parası gole karışmasın
     window.git = (x, z, yon) => { const o = G.oyuncu; o.kalk(); o.x = x; o.z = z; o.yon = o.govde = yon; o.vx = o.vz = 0; o.egim = -0.3; }; window.yuru = (n, t = {}) => { G.girdi.tus = t; for (let i = 0; i < n; i++) G.adim(1 / 60); G.girdi.tus = {}; };
     window.koy = (x, z) => { const t = G.top.l[0]; G.top.l.forEach((q, i) => { if (i) Object.assign(q, { x: -20 + i, z: 38, vx: 0, vz: 0 }); }); /* ötekiler yoldan çekilsin */ Object.assign(t, { x, z, y: 0.11, vx: 0, vy: 0, vz: 0, ic: 0, golT: 0, ox: x, uyan: true }); return t; };
   });

@@ -31,7 +31,6 @@ const kipYap = k => { G.kip = k; document.body.dataset.kip = k; };
 G.torbaBoy = () => E.torbaBoy(G.D);
 G.makineSay = () => E.deger(G.D, 'nokta');
 G.hedefOdul = h => h.odul * E.sezonDeger(G.D.sezon) * E.sezonMaliyet(G.D.sezon);
-G.torbaSigdir = () => { const b = G.torbaBoy(); if (G.D.torba > b) { G.D.torbaDeger *= b / G.D.torba; G.D.torba = b; } };
 const degerle = s => s.n - s.altin + s.altin * E.deger(G.D, 'altin');
 G.kesildi = (s, x, z, elle, g = 0.3) => {
   if (!s.n) return; const D = G.D; G.ritimT = 1.3; D.torba += s.n; D.torbaDeger += degerle(s) * G.ritim; D.ist.kesilen += s.n; G.gorev.kesti(s.n);
@@ -137,7 +136,7 @@ G.tusBas = k => {
   if (G.kip === 'giris') return G.girisBitir();
   if (k === 'KeyE' || k === 'Tab' || k === 'KeyB') G.kip === 'oyun' ? G.panelAc() : G.kip === 'panel' && G.don();
   else if (k === 'Escape') G.kip === 'oyun' ? G.menuAc() : G.don(); else if (k === 'Enter' && G.kip === 'baslik' && !document.body.classList.contains('yeni')) G.basla();
-  else if (k === 'KeyF' && G.kip === 'oyun') G.etkiYap(); else if (k === 'KeyQ' && G.kip === 'oyun') { G.D.alet = G.D.alet > 0 ? G.D.alet - 1 : G.D.sahip; G.torbaSigdir(); G.ses.tik(); G.ui.bildir(E.ALETLER[G.D.alet].ad, '', false, 1.2); }
+  else if (k === 'KeyF' && G.kip === 'oyun') G.etkiYap(); else if (k === 'KeyQ' && G.kip === 'oyun') { G.D.alet = G.D.alet > 0 ? G.D.alet - 1 : G.D.sahip; G.ses.tik(); G.ui.bildir(E.ALETLER[G.D.alet].ad, '', false, 1.2); }
 };
 G.yeniSezon = () => {
   const e = G.D, y = E.yeniOyun(); Object.assign(y, { kupa: e.kupa, kupaYuk: e.kupaYuk, esya: e.esya, sezon: e.sezon + 1, ist: { ...e.ist, sezonSure: 0, sezonSatis: 0, sezonAltin: 0 } }); Object.assign(y, { yapi: e.yapi, gorevler: e.gorevler }); y.yuk = {}; if (e.kupaYuk.suru) y.yuk.koyun = e.kupaYuk.suru; y.para = E.kupaDeger(y, 'miras');
