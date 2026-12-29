@@ -4,7 +4,7 @@ import '@fontsource/barlow-condensed/latin-600.css'; import '@fontsource/barlow-
 import './stil.css';
 import * as THREE from 'three';
 import * as E from './ekonomi.js';
-import { Saha, karma, BOLGELER, TOPLAM, EN, BOY } from './saha.js';
+import { Saha, karma, BOLGELER, EN, BOY, TOPLAM, boyutKur } from './saha.js';
 import { Cim, ortak } from './cim.js';
 import { Stadyum, MAKINELER } from './stadyum.js';
 import { Girdi } from './girdi.js';
@@ -15,6 +15,7 @@ import { Efekt } from './efekt.js';
 import { Ses } from './ses.js';
 import { Arayuz } from './arayuz.js';
 import { ESYALAR, esyaModel } from './modeller.js';
+import { modelAc } from './model.js';
 import { HEDEFLER } from './hedefler.js';
 import { kayit, ac as kayitAc } from './kayit.js';
 
@@ -32,7 +33,7 @@ const degerle = s => s.n - s.altin + s.altin * E.deger(G.D, 'altin');
 G.kesildi = (s, x, z, elle, g = 0.3) => {
   if (!s.n) return; const D = G.D; G.ritimT = 1.3; D.torba += s.n; D.torbaDeger += degerle(s) * G.ritim; D.ist.kesilen += s.n;
   if (s.altin) { D.ist.altin += s.altin; D.ist.sezonAltin = (D.ist.sezonAltin || 0) + s.altin; G.ses.altin(); }
-  G.efekt.kirpinti(x, z, elle ? 2 + s.n * 0.4 : Math.min(14, 2 + s.n * 0.05), Math.max(0.05, elle ? Math.min(0.4, Math.sqrt(s.n) * 0.025) : g), s.altin > 0); if (!elle) G.ses.bic(s.n);
+  G.efekt.kirpinti(x, z, elle ? 2 + s.n * E.Z.alan * 0.4 : Math.min(14, 2 + s.n * E.Z.alan * 0.05), Math.max(0.05, elle ? Math.min(0.4, Math.sqrt(s.n * E.Z.alan) * 0.025) : g), s.altin > 0); if (!elle) G.ses.bic(s.n);
 };
 G.yardimKesti = (s, x, z, robot) => {
   const p = degerle(s) * E.carpan(G.D) * E.YARDIMCI_PAY; G.D.para += p; G.D.ist.kazanc += p; G.D.ist.kesilen += s.n;
@@ -41,7 +42,7 @@ G.yardimKesti = (s, x, z, robot) => {
 G.torbaDolu = () => { const t = performance.now(); if (t - (G._td || 0) < 2200) return; G._td = t; G.ses.olmaz(); G.ui.bildir('Torba dolu', E.deger(G.D, 'kurye') ? 'Dron yolda, ya da kendin sat.' : 'Sarı halkaya gidip sat.'); };
 G.sat = dron => {
   const D = G.D; if (D.torba < 1) return; const p = Math.round(D.torbaDeger * E.carpan(D)); D.para += p; D.ist.kazanc += p; D.ist.satis++; D.ist.sezonSatis = (D.ist.sezonSatis || 0) + 1; D.torba = 0; D.torbaDeger = 0;
-  G.ui.ucur('+' + E.para(p)); G.ses.sat(p); if (!dron) { const y = G.yakinMakine(); G.efekt.kirpinti(y.x, y.z, 24, 0.8, false, false); } G.kirli = true;
+  G.ui.ucur('+' + E.para(p)); G.ses.sat(p); if (!dron) { const y = G.yakinMakine(); G.stad.satis.sat(y.i, p); G.efekt.kirpinti(y.x, y.z, 24, 0.8, false, false); } G.kirli = true;
 };
 G.yakinMakine = () => { let iyi = null; for (let i = 0; i < G.makineSay(); i++) { const y = G.stad.satisYeri(i), u = Math.hypot(y.x - G.oyuncu.x, y.z - G.oyuncu.z); if (!iyi || u < iyi.u) iyi = { ...y, u }; } return iyi; };
 G.yonHedef = () => {
@@ -92,6 +93,8 @@ function esyaGuncelle() {
 }
 
 // ---- Kip geçişleri
+/** Kaydı olmayan oyuncu zorluğu seçince: saha o sıklıkta baştan kurulur */
+G.yeniBasla = z => { if (G.kip !== 'baslik') return; if (G.D.zorluk !== z) { zorlukKur(z); G.D = E.yeniOyun(); dunyaKur(null); } G.basla(); };
 G.basla = () => { G.ses.ac(); G.ses.ayarla(G.ayar.ses); kipYap('oyun'); G.girdi.kilitle(); if (!G.basladi) { G.basladi = true; const y = G.yokken; if (y) { G.ui.bildir(`Sen yokken ${E.sayi(y.n)} tutam biçildi`, `Kazancın ${E.para(y.para)}`, true, 5); G.yokken = null; } } };
 G.panelAc = s => { if (!['oyun', 'son'].includes(G.kip)) return; if (s) G.ui.sekme = s; kipYap('panel'); G.girdi.coz(); G.ui.panel(true); G.ses.tik(); };
 G.menuAc = () => { if (!['oyun', 'baslik'].includes(G.kip)) return; kipYap('menu'); G.girdi.coz(); G.ui.menu(); G.yaz(); };
@@ -110,11 +113,13 @@ G.yeniSezon = () => {
 // ---- Kayıt
 G.yaz = () => { if (G.kapali || !G.hazir) return; const o = G.oyuncu; G.D.yer = [+o.x.toFixed(2), +o.z.toFixed(2), +o.yon.toFixed(3)]; if (G.test?.kayitsiz) return; const oldu = kayit.yaz(G.D, G.saha); G.kirli = false; if (!oldu && !G._ky) { G._ky = 1; G.ui.bildir('Tarayıcı kayda izin vermiyor', 'Gizli pencere olabilir. Menüden kaydı indirebilirsin.', false, 6); } };
 G.disariVer = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([kayit.disari(G.D, G.saha)], { type: 'text/plain' })); a.download = `tutam-tutam-${new Date().toISOString().slice(0, 10)}.tutam`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
-G.iceriAl = metin => { try { const k = kayitAc(metin.trim()); new Saha().kur(k.D.tohum, k.saha); G.D = { ...E.yeniOyun(), ...k.D }; dunyaKur(k.saha); G.yaz(); G.ui.menu(); G.don(); G.ui.baslik(true); G.ui.bildir('Kayıt yüklendi', `Saha ${E.yuzde(G.saha.oran)}`, true); } catch (e) { G.ui.bildir('Kayıt yüklenemedi', e.message); G.ses.olmaz(); } };
+G.iceriAl = metin => { try { const k = kayitAc(metin.trim()), z = k.D.zorluk || 'orta'; boyutKur(z); try { new Saha().kur(k.D.tohum, k.saha); } catch (e) { boyutKur(G.D.zorluk); throw e; } zorlukKur(z); G.D = { ...E.yeniOyun(), ...k.D }; dunyaKur(k.saha); G.yaz(); G.ui.menu(); G.don(); G.ui.baslik(true); G.ui.bildir('Kayıt yüklendi', `Saha ${E.yuzde(G.saha.oran)}`, true); } catch (e) { G.ui.bildir('Kayıt yüklenemedi', e.message); G.ses.olmaz(); } };
 G.sil = () => { G.kapali = true; kayit.sil(); location.reload(); };
 
+/** Tutam sıklığını değiştirir: harita, dokular ve ekonomi birlikte */
+function zorlukKur(z) { boyutKur(z); E.zorlukSec(z); if (G.saha?.h.length === TOPLAM) return; G.saha = new Saha(); G.cim?.sahaKur(G.saha); }
 function dunyaKur(veri) {
-  G.saha.kur(G.D.tohum, veri); G.cim.yukle(); esyaKur(); G.stad.donem(E.sezonBilgi(G.D.sezon).saat); G.alet.isik(G.stad); const y = G.D.yer, o = G.oyuncu; if (y) [o.x, o.z, o.yon] = y; else { o.x = 0; o.z = 34.6; o.yon = 0; o.egim = -0.62; } o.govde = o.yon; o.vx = o.vz = 0; G.ui.gosterPara = G.D.para; G.stad.seyirci.count = 0;
+  G.saha.kur(G.D.tohum, veri); G.cim.yukle(); esyaKur(); G.stad.donem(E.sezonBilgi(G.D.sezon).saat); G.alet.isik(G.stad); const y = G.D.yer, o = G.oyuncu; if (y) [o.x, o.z, o.yon] = y; else { o.x = 0; o.z = 34.6; o.yon = 0; o.egim = -0.62; } o.govde = o.yon; o.vx = o.vz = 0; G.ui.gosterPara = G.D.para;
 }
 
 // ---- Görüntü kalitesi: [çim düzeyi, çözünürlük çarpanı]
@@ -133,7 +138,7 @@ G.adim = d => {
   G.cosku = Math.max(0, (G.cosku || 0) - d); ortak.uIz.value += ((S.oran > 0.97 ? 0.85 : 0) - ortak.uIz.value) * Math.min(1, d); const o = G.oyuncu; ortak.uOyuncu.value.set(o.x, o.z, 0, ['makine', 'arac'].includes(E.ALETLER[D.alet].tur) ? 0.5 : 0.62);
   G.efekt.guncelle(d, o); const mk = ['makine', 'arac'].includes(E.ALETLER[D.alet].tur), f = D.alet === 9 ? 6.5 : 4; G.stad.guncelle(d, S.oran, G.cosku > 0 ? 0.42 : 0.03 + S.oran * 0.05, G.makineSay(), [-1, 1].map(s => mk && Math.abs(o.x - s * 53.5) < f && Math.abs(o.z) < 4 + f), G.kam.position); G.ses.tribun(S.oran);
   if (G.kip === 'baslik' || G.kip === 'yukleniyor' || (G.kip === 'menu' && !G.basladi)) { const t = ortak.uZaman.value * 0.05; G.kam.position.set(Math.sin(t) * 30 - 6, 1.5 + Math.sin(t * 1.7) * 0.4, 20 + Math.cos(t) * 9); G.kam.rotation.set(0.07, 0.5 + Math.sin(t * 0.8) * 0.5, 0); ortak.uN.value.set(0, 0, 0, 0); if (G.alet.m) G.alet.m.g.visible = false; } else if (G.alet.m) G.alet.m.g.visible = true;
-  G.ui.guncelle(d); G._et = (G._et || 0) - d; if (G._et <= 0) { G._et = 1; const y = E.yuzde(S.oran); if (G._ey !== y) { G._ey = y; G.stad.ekran(y, `${E.tamSayi(S.kalan)} tutam kaldı`, `${D.sezon}. SEZON`); } }
+  G.ui.guncelle(d); G.stad.satis.ekran(D.torbaDeger * E.carpan(D), D.torba, G.torbaBoy()); G._et = (G._et || 0) - d; if (G._et <= 0) { G._et = 1; const y = E.yuzde(S.oran); if (G._ey !== y) { G._ey = y; G.stad.ekran(y, `${E.tamSayi(S.kalan)} tutam kaldı`, `${D.sezon}. SEZON`); } }
   G.kt = (G.kt || 0) + d; if (G.basladi && (G.kt > 12 || (G.kirli && G.kt > 1.5))) { G.kt = 0; G.yaz(); }
 };
 G.ciz = () => {
@@ -144,10 +149,10 @@ let once = 0; function dongu(t) { requestAnimationFrame(dongu); const d = Math.m
 
 async function kur() {
   const r = G.r = new THREE.WebGLRenderer({ canvas: document.getElementById('sahne'), antialias: !tel || devicePixelRatio < 2, powerPreference: 'high-performance' }); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1; r.debug.checkShaderErrors = !import.meta.env?.PROD;
-  await Promise.all(['600 20px "Barlow Condensed"', '700 20px "Barlow Condensed"'].map(f => document.fonts.load(f, 'ÇİMşğ'))).catch(() => {});
-  const k = kayit.oku(); G.D = k ? { ...E.yeniOyun(), ...k.D } : E.yeniOyun();
-  G.sahne = new THREE.Scene(); G.kam = new THREE.PerspectiveCamera(72, 1, 0.05, 420); G.saha = new Saha(); G.saha.kur(G.D.tohum, null);
-  G.stad = new Stadyum(G.sahne, tel); G.cim = new Cim(G.saha, r, G.sahne, tel); G.efekt = new Efekt(G.sahne, tel); G.ses = new Ses(); G.ses.duzey = G.ayar.ses; G.oyuncu = new Oyuncu(G, G.kam); G.alet = new Alet(G); G.girdi = new Girdi(document.getElementById('sahne'), G); G.girdi.duyar = G.ayar.duyar; G.yardim = new Yardimcilar(G); G.ui = new Arayuz(G); if (tel) G.girdi.dokunAc();
+  await Promise.all([modelAc(), ...['600 20px "Barlow Condensed"', '700 20px "Barlow Condensed"'].map(f => document.fonts.load(f, 'ÇİMşğ').catch(() => {}))]);
+  const k = kayit.oku(); zorlukKur(k?.D.zorluk || 'orta'); G.D = k ? { ...E.yeniOyun(), ...k.D } : E.yeniOyun();
+  G.sahne = new THREE.Scene(); G.kam = new THREE.PerspectiveCamera(72, 1, 0.05, 420); G.saha.kur(G.D.tohum, null);
+  G.stad = new Stadyum(G.sahne, tel, r); G.cim = new Cim(G.saha, r, G.sahne, tel); G.efekt = new Efekt(G.sahne, tel); G.ses = new Ses(); G.ses.duzey = G.ayar.ses; G.oyuncu = new Oyuncu(G, G.kam); G.alet = new Alet(G); G.girdi = new Girdi(document.getElementById('sahne'), G); G.girdi.duyar = G.ayar.duyar; G.yardim = new Yardimcilar(G); G.ui = new Arayuz(G); if (tel) G.girdi.dokunAc();
   G.stad.renk(G.ayar.takim); try { dunyaKur(k?.saha); } catch (e) { console.info(e.message); G.D = E.yeniOyun(); dunyaKur(null); }
   const surus = () => document.body.classList.toggle('surus', G.alet.makine === true); const ek = G.alet.kur.bind(G.alet); G.alet.kur = () => { const i = G.alet.i; ek(); if (i !== G.alet.i) surus(); }; G.alet.kur();
   if (k) { const sn = (Date.now() - k.D.son) / 1000; if (sn > 120) G.yokken = G.yardim.yokken(sn); }

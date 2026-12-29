@@ -2,10 +2,10 @@
 // kendi hücresine bakıp dik mi biçilmiş mi olduğunu öğrenir. Yakında bir küme = bir hücre (sayılan tutam),
 // uzakta bir küme 3×3, daha uzakta 9×9 hücreyi temsil eder.
 import * as THREE from 'three';
-import { GX, GZ, K1X, K1Z, K2X, K2Z, PARCA, PX, PZ, EN, BOY } from './saha.js';
+import { GX, GZ, K1X, K1Z, K2X, K2Z, PARCA, PX, PZ, EN, BOY, H } from './saha.js';
 
 export const ortak = {
-  uH: { value: null }, uK1: { value: null }, uK2: { value: null },
+  uH: { value: null }, uHc: { value: 0.05 }, uBoyut: { value: new THREE.Vector2(2304, 1440) }, uK1: { value: null }, uK2: { value: null },
   uZaman: { value: 0 }, uGoz: { value: new THREE.Vector3() }, uOyuncu: { value: new THREE.Vector4(0, 0, 0, 0.7) },
   uGunes: { value: new THREE.Vector3(0.45, 0.62, 0.35).normalize() }, uGunesRenk: { value: new THREE.Color(1, 1, 1) }, uOrtam: { value: new THREE.Color(1, 1, 1) },
   uSis: { value: new THREE.Color(0xbfd8e6) }, uSisYog: { value: 0.0022 }, uGolgeK: { value: 0.5 },
@@ -18,7 +18,7 @@ export const ORTAK_KOD = /* glsl */`
 precision highp float; precision highp int; precision highp usampler2D;
 uniform usampler2D uH; uniform sampler2D uK1, uK2;
 uniform float uZaman, uSisYog, uGolgeK, uBoy, uKar, uIz; uniform vec3 uGoz, uGunes, uGunesRenk, uOrtam, uSis, uKok, uUc, uKuru, uKisaA, uKisaB;
-uniform vec4 uOyuncu, uN, uN2;
+uniform vec4 uOyuncu, uN, uN2; uniform float uHc; uniform vec2 uBoyut;
 vec4 rast(vec2 p) { vec4 q = fract(vec4(p.xyxy) * vec4(.1031, .1030, .0973, .1099)); q += dot(q, q.wzxy + 33.33); return fract((q.xxyz + q.yzzw) * q.zywx); }
 float rast1(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float gur(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(rast1(i), rast1(i + vec2(1, 0)), f.x), mix(rast1(i + vec2(0, 1)), rast1(i + vec2(1, 1)), f.x), f.y); }
@@ -60,6 +60,7 @@ in vec4 aV; in vec2 aO; out vec3 vRenk;
 uniform float uMenzil;
 void main() {
   vec2 h = aO + vec2(mod(aV.x, 32.), floor(aV.x / 32.)) * ADIM;
+  if (h.x >= uBoyut.x || h.y >= uBoyut.y) { gl_Position = vec4(2., 2., 2., 1.); return; }
   vec4 r = rast(h + aV.y * 71.7), r2 = rast(h * 1.37 + aV.y * 13.1 + 5.);
   bool dik, altin; vec2 yon;
 #if LOD == 0
@@ -70,7 +71,7 @@ void main() {
   yon = vec2(0.);
   if (!dik) { gl_Position = vec4(2., 2., 2., 1.); return; }
 #endif
-  vec2 p = (h + ADIM * r.xy) * .05 - vec2(57.6, 36.);
+  vec2 p = (h + ADIM * r.xy) * uHc - vec2(57.6, 36.);
   float t = aV.w, u = distance(uGoz, vec3(p.x, 0., p.y));
   float n = gur(p * .55), n2 = gur(p * .09 + 7.);
   float boy = dik ? uBoy * (.55 + .6 * r2.x) * (.62 + .7 * n) : (.032 + .014 * r2.x) * (1. - smoothstep(uMenzil * .55, uMenzil * .95, u));
@@ -99,7 +100,7 @@ void main() {
     renk = isik(renk, gl, .5 + .6 * t + ters * 1.4);
     if (altin) renk = mix(vec3(.5, .2, .0), vec3(1., .67, .02), t) * (.95 + .25 * sin(uZaman * 3.2 + h.x));
 #if LOD == 0
-    if (nisanda((h + .5) * .05 - vec2(57.6, 36.))) renk = mix(renk, vec3(1., .93, .45), .3 + .4 * t);
+    if (nisanda((h + .5) * uHc - vec2(57.6, 36.))) renk = mix(renk, vec3(1., .93, .45), .3 + .4 * t);
 #endif
     if (uIz > 0.) renk = mix(renk, vec3(1., .55, .1), uIz * (.55 + .35 * sin(uZaman * 5.)) * t);
   } else {
@@ -125,7 +126,7 @@ void main() {
   vec2 p = vP; float u = distance(uGoz, vec3(p.x, 0., p.y));
   vec2 uv = (p + vec2(57.6, 36.)) / vec2(115.2, 72.);
   vec4 k1 = texture(uK1, uv), k2 = texture(uK2, uv);
-  vec2 hc = clamp((p + vec2(57.6, 36.)) * 20. + (rast(floor(p * 90.)).xy - .5) * .9, vec2(0.), vec2(${GX - 1}., ${GZ - 1}.));
+  vec2 hc = clamp((p + vec2(57.6, 36.)) / uHc + (rast(floor(p * 90.)).xy - .5) * .9, vec2(0.), uBoyut - 1.);
   uint v = texelFetch(uH, ivec2(hc), 0).r; float y = float(v & 7u) * .7853982;
   float dik = float(v >> 7); vec2 yon = vec2(cos(y), sin(y));
   float o1 = smoothstep(3.5, 8., u), o2 = smoothstep(20., 38., u);
@@ -164,25 +165,30 @@ function karoGeo(yaprak, dilim, enCok) {
 
 export class Cim {
   constructor(saha, renderer, sahne, tel) {
-    this.saha = saha; this.r = renderer; this.tel = tel;
+    this.r = renderer; this.tel = tel; this.sahne = sahne; this.lod = []; this.dokular = [];
+    const yer = new THREE.BufferGeometry(), a = EN / 2, b = BOY / 2;
+    yer.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-a, 0, -b, -a, 0, b, a, 0, b, a, 0, -b]), 3)); yer.setIndex([0, 1, 2, 0, 2, 3]);
+    const ym = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: ortak, vertexShader: YER_V, fragmentShader: YER_F });
+    this.yer = new THREE.Mesh(yer, ym); this.yer.frustumCulled = false; sahne.add(this.yer);
+    this.sahaKur(saha, tel ? 0 : 2);
+  }
+  /** Saha değişince (zorluk seçimi, kayıt yükleme) dokuları ve yaprak kümelerini yeniden kurar */
+  sahaKur(saha, n = this.n) {
+    this.saha = saha; const renderer = this.r; for (const t of this.dokular) t.dispose();
+    ortak.uHc.value = H; ortak.uBoyut.value.set(GX, GZ);
     const doku = (veri, x, z, tamsayi) => {
       const t = new THREE.DataTexture(veri, x, z, tamsayi ? THREE.RedIntegerFormat : THREE.RGBAFormat, THREE.UnsignedByteType);
       if (tamsayi) { t.internalFormat = 'R8UI'; t.unpackAlignment = 1; } else { t.minFilter = t.magFilter = THREE.LinearFilter; }
       t.generateMipmaps = false; t.needsUpdate = true; renderer.initTexture(t); return t;
     };
     this.tH = doku(saha.h, GX, GZ, true); this.t1 = doku(saha.k1, K1X, K1Z); this.t2 = doku(saha.k2, K2X, K2Z);
-    ortak.uH.value = this.tH; ortak.uK1.value = this.t1; ortak.uK2.value = this.t2;
-    const yer = new THREE.BufferGeometry(), a = EN / 2, b = BOY / 2;
-    yer.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-a, 0, -b, -a, 0, b, a, 0, b, a, 0, -b]), 3)); yer.setIndex([0, 1, 2, 0, 2, 3]);
-    const ym = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: ortak, vertexShader: YER_V, fragmentShader: YER_F });
-    this.yer = new THREE.Mesh(yer, ym); this.yer.frustumCulled = false; sahne.add(this.yer);
-    this.lod = [];
-    this.nitelik(tel ? 0 : 2, sahne);
+    ortak.uH.value = this.tH; ortak.uK1.value = this.t1; ortak.uK2.value = this.t2; this.dokular = [this.tH, this.t1, this.t2];
+    this.nitelik(n);
   }
 
-  /** 0 telefon, 1 orta, 2 yüksek: yaprak sayısı ve yakın çimin menzili */
-  nitelik(n, sahne = this.sahne) {
-    this.sahne = sahne; this.n = n;
+  /** 0 telefon, 1 orta, 2 yüksek: yaprak sayısı ve yakın çimin menzili. Hücre küçülünce hücre başına yaprak azalır: metrekaredeki yaprak hep aynıdır. */
+  nitelik(n) {
+    const sahne = this.sahne, q = (H / 0.05) ** 2; this.n = n;
     for (const l of this.lod) { sahne.remove(l.m); l.g.dispose(); l.m.material.dispose(); }
     const Y = [[2, 1, 3, 5], [3, 1, 4, 7], [4, 2, 5, 8]][n];
     this.R0 = [2.6, 3.8, 5.2][n]; this.R1 = [9, 14, 21][n];
@@ -192,6 +198,7 @@ export class Cim {
       { ad: 9, yap: Y[3], dil: 1, en: [0.085, 0.068, 0.058][n], max: 40, doku: 'uK2' },
     ];
     this.lod = tanim.map((t, i) => {
+      const y = Math.max(1, Math.round(t.yap * q)); t.en *= Math.max(0.6, Math.min(1.3, t.yap * q / y)); t.yap = y; t.max = Math.ceil(t.max * Math.max(1, 1.15 / q));
       const g = karoGeo(t.yap, t.dil, t.max);
       const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, vertexShader: YAPRAK_V, fragmentShader: RENK_F, uniforms: { ...ortak, uMenzil: { value: this.R0 + 1.2 } },
         defines: { LOD: i, ADIM: t.ad.toFixed(1), GENIS: t.en.toFixed(4), DOKU: t.doku } });
@@ -229,15 +236,16 @@ export class Cim {
     const uz = (x, z, b) => Math.hypot(Math.max(x - c.x, 0, c.x - x - b), Math.max(z - c.z, 0, c.z - z - b), c.y * 0.6);
     const L = this.lod; for (const l of L) l.n = 0;
     const ek = (l, hx, hz) => { if (l.n < l.max) { l.o.array[l.n * 2] = hx; l.o.array[l.n * 2 + 1] = hz; l.n++; } };
-    for (let j = 0; j < 5; j++) for (let i = 0; i < 8; i++) {
-      const x = i * 14.4 - EN / 2, z = j * 14.4 - BOY / 2;
-      if (!gor(x, z, 14.4)) continue;
-      if (uz(x, z, 14.4) > this.R1) { ek(L[2], i * 288, j * 288); continue; }
+    const k0 = 32 * H, k1 = 96 * H, k2 = 288 * H; // küme karolarının kenarı (m)
+    for (let j = 0; j * 288 < GZ; j++) for (let i = 0; i * 288 < GX; i++) {
+      const x = i * k2 - EN / 2, z = j * k2 - BOY / 2;
+      if (!gor(x, z, k2)) continue;
+      if (uz(x, z, k2) > this.R1) { ek(L[2], i * 288, j * 288); continue; }
       for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) {
-        const x1 = x + a * 4.8, z1 = z + b * 4.8;
-        if (!gor(x1, z1, 4.8)) continue;
-        if (uz(x1, z1, 4.8) > this.R0) { ek(L[1], i * 288 + a * 96, j * 288 + b * 96); continue; }
-        for (let q = 0; q < 3; q++) for (let w = 0; w < 3; w++) if (gor(x1 + w * 1.6, z1 + q * 1.6, 1.6)) ek(L[0], i * 288 + a * 96 + w * 32, j * 288 + b * 96 + q * 32);
+        const hx = i * 288 + a * 96, hz = j * 288 + b * 96, x1 = x + a * k1, z1 = z + b * k1;
+        if (hx >= GX || hz >= GZ || !gor(x1, z1, k1)) continue;
+        if (uz(x1, z1, k1) > this.R0) { ek(L[1], hx, hz); continue; }
+        for (let q = 0; q < 3; q++) for (let w = 0; w < 3; w++) if (hx + w * 32 < GX && hz + q * 32 < GZ && gor(x1 + w * k0, z1 + q * k0, k0)) ek(L[0], hx + w * 32, hz + q * 32);
       }
     }
     for (const l of L) { l.g.instanceCount = l.n; l.m.visible = l.n > 0; l.o.clearUpdateRanges(); l.o.addUpdateRange(0, l.n * 2); l.o.needsUpdate = true; }

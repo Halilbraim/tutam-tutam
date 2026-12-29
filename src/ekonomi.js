@@ -1,5 +1,15 @@
 // Aletler, geliştirmeler, fiyatlar. Ekran kodu yok; test/ekonomi.mjs bütün oyunu bununla benzetir.
 
+// Zorluk. alan: bir tutamın kapladığı yer (orta = 1); kes: el aletlerinin çapı; mg, mv: makinelerin eni ve hızı; yard: yardımcıların hızı.
+// Tutamın fiyatı ve torba alanla ölçeklenir, yani aynı yer biçilince aynı para kazanılır; fark o yeri biçmenin ne kadar sürdüğündedir.
+export const ZORLUKLAR = {
+  kolay: { id: 'kolay', ad: 'Kolay', not: 'Kalın tutamlar, geniş aletler. Bir akşamda biter.', alan: 2.56, kes: 1.24, mg: 1.25, mv: 1.15, yard: 1.5, ilk: 20 },
+  orta: { id: 'orta', ad: 'Orta', not: 'Oyunun asıl hâli. Birkaç akşam sürer.', alan: 1, kes: 1, mg: 1, mv: 1, yard: 1, ilk: 60 },
+  zor: { id: 'zor', ad: 'Zor', not: 'İncecik tutamlar, dar aletler. Sabır ister.', alan: 0.25, kes: 0.7, mg: 0.76, mv: 0.82, yard: 0.44, ilk: 150 },
+};
+export let Z = ZORLUKLAR.orta; // seçili zorluk
+export const zorlukSec = ad => { Z = ZORLUKLAR[ad] || ZORLUKLAR.orta; };
+
 const ond = (v, n = 2) => v.toFixed(n).replace('.', ',');
 // tur: 'nokta' nişan alınan yere, 'yay' öndeki yaya, 'misina' basılı tutunca sürekli, 'makine' yürüdükçe, 'arac' sürerek
 export const ALETLER = [
@@ -15,10 +25,16 @@ export const ALETLER = [
   { id: 'bicer', ad: 'Biçerdöver', not: 'Tarladan stadyuma transfer.', fiyat: 6500000, tur: 'arac', g: 0.85, v: 2.5, on: 3.2, goz: 3.1 },
 ];
 
+/** Aletin seçili zorluktaki ölçüleri */
+export function aletBilgi(i) {
+  const a = ALETLER[i], k = Z.kes; if (Z.id === 'orta') return a; const c = Z._a || (Z._a = []); if (c[i]) return c[i];
+  return c[i] = a.tur === 'nokta' ? { ...a, r: a.r * k } : a.tur === 'yay' ? { ...a, aci: a.aci * k, r1: a.r0 + (a.r1 - a.r0) * k } : a.tur === 'misina' ? { ...a, r: a.r * k, hiz: a.hiz * k * k / Z.alan } : { ...a, g: a.g * Z.mg, v: a.v * Z.mv };
+}
+
 export const YUKSELTMELER = [
   { id: 'hiz', ad: 'El çabukluğu', not: 'Bütün aletler daha hızlı çalışır', enCok: 12, ilk: 18, kat: 2.75, deger: l => 1 + 0.05 * l, yaz: v => `×${ond(v)} hız` },
   { id: 'genislik', ad: 'Bileme', not: 'Her kesim daha geniş alan alır', enCok: 10, ilk: 40, kat: 3.45, deger: l => 1 + 0.035 * l, yaz: v => `×${ond(v)} genişlik` },
-  { id: 'torba', ad: 'Çim torbası', not: 'Satmadan önce daha çok çim taşırsın', enCok: 18, ilk: 25, kat: 2.12, deger: l => Math.round(70 * 1.8 ** l / 10) * 10, yaz: v => `${sayi(v)} tutam` },
+  { id: 'torba', ad: 'Çim torbası', not: 'Satmadan önce daha çok çim taşırsın', enCok: 18, ilk: 25, kat: 2.12, deger: l => Math.round(70 * 1.8 ** l / 10) * 10, yaz: v => `${sayi(v / Z.alan)} tutam` },
   { id: 'fiyat', ad: 'Pazarlık', not: 'Her tutam daha pahalıya gider', enCok: 20, ilk: 60, kat: 2.05, deger: l => 1.16 ** l, yaz: v => `×${ond(v)} fiyat` },
   { id: 'ayak', ad: 'Krampon', not: 'Daha hızlı yürür ve koşarsın', enCok: 8, ilk: 50, kat: 3.3, deger: l => 1 + 0.07 * l, yaz: v => `×${ond(v)} yürüyüş` },
   { id: 'altin', ad: 'Sarraf gözü', not: 'Altın tutamlar daha değerli', enCok: 8, ilk: 300, kat: 3.4, deger: l => 25 + 15 * l, yaz: v => `${v} kat değer` },
@@ -54,7 +70,7 @@ export const sezonMaliyet = n => 1.6 ** (n - 1);      // aletler de pahalanır
 export function yeniOyun() {
   return {
     surum: 1, para: 0, torba: 0, torbaDeger: 0, alet: 0, sahip: 0, yuk: {}, kupa: 0, kupaYuk: {}, sezon: 1,
-    tohum: (Math.random() * 2 ** 31) | 0, bolum: [], esya: [], esyaSezon: [], hedef: 0,
+    zorluk: Z.id, tohum: (Math.random() * 2 ** 31) | 0, bolum: [], esya: [], esyaSezon: [], hedef: 0,
     ist: { kesilen: 0, kazanc: 0, sure: 0, satis: 0, altin: 0, sezonSure: 0 }, yer: null, son: 0, bitti: false,
   };
 }
@@ -71,8 +87,8 @@ export function maliyet(D, id) {
 export const aletFiyat = (D, i) => yuvarla(ALETLER[i].fiyat * sezonMaliyet(D.sezon));
 export const kupaMaliyet = (D, id) => { const k = KUPALAR.find(a => a.id === id), l = D.kupaYuk[id] || 0; return l >= k.enCok ? Infinity : 1 + l; };
 
-export const torbaBoy = D => deger(D, 'torba') * kupaDeger(D, 'derin') * [1, 1, 1, 1, 1, 1, 1.5, 2, 3, 5][D.alet];
-export const carpan = D => deger(D, 'fiyat') * kupaDeger(D, 'marka') * sezonDeger(D.sezon) * (1 + 0.02 * D.esya.length) * (1 + 0.1 * D.bolum.length);
+export const torbaBoy = D => Math.round(deger(D, 'torba') * kupaDeger(D, 'derin') * [1, 1, 1, 1, 1, 1, 1.5, 2, 3, 5][D.alet] / Z.alan);
+export const carpan = D => Z.alan * deger(D, 'fiyat') * kupaDeger(D, 'marka') * sezonDeger(D.sezon) * (1 + 0.02 * D.esya.length) * (1 + 0.1 * D.bolum.length);
 export const kesHizi = D => deger(D, 'hiz') * kupaDeger(D, 'usta');
 
 // Türkçe sayı yazımı

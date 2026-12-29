@@ -1,3 +1,5 @@
 node_modules/
 *.log
 test/cikti/
+blender/cikti/
+blender/__pycache__/

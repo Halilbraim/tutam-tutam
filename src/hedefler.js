@@ -1,10 +1,10 @@
 // Sıradaki hedefler: oyuncuya hep bir sonraki adımı gösterir. `say` [şimdi, gereken] döndürür.
 import { TOPLAM } from './saha.js';
-import { seviye } from './ekonomi.js';
+import { seviye, Z } from './ekonomi.js';
 const alet = (i, ad, odul) => ({ ad: `${ad} al`, say: D => [Math.min(D.sahip, i), i, 1], odul });
 const oran = (p, odul) => ({ ad: `Sahanın %${String(p).replace('.', ',')}'${{ 0.05: 'ini', 1: 'ini', 5: 'ini', 10: 'unu', 25: 'ini', 50: 'sini', 75: 'ini', 90: 'ını', 100: 'ünü' }[p]} biç`, say: (D, S) => [S.kesilen, Math.ceil(TOPLAM * p / 100)], odul });
 export const HEDEFLER = [
-  { ad: 'Çime bak, basılı tut ve 60 tutam kes', say: (D, S) => [S.kesilen, 60], odul: 15 },
+  { get ad() { return `Çime bak, basılı tut ve ${Z.ilk} tutam kes`; }, say: (D, S) => [S.kesilen, Z.ilk], odul: 15 },
   { ad: 'Torbanı alım makinesinde sat (sarı halkaya gir)', say: D => [D.ist.sezonSatis || 0, 1], odul: 20 },
   { ad: 'Dükkândan ilk geliştirmeni al', say: D => [Object.values(D.yuk).reduce((a, b) => a + b, 0), 1], odul: 25 },
   alet(1, 'Kâğıt makası', 60), oran(0.05, 200),

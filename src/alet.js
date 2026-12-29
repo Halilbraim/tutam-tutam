@@ -1,8 +1,9 @@
 // Eldeki alet: modeli, hareketi ve ne zaman nereyi kestiği.
 import * as THREE from 'three';
-import { ALETLER, deger, kesHizi } from './ekonomi.js';
+import { aletBilgi, deger, kesHizi, Z } from './ekonomi.js';
 import { yonKod } from './saha.js';
-import { EL_ALETI, MAKINE } from './modeller.js';
+import { MAKINE } from './modeller.js';
+import { EL_ALETI, OMUZ } from './el.js';
 import { ortak } from './cim.js';
 
 export class Alet {
@@ -11,16 +12,16 @@ export class Alet {
     this.gun = new THREE.DirectionalLight(0xffffff, 2.4); this.hem = new THREE.HemisphereLight(0xe6f0ff, 0x6b7d4a, 1.9); this.el.add(this.gun, this.hem); this.kok = new THREE.Group(); this.el.add(this.kok); this.eski = null;
   }
   kur() {
-    const { G } = this, i = G.D.alet, a = ALETLER[i], g = deger(G.D, 'genislik'); if (this.i === i && this.gen === g) return;
-    const yeni = this.i !== i; this.i = i; this.gen = g; this.a = a; this.eski = null;
-    if (this.m) { this.m.g.removeFromParent(); this.m.g.traverse(o => o.geometry?.dispose()); }
+    const { G } = this, i = G.D.alet, a = aletBilgi(i), g = deger(G.D, 'genislik'); if (this.i === i && this.gen === g && this.zor === Z) return;
+    const yeni = this.i !== i; this.i = i; this.zor = Z; this.gen = g; this.a = a; this.eski = null;
+    if (this.m) { this.m.g.removeFromParent(); this.m.g.traverse(o => { if (o.geometry && !o.geometry.userData.kalici) o.geometry.dispose(); }); }
     this.makine = a.tur === 'makine' || a.tur === 'arac';
     this.m = this.makine ? MAKINE[a.id](a.g * g) : EL_ALETI[a.id]();
     (this.makine ? G.sahne : this.kok).add(this.m.g);
     if (yeni) { this.p = 0; this.cek = 0; this.bek = 0.25; G.oyuncu.govde = G.oyuncu.yon; }
   }
   /** Dünya ışığını eldeki alete uydurur */
-  isik(st) { this.gun.position.copy(st.gunes.position); this.gun.color.copy(st.gunes.color); this.gun.intensity = st.gunes.intensity; this.hem.intensity = st.hem.intensity; }
+  isik(st) { this.gun.position.copy(st.gunes.position); this.gun.color.copy(st.gunes.color); this.gun.intensity = st.gunes.intensity; this.hem.intensity = st.hem.intensity; this.el.environment = st.cevre.texture; this.el.environmentIntensity = 0.6; }
 
   guncelle(d) {
     this.kur(); const { G, a, m } = this, o = G.oyuncu, D = G.D, g = this.gen, h = kesHizi(D), S = G.saha, yer = Math.max(0, G.torbaBoy() - D.torba), bas = G.girdi.kes && G.kip === 'oyun'; this.t += d; this.cek = Math.min(1, (this.cek || 0) + d * 3.5);
@@ -54,7 +55,12 @@ export class Alet {
       this.eski = [x, z];
       const mo = a.tur === 'arac' ? 0 : a.on; m.g.position.set(o.x + gx * mo, 0, o.z + gz * mo); m.g.rotation.y = o.govde; m.oyna((o.vx * gx + o.vz * gz), d, this.t, o.don);
     }
-    if (!this.makine) { m.oyna(this.p, this.t, calis); const s = Math.min(1, o.hiz / 3.3), c = 1 - this.cek; this.kok.position.set(Math.sin(o.adim) * 0.008 * s, Math.abs(Math.cos(o.adim)) * 0.009 * s - c * c * 0.35, 0); }
+    if (!this.makine) { m.oyna(this.p, this.t, calis); const s = Math.min(1, o.hiz / 3.3), c = 1 - this.cek, k = o.k.rotation, sn = v => Math.max(-0.09, Math.min(0.09, v)), y = Math.min(1, d * 10);
+      // Dönerken alet geride kalır, dururken nefesle oynar
+      let dy = k.y - (this.ky ?? k.y); if (dy > Math.PI) dy -= 2 * Math.PI; else if (dy < -Math.PI) dy += 2 * Math.PI; const dx = k.x - (this.kx ?? k.x); this.ky = k.y; this.kx = k.x; const dd = Math.max(d, 0.004);
+      this.sy = (this.sy || 0) + (sn(-dy / dd * 0.022) - (this.sy || 0)) * y; this.sx = (this.sx || 0) + (sn(-dx / dd * 0.022) - (this.sx || 0)) * y; const nf = Math.sin(this.t * 1.7) * 0.0022 * (1 - s);
+      this.kok.position.set(Math.sin(o.adim) * 0.009 * s, Math.abs(Math.cos(o.adim)) * 0.010 * s - c * c * 0.35 + nf, 0); this.kok.rotation.set(this.sx - c * c * 0.5 + nf * 1.5, this.sy, this.sy * 0.7 + Math.sin(o.adim) * 0.012 * s); }
+    const omuz = !this.makine ? OMUZ : a.tur === 'arac' ? [0.3, a.goz - 0.5, 0.34] : [0.2, a.goz - 0.33, a.on + 0.06]; for (const e of m.eller) e.uy(omuz, this.makine ? m.g : this.kok);
     this.calis = calis; G.ses.motor(a.id, calis && !(yer < 1 && a.tur === 'misina'), o.hiz, this.makine);
   }
 }

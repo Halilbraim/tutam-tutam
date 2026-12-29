@@ -4,7 +4,7 @@ import { ac, sayfa, bekle, kare } from './tarayici.mjs';
 const { b, p, hata } = await ac({ en: 1280, boy: 720 }), D = k => p.evaluate(k);
 const bekleKi = (k, ms = 15000) => p.waitForFunction(k, { timeout: ms, polling: 100 });
 try {
-  await p.click('#basla'); await bekleKi("OYUN.kip === 'oyun'"); await bekle(300);
+  await p.click('[data-is=zorluk][data-no=orta]'); await bekleKi("OYUN.kip === 'oyun'"); await bekle(300);
   // kesme: çime bakıp basılı tut, fareyi gezdir
   await p.mouse.move(640, 360); await p.mouse.down(); for (let i = 0; i < 25; i++) { await p.mouse.move(640 + (i % 2 ? 1 : -1) * 12 * (i % 7), 360 + (i % 5) * 4); await bekle(130); } await p.mouse.up();
   const kes = await D('OYUN.saha.kesilen'), once0 = await D('OYUN.D.para'); assert.ok(kes > 25, 'fareyle kesilmedi: ' + kes); assert.equal(await D('OYUN.D.torba'), kes);

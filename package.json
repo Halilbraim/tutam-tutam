@@ -1,12 +1,13 @@
 {
     "name":  "tutam-tutam",
     "private":  true,
-    "version":  "1.0.0",
+    "version":  "1.1.0",
     "type":  "module",
     "description":  "Stadyumun butun cimini tirnak makasiyla bicmeye baslanan 3B tarayici oyunu",
     "scripts":  {
                     "dev":  "vite --port 5198 --strictPort",
                     "build":  "vite build",
+                    "modeller":  "powershell -ExecutionPolicy Bypass -File blender/uret.ps1 && node araclar/paketle.mjs",
                     "test":  "node test/hepsi.mjs"
                 },
     "dependencies":  {

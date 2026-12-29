@@ -6,7 +6,7 @@ await ilk.close().catch(() => {});
 for (const [ad, [en, boy]] of Object.entries(BOY)) {
   const ctx = await b.createBrowserContext(), { p, hata } = await sayfa(ctx, { en, boy, tel: true }), D = k => p.evaluate(k), son = [];
   try {
-    await kare(p, `tel_${ad}_0`); await p.tap('#basla'); await p.waitForFunction("OYUN.kip === 'oyun'"); await bekle(400); assert.ok(await D('OYUN.girdi.dokun'), 'dokunmatik açılmadı');
+    await bekle(900); await kare(p, `tel_${ad}_0`); assert.ok(await D("(() => { const r = document.querySelector('#baslik').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()"), 'başlık ekrana sığmıyor'); await p.tap('[data-is=zorluk][data-no=orta]'); await p.waitForFunction("OYUN.kip === 'oyun'"); await bekle(400); assert.ok(await D('OYUN.girdi.dokun'), 'dokunmatik açılmadı');
     const c = await p.createCDPSession(), dok = (type, ...n) => c.send('Input.dispatchTouchEvent', { type, touchPoints: n.map(([x, y, id]) => ({ x, y, id })) });
     // KES düğmesi basılıyken aynı parmakla bak
     const k = await D("(() => { const r = document.querySelector('#kes').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()");

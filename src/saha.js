@@ -1,13 +1,17 @@
-// Sahanın kendisi: her biri 5 cm'lik 3.317.760 hücre. Bir hücre = bir tutam çim.
+// Sahanın kendisi: 115,2 × 72 m, zorluğa göre 1,3 / 3,3 / 13,3 milyon hücre. Bir hücre = bir tutam çim.
 // Bu dosyada ekran kodu yoktur; test/saha.mjs onu tarayıcısız dener.
 
-export const H = 0.05;                 // hücre kenarı (m)
-export const GX = 2304, GZ = 1440;     // hücre sayısı
-export const EN = GX * H, BOY = GZ * H; // 115,2 m × 72 m
-export const TOPLAM = GX * GZ;
-export const K1X = GX / 3, K1Z = GZ / 3, K2X = GX / 9, K2Z = GZ / 9;
-export const PARCA = 72;               // ekran kartına bu kenarlı parçalar hâlinde gönderilir (9'un katı)
-export const PX = GX / PARCA, PZ = GZ / PARCA;
+export const EN = 115.2, BOY = 72;     // metre
+// Saha hep aynı büyüklükte; zorluk tutamların sıklığını değiştirir. Eski kayıtlar 'orta'dır.
+export const IZGARA = { kolay: { x: 1440, z: 900, parca: 36 }, orta: { x: 2304, z: 1440, parca: 72 }, zor: { x: 4608, z: 2880, parca: 72 } };
+// Aşağıdakiler boyutKur ile değişir (ES modülünde dışa verilen `let` canlıdır); hiçbir dosya bunları başta kopyalamamalı.
+export let GX, GZ, H, TOPLAM, K1X, K1Z, K2X, K2Z, PARCA, PX, PZ;
+export function boyutKur(ad) {
+  const g = IZGARA[ad] || IZGARA.orta; GX = g.x; GZ = g.z; H = EN / GX; TOPLAM = GX * GZ; // H: hücre kenarı (m)
+  K1X = GX / 3; K1Z = GZ / 3; K2X = GX / 9; K2Z = GZ / 9;
+  PARCA = g.parca; PX = GX / PARCA; PZ = GZ / PARCA; // ekran kartına PARCA kenarlı parçalar hâlinde gönderilir (9'un katı)
+}
+boyutKur('orta');
 
 // Hücre baytı: 128 = kesilmemiş, 64 = altın, 0-7 = biçilme yönü
 export const DIK = 128, ALTIN = 64;
@@ -162,7 +166,7 @@ export class Saha {
   }
 
   /** En yakın dik çimin yeri. 45 cm'lik öbekleri halka halka gezer, yalnız daha yakın olabilecek öbeğin içine bakar. */
-  enYakin(x, z, enUzak = 260) {
+  enYakin(x, z, enUzak = K2X + K2Z) {
     const O = H * 9, a = Math.max(0, Math.min(K2X - 1, Math.floor((x + EN / 2) / O))), b = Math.max(0, Math.min(K2Z - 1, Math.floor((z + BOY / 2) / O)));
     let iyi = null, u = Infinity;
     for (let r = 0; r <= enUzak; r++) {

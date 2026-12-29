@@ -1,7 +1,7 @@
 // Koyunlar ve robot biçiciler: en yakın uzun çimi bulur, hızları elverdiğince keser. Satış dronu da burada.
 import * as THREE from 'three';
-import { YARDIMCILAR, YARDIMCI_PAY, seviye, deger, kupaDeger, carpan } from './ekonomi.js';
-import { yonKod, TOPLAM } from './saha.js';
+import { YARDIMCILAR, YARDIMCI_PAY, seviye, deger, kupaDeger, carpan, Z } from './ekonomi.js';
+import { yonKod, TOPLAM, K2X } from './saha.js';
 import * as M from './modeller.js';
 
 const sar = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -19,15 +19,15 @@ export class Yardimcilar {
   guncelle(d) {
     this.esitle(); this.t += d; const { G } = this, S = G.saha, ek = deger(G.D, 'ekip');
     for (const y of this.l) {
-      const robot = y.Y.id === 'robot', hiz = (robot ? 1.15 : 0.55) * (0.7 + 0.3 * ek); y.but = Math.min(y.but + y.Y.hiz * ek * d, 60); y.bek -= d;
-      if (y.bek <= 0) { y.bek = 0.5 + Math.random() * 0.4; if (!y.h || S.n2[y.h.j * 256 + y.h.i] === 0 || (!robot && Math.random() < 0.1)) y.h = S.enYakin(Math.max(-57, Math.min(57, y.x + Math.cos(y.no * 2.4) * 1.6)), Math.max(-35, Math.min(35, y.z + Math.sin(y.no * 2.4) * 1.6))); }
+      const robot = y.Y.id === 'robot', hiz = (robot ? 1.15 : 0.55) * (0.7 + 0.3 * ek); y.but = Math.min(y.but + y.Y.hiz * ek * Z.yard / Z.alan * d, 60 / Z.alan); y.bek -= d;
+      if (y.bek <= 0) { y.bek = 0.5 + Math.random() * 0.4; if (!y.h || S.n2[y.h.j * K2X + y.h.i] === 0 || (!robot && Math.random() < 0.1)) y.h = S.enYakin(Math.max(-57, Math.min(57, y.x + Math.cos(y.no * 2.4) * 1.6)), Math.max(-35, Math.min(35, y.z + Math.sin(y.no * 2.4) * 1.6))); }
       const fx = -Math.sin(y.yon), fz = -Math.cos(y.yon), on = robot ? 0.12 : 0.42, bx = y.x + fx * on, bz = y.z + fz * on; let yuru = 0, yiyor = false;
       if (y.h) {
         const ax = y.h.x - bx, az = y.h.z - bz, u = Math.hypot(ax, az), f = sar(Math.atan2(-ax, -az) - y.yon);
         const onAcik = S.acik(bx + fx * y.Y.r, bz + fz * y.Y.r);
         // robot önünde çim varken düz gider, bitince döner
         if (!robot || onAcik || u < 0.4) y.yon += Math.sign(f) * Math.min(Math.abs(f), d * (robot ? 2.6 : 1.9));
-        if (!onAcik && y.but < 12) yiyor = true; else yuru = Math.abs(f) > 1.2 && onAcik ? 0.25 : 1;
+        if (!onAcik && y.but < 12 / Z.alan) yiyor = true; else yuru = Math.abs(f) > 1.2 && onAcik ? 0.25 : 1;
       }
       if (Math.abs(y.x) > 57.4 || Math.abs(y.z) > 35.8) y.yon += sar(Math.atan2(y.x, y.z) - y.yon) * Math.min(1, d * 4);
       y.v += (yuru * hiz - y.v) * Math.min(1, d * 6); y.x += fx * y.v * d; y.z += fz * y.v * d;
@@ -45,8 +45,8 @@ export class Yardimcilar {
   }
   /** Oyun kapalıyken geçen süre: yarı hızla, en çok 4 saat ve sahanın %4'ü */
   yokken(sn) {
-    const { G } = this, S = G.saha, ek = deger(G.D, 'ekip'); let kac = 0; for (const Y of YARDIMCILAR.slice(0, 2)) kac += this.sayi(Y.id) * Y.hiz * ek;
-    kac = Math.floor(Math.min(kac * Math.min(sn, 4 * 3600) * 0.5, TOPLAM * 0.04, S.kalan * 0.5)); if (kac < 50) return null;
+    const { G } = this, S = G.saha, ek = deger(G.D, 'ekip'); let kac = 0; for (const Y of YARDIMCILAR.slice(0, 2)) kac += this.sayi(Y.id) * Y.hiz * ek * Z.yard / Z.alan;
+    kac = Math.floor(Math.min(kac * Math.min(sn, 4 * 3600) * 0.5, TOPLAM * 0.04, S.kalan * 0.5)); if (kac < 50 / Z.alan) return null;
     let n = 0, altin = 0, tur = 0, x = (Math.random() - 0.5) * 80, z = (Math.random() - 0.5) * 50;
     while (n < kac && tur++ < 6000) { const h = S.enYakin(x, z); if (!h) break; S.sifirla(); S.daire(h.x, h.z, 0.75, tur & 7, kac - n); n += S.s.n; altin += S.s.altin; x = h.x + Math.cos(tur) * 0.9; z = h.z + Math.sin(tur * 1.7) * 0.9; }
     const para = (n - altin + altin * deger(G.D, 'altin')) * carpan(G.D) * YARDIMCI_PAY; G.D.para += para; G.D.ist.kazanc += para; G.D.ist.kesilen += n; return { n, para, sn };

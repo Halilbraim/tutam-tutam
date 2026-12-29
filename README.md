@@ -1,6 +1,6 @@
 # TUTAM TUTAM
 
-Tarayıcıda çalışan birinci şahıs çim biçme oyunu. Koca stadyumda 3.317.760 tutam çim, elinde bir tırnak makası var. Kes, sat, geliştir, bütün sahayı bitir.
+Tarayıcıda çalışan birinci şahıs çim biçme oyunu. Koca stadyumda milyonlarca tutam çim, elinde bir tırnak makası var. Zorluğu seç; kes, sat, geliştir, bütün sahayı bitir.
 
 ![Traktörle biçilen saha](belge/traktor.jpg)
 
@@ -11,12 +11,14 @@ Tarayıcıda çalışan birinci şahıs çim biçme oyunu. Koca stadyumda 3.317.
 | | |
 |---|---|
 | ![Başlık ekranı](belge/baslik.jpg) | ![Tırnak makası](belge/tirnak.jpg) |
+| ![Çim alım makinesi](belge/satis.jpg) | ![Stadyum](belge/stadyum.jpg) |
 | ![Koyunlar ve robotlar](belge/surusu.jpg) | ![Gece maçında biçerdöver](belge/gece.jpg) |
 
 ## Nasıl oynanır
 
 Çime bak ve basılı tut. Torba dolunca sarı halkaya girip sat, dükkândan yenisini al.
 
+- **Üç zorluk.** Kolay 1.296.000, Orta 3.317.760, Zor 13.271.040 tutam. Saha aynı büyüklükte, tutamlar sıklaşır.
 - **10 alet.** Tırnak makasından kâğıt makasına, orağa, tırpana, traktöre ve biçerdövere.
 - **Geliştirmeler ve yardımcılar.** El çabukluğu, torba, bıçak genişliği, koyun sürüsü, robotlar, torbayı satışa taşıyan dron.
 - **Sahanın bölgeleri.** Orta yuvarlak, ceza sahaları ve çeyrekler ayrı ayrı biter, her biri ödül ve satış bonusu verir.
@@ -40,12 +42,13 @@ Telefonda "Ana ekrana ekle" dersen uygulama gibi tam ekran açılır.
 
 ## Arkasındaki matematik
 
-Hazır model, doku ya da ses dosyası yoktur; hepsi kodla üretilir.
+Hazır model, doku ya da ses dosyası yoktur; hepsi kodla üretilir. Stadyum parçaları, makine, aletler ve eller `blender/` klasöründeki Python betiklerinden çıkar.
 
-- **Saha bir matristir.** 1440 × 2304 hücre, her hücre 5 cm ve 1 bayt: dik mi, altın mı, hangi yönde biçildi. Ekrandaki yüzde, bu matristeki dik hücrelerin sayımıdır; hiçbir tutam göz kararı sayılmaz.
+- **Saha bir matristir.** Orta zorlukta 1440 × 2304 hücre, her hücre 5 cm ve 1 bayt (Kolay 8 cm, Zor 2,5 cm): dik mi, altın mı, hangi yönde biçildi. Ekrandaki yüzde, bu matristeki dik hücrelerin sayımıdır; hiçbir tutam göz kararı sayılmaz.
 - **İki kaba katman.** Hücreler 3 × 3 ve 9 × 9 öbeklerde toplanır. Uzaktaki çim kaba katmandan çizilir, en yakın çim de önce öbeklerde aranır.
 - **Biçme izleri.** Gerçek sahadaki açık ve koyu şeritler yatan çimin ışığı yansıtmasıdır. Burada da renk, biçme yönü ile bakış yönünün iç çarpımından çıkar: `parlaklık ~ b · g`. Karşı tarafa geçince şeritler yer değiştirir.
 - **Tırpanın alanı.** Halka dilimi `A = α·(r₂² − r₁²)`; bıçak genişliği yarıçapı büyüttükçe kazanç doğrusal değil karesel artar.
+- **Eldiven bir uzaklık fonksiyonudur.** El, `f(p) < 0` içeride olacak şekilde kapsüllerin yumuşak birleşimiyle tarif edilir; yüzeyin normali `∇f`'dir. Bilek her karede kolu omza çeviren dönüşle bükülür.
 - **Ekonomi.** Aletin hızı da fiyatı da üstel büyür. `test/ekonomi.mjs` bütün sezonu saniye saniye benzetip aletlerin ne zaman alındığını ölçer.
 
 ## Geliştirme
@@ -54,6 +57,7 @@ Hazır model, doku ya da ses dosyası yoktur; hepsi kodla üretilir.
 npm install
 npm run dev        # http://127.0.0.1:5198
 npm run build      # docs/index.html
+npm run modeller   # blender/*.py -> src/modeller.gen.js (Blender 5.3 gerekir, yalnız model değişince)
 npm test           # saha, ekonomi, akış, telefon ve bot testleri (sunucu açık olmalı, Chrome gerekir)
 ```
 
