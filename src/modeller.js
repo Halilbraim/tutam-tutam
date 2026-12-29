@@ -1,77 +1,50 @@
-// Biçme makinelerinin, yardımcıların ve kayıp eşyaların modelleri. Hepsi ilkel biçimlerden kurulur.
+// Biçme makinelerinin, yardımcıların ve kayıp eşyaların modelleri. Makineler ve hayvanlar Blender modelidir, eşyalar ilkel biçimlerden kurulur.
 import * as THREE from 'three';
-import { Yap, malzeme, parlak } from './yap.js';
+import { Yap, malzeme, parlak, tuval } from './yap.js';
+import { modelMesh, MAFSAL } from './model.js';
 import { El } from './el.js';
 
-const CELIK = '#c4ccd0', KOYU = '#3a4145', TAHTA2 = '#8a5a2e';
+const CELIK = '#c4ccd0';
 const grup = (...m) => { const g = new THREE.Group(); g.add(...m); return g; };
-
-const teker = (k, r, g, x, y, z, jant = '#d9d4c4') => k.sil(r, r, g, '#22262a', x, y, z, 0, 0, Math.PI / 2, 20).sil(r * 0.58, r * 0.58, g + 0.02, jant, x, y, z, 0, 0, Math.PI / 2, 14).sil(r * 0.18, r * 0.18, g + 0.05, KOYU, x, y, z, 0, 0, Math.PI / 2, 8);
 
 /** Gidonu ya da direksiyonu tutan iki el */
 const gidon = (x, y, z) => [1, -1].map(s => new El('el_yumruk', s < 0).tut([s * x, y, z], [-s, 0, 0], [0, 0.35, 1]));
 const direksiyon = r => [1, -1].map(s => new El('el_yumruk', s < 0).tut([s * r, 0, 0], [0, 1, 0], [s * 0.15, 0, 1]));
+/** Blender modeli, istenen yerde; en: bıçak genişliğine göre enine esneme */
+const parca = (ad, x = 0, y = 0, z = 0, en = 1) => { const m = modelMesh(ad), p = MAFSAL[ad]?.p; m.position.set(x + (p?.[0] || 0), y + (p?.[1] || 0), z + (p?.[2] || 0)); m.scale.x = en; return m; };
+/** Tekerlek: önce direksiyonla döner, sonra yuvarlanır */
+const tekerler = (ad, r, x, z, olcek = 1) => [-1, 1].map(s => { const m = parca(ad, s * x, r, z); m.scale.setScalar(olcek); m.rotation.order = 'YXZ'; m.userData.r = r; return m; });
+const yuvarla = (l, yol, kir = 0) => { for (const m of l) { m.rotation.x -= yol / m.userData.r; m.rotation.y += (kir - m.rotation.y) * 0.12; } };
 
-// Yerde giden makineler dünya uzayındadır: ileri = -z, y = 0 zemin. `g` yarı genişlik (geliştirmeyle büyür)
+// Yerde giden makineler dünya uzayındadır: ileri = -z, y = 0 zemin. `w` yarı genişlik (geliştirmeyle büyür). Modeller: blender/makine.py
 export const MAKINE = {
   itmeli(w) {
-    const k = new Yap(); teker(k, 0.15, 0.05, -w - 0.05, 0.15, 0, '#d8412f'); teker(k, 0.15, 0.05, w + 0.05, 0.15, 0, '#d8412f');
-    k.sil(0.02, 0.02, 2 * w, KOYU, 0, 0.26, 0, 0, 0, Math.PI / 2).sil(0.035, 0.035, 2 * w, TAHTA2, 0, 0.05, 0.17, 0, 0, Math.PI / 2).kutu(0.03, 0.05, 0.2, '#d8412f', -w, 0.09, 0.09).kutu(0.03, 0.05, 0.2, '#d8412f', w, 0.09, 0.09);
-    k.boru([[-w * 0.8, 0.2, 0.05], [-0.1, 0.55, 0.55], [-0.02, 1.0, 1.0]], 0.013, '#d8412f').boru([[w * 0.8, 0.2, 0.05], [0.1, 0.55, 0.55], [0.02, 1.0, 1.0]], 0.013, '#d8412f').sil(0.017, 0.017, 0.62, KOYU, 0, 1.02, 1.02, 0, 0, Math.PI / 2);
-    const e = gidon(0.22, 1.02, 1.02);
-    const s = new Yap(); for (let b = 0; b < 5; b++) { const p = []; for (let i = 0; i <= 8; i++) { const a = b * 1.2566 + i / 8 * 1.3; p.push([-w + 2 * w * i / 8, 0.105 * Math.cos(a), 0.105 * Math.sin(a)]); } s.boru(p, 0.009, CELIK, 10); } for (const x of [-w * 0.7, 0, w * 0.7]) s.halka(0.075, 0.007, KOYU, x, 0, 0, 0, Math.PI / 2);
-    const m = s.mesh(parlak); m.position.y = 0.14; return { eller: e, g: grup(k.mesh(parlak), m, ...e.map(q => q.g)), oyna(v, d) { m.rotation.x -= v * d * 9; } };
+    const k = w / 0.2, t = tekerler('itmeli_teker', 0.15, w + 0.045, 0), s = parca('itmeli_silindir', 0, 0.14, 0, k), e = gidon(0.22, 1.02, 1.02);
+    return { eller: e, g: grup(parca('itmeli_tabla', 0, 0, 0, k), parca('itmeli_gidon'), s, ...t, ...e.map(q => q.g)), oyna(v, d) { yuvarla(t, v * d); s.rotation.x -= v * d * 13; } };
   },
   motorlu(w) {
-    const k = new Yap(); for (const x of [-1, 1]) { teker(k, 0.11, 0.06, x * (w + 0.05), 0.11, -0.34); teker(k, 0.13, 0.06, x * (w + 0.05), 0.13, 0.32); }
-    k.yumusak(2 * w, 0.16, 0.86, 0.06, '#2f7d3d', 0, 0.2, 0).sil(w * 0.62, w * 0.78, 0.07, '#276a33', 0, 0.3, -0.05).yumusak(0.3, 0.2, 0.32, 0.05, KOYU, 0, 0.42, -0.06).yumusak(0.24, 0.08, 0.26, 0.03, '#f6c945', 0, 0.55, -0.06).sil(0.035, 0.035, 0.12, CELIK, 0.2, 0.4, -0.1, 0, 0, Math.PI / 2);
-    k.yumusak(w * 1.3, 0.3, 0.5, 0.08, '#4b5358', 0, 0.36, 0.62).kutu(w * 1.32, 0.03, 0.52, '#2f7d3d', 0, 0.5, 0.62);
-    for (const x of [-1, 1]) k.boru([[x * w * 0.8, 0.22, 0.35], [x * w * 0.8, 0.65, 0.78], [x * 0.24, 1.02, 1.12]], 0.013, KOYU); k.sil(0.017, 0.017, 0.52, '#22262a', 0, 1.03, 1.13, 0, 0, Math.PI / 2);
-    const e = gidon(0.2, 1.03, 1.13), m = grup(k.mesh(parlak), ...e.map(q => q.g)); return { eller: e, g: grup(m), oyna(v, d, t) { m.position.y = Math.sin(t * 95) * 0.002; } };
+    const t = [...tekerler('motorlu_teker', 0.12, w + 0.05, -0.30), ...tekerler('motorlu_teker', 0.12, w + 0.05, 0.30)], e = gidon(0.175, 1.03, 1.13), m = grup(parca('motorlu_tabla', 0, 0, 0, w / 0.26), parca('motorlu_govde'), ...e.map(q => q.g));
+    return { eller: e, g: grup(m, ...t), oyna(v, d, z) { yuvarla(t, v * d); m.position.y = Math.sin(z * 95) * 0.0016; } };
   },
   traktor(w) {
-    const k = new Yap(); k.yumusak(0.62, 0.42, 0.85, 0.1, '#c8232c', 0, 0.72, -0.75).yumusak(0.5, 0.1, 0.8, 0.04, '#e9e4d6', 0, 0.95, -0.75).kutu(0.5, 0.22, 0.04, KOYU, 0, 0.7, -1.18).kure(0.07, '#fff6cf', -0.2, 0.84, -1.16).kure(0.07, '#fff6cf', 0.2, 0.84, -1.16);
-    k.kutu(0.5, 0.12, 1.5, KOYU, 0, 0.42, -0.2).yumusak(0.7, 0.25, 0.7, 0.08, '#c8232c', 0, 0.62, 0.5).yumusak(0.52, 0.1, 0.45, 0.04, '#22262a', 0, 0.8, 0.28);
-    for (const x of [-1, 1]) { teker(k, 0.2, 0.15, x * 0.42, 0.2, -0.85); teker(k, 0.33, 0.24, x * 0.52, 0.33, 0.5); k.yumusak(0.26, 0.06, 0.75, 0.03, '#c8232c', x * 0.52, 0.72, 0.5); }
-    k.yumusak(2 * w, 0.13, 0.6, 0.05, '#e9e4d6', 0, 0.19, -0.25).sil(0.022, 0.03, 0.5, KOYU, 0, 1.0, -0.3, 0.5);
-    const di = new Yap().halka(0.19, 0.018, '#22262a', 0, 0, 0).kutu(0.36, 0.03, 0.015, KOYU, 0, 0, 0).sil(0.045, 0.045, 0.03, '#c8232c', 0, 0, 0.005, Math.PI / 2); const e = direksiyon(0.19), d = grup(di.mesh(parlak), ...e.map(q => q.g)); d.position.set(0, 1.22, -0.2); d.rotation.x = -0.75;
-    const m = k.mesh(parlak); const g = grup(m, d); return { eller: e, g, oyna(v, dt, t, don) { d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 70) * 0.0025; } };
+    const on = tekerler('traktor_tekerA', 0.2, 0.42, -0.85), ar = tekerler('traktor_tekerB', 0.33, 0.52, 0.5), e = direksiyon(0.19), d = grup(modelMesh('direksiyon'), ...e.map(q => q.g)); d.position.set(0, 1.22, -0.2); d.rotation.x = -0.75;
+    const m = grup(parca('traktor'), parca('traktor_tabla', 0, 0, 0, w / 0.4), d);
+    return { eller: e, g: grup(m, ...on, ...ar), oyna(v, dt, t, don) { const k = Math.max(-0.6, Math.min(0.6, don * 0.45)); yuvarla(on, v * dt, k); yuvarla(ar, v * dt); d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 70) * 0.0018; } };
   },
   bicer(w) {
-    const k = new Yap(), S = '#d8a21b', Y = '#2f6b45';
-    // tabla (önde), konveyör ağzı, gövde, kabin
-    k.kutu(2 * w, 0.07, 0.7, S, 0, 0.12, -3.1).kutu(2 * w, 0.55, 0.06, S, 0, 0.4, -2.72).kutu(0.05, 0.5, 0.95, Y, -w, 0.35, -3.15).kutu(0.05, 0.5, 0.95, Y, w, 0.35, -3.15).kutu(0.7, 0.35, 1.3, KOYU, 0, 0.75, -2.0, 0.45);
-    const dis = Math.round(w * 14); for (let i = 0; i < dis; i++) k.ek(new THREE.ConeGeometry(0.03, 0.24, 5), CELIK, -w + (i + 0.5) * 2 * w / dis, 0.09, -3.55, -Math.PI / 2);
-    k.sil(0.13, 0.13, 2 * w - 0.1, '#8d979b', 0, 0.32, -2.95, 0, 0, Math.PI / 2, 10);
-    k.yumusak(1.7, 1.3, 2.6, 0.12, S, 0, 1.55, 1.1).yumusak(1.72, 0.25, 2.62, 0.06, Y, 0, 1.0, 1.1).kutu(1.35, 0.1, 1.2, KOYU, 0, 1.42, -0.85);
-    for (const x of [-1, 1]) { teker(k, 0.72, 0.5, x * 0.95, 0.72, -0.5, S); teker(k, 0.42, 0.3, x * 0.8, 0.42, 1.9, S); k.kutu(0.07, 1.9, 0.07, Y, x * 0.68, 2.45, -1.42).kutu(0.07, 1.9, 0.07, Y, x * 0.68, 2.45, 0.35).kutu(0.05, 0.06, 1.8, Y, x * 0.68, 2.0, -0.5); }
-    k.kutu(1.5, 0.12, 2.0, Y, 0, 3.75, -0.5).kutu(1.36, 0.06, 0.06, Y, 0, 1.75, -1.42).kutu(0.5, 0.35, 0.18, KOYU, 0, 1.85, -1.25, -0.3).kutu(0.12, 0.2, 0.1, '#f6c945', 0.5, 2.0, -1.2);
-    const s = new Yap(); for (let b = 0; b < 6; b++) { const a = b * Math.PI / 3; s.kutu(2 * w - 0.16, 0.035, 0.05, '#c8232c', 0, 0.42 * Math.cos(a), 0.42 * Math.sin(a), a); for (const x of [-w + 0.12, 0, w - 0.12]) s.kutu(0.03, 0.42, 0.03, KOYU, x, 0.21 * Math.cos(a), 0.21 * Math.sin(a), a); for (let i = 0; i < dis; i += 2) s.kutu(0.012, 0.13, 0.012, CELIK, -w + (i + 0.5) * 2 * w / dis, 0.5 * Math.cos(a), 0.5 * Math.sin(a), a); }
-    const c = s.mesh(parlak); c.position.set(0, 0.68, -3.4);
-    const di = new Yap().halka(0.2, 0.02, '#22262a', 0, 0, 0).kutu(0.38, 0.03, 0.015, KOYU, 0, 0, 0); const e = direksiyon(0.2), d = grup(di.mesh(parlak), ...e.map(q => q.g)); d.position.set(0, 2.38, -1.02); d.rotation.x = -0.7;
-    const m = k.mesh(parlak); return { eller: e, g: grup(m, c, d), oyna(v, dt, t, don) { c.rotation.x -= (1.2 + Math.abs(v) * 1.1) * dt; d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 60) * 0.003; } };
+    const k = w / 0.85, on = tekerler('bicer_tekerA', 0.72, 0.95, -0.5), ar = tekerler('bicer_tekerB', 0.42, 0.8, 1.9), c = parca('bicer_dolap', 0, 0.68, -3.4, k), h = parca('bicer_helezon', 0, 0.33, -2.95, k), e = direksiyon(0.2), q = modelMesh('direksiyon'), d = grup(q, ...e.map(a => a.g)); q.scale.setScalar(1.03); d.position.set(0, 2.38, -1.02); d.rotation.x = -0.7;
+    const yz = tuval(1024, 128, (x, a, b) => { x.clearRect(0, 0, a, b); x.font = '900 92px "Tutam Genis", sans-serif'; x.textBaseline = 'middle'; x.fillStyle = '#7d0f16'; x.fillText('TUTAM', 10, 70); const u = x.measureText('TUTAM ').width; x.fillStyle = '#1a1d1f'; x.fillText('9000', 10 + u, 70); }), ym = new THREE.MeshStandardMaterial({ map: yz, transparent: true, roughness: 0.45 }), yan = [-1, 1].map(s => { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.2125), ym); p.position.set(s * 0.872, 1.62, 1.18); p.rotation.y = s * Math.PI / 2; return p; });
+    const m = grup(parca('bicer'), d, ...yan); return { eller: e, g: grup(m, parca('bicer_tabla', 0, 0, 0, k), c, h, ...on, ...ar), oyna(v, dt, t, don) { yuvarla(on, v * dt); yuvarla(ar, v * dt, Math.max(-0.5, Math.min(0.5, -don * 0.5))); c.rotation.x -= (1.2 + Math.abs(v) * 1.1) * dt; h.rotation.x -= (3 + Math.abs(v) * 2.4) * dt; d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 60) * 0.0022; } };
   },
 };
 
 export function koyun() {
-  const Y = '#efe9da', k = new Yap(); k.kure(0.3, Y, 0, 0.52, 0.02, [0.85, 0.85, 1.25], 10);
-  for (let i = 0; i < 16; i++) { const a = i * 2.4, z = -0.3 + i / 15 * 0.62; k.kure(0.115, i % 3 ? Y : '#e2dac6', Math.cos(a) * 0.2, 0.56 + Math.sin(a) * 0.17, z, 1, 6); }
-  k.kure(0.06, Y, 0, 0.55, 0.42, 1, 6);
-  const b = new Yap().kure(0.11, '#3b332c', 0, -0.03, -0.1, [0.8, 0.85, 1.35], 9).kure(0.1, Y, 0, 0.07, -0.02, 1, 7).kure(0.018, '#fff', -0.066, 0.01, -0.17, 1, 5).kure(0.018, '#fff', 0.066, 0.01, -0.17, 1, 5).kure(0.045, '#3b332c', -0.12, 0.02, -0.03, [1.5, 0.5, 0.8], 6).kure(0.045, '#3b332c', 0.12, 0.02, -0.03, [1.5, 0.5, 0.8], 6).mesh(); b.position.set(0, 0.62, -0.36);
-  const ba = [[-0.13, -0.2], [0.13, -0.2], [-0.13, 0.24], [0.13, 0.24]].map(([x, z]) => { const m = new Yap().sil(0.035, 0.03, 0.34, '#3b332c', 0, -0.17, 0, 0, 0, 0, 6).mesh(); m.position.set(x, 0.35, z); return m; });
-  return { g: grup(k.mesh(), b, ...ba), oyna(v, t, yiyor) { ba.forEach((m, i) => { m.rotation.x = Math.sin(t * 9 + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.5 * v; }); b.position.y = yiyor ? 0.36 + Math.sin(t * 11) * 0.02 : 0.62; b.rotation.x = yiyor ? 0.75 : 0; } };
+  const b = parca('koyun_bas'), ba = [[-0.12, -0.21], [0.12, -0.21], [-0.12, 0.25], [0.12, 0.25]].map(([x, z]) => parca('koyun_bacak', x, 0, z)), g = grup(parca('koyun_govde'), b, ...ba); g.traverse(m => { m.receiveShadow = true; });
+  let e = 0; return { g, oyna(v, t, yiyor) { ba.forEach((m, i) => { m.rotation.x = Math.sin(t * 9 + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.5 * v; }); e += ((yiyor ? 1 : 0) - e) * 0.12; b.position.y = 0.62 - 0.25 * e + Math.sin(t * 11) * 0.014 * e; b.rotation.x = -0.75 * e + Math.sin(t * 0.9) * 0.08 * (1 - e); b.rotation.y = Math.sin(t * 0.53) * 0.3 * (1 - e) + Math.sin(t * 7) * 0.09 * e; b.rotation.z = Math.sin(t * 5.5) * 0.06 * e; } };
 }
-export function robot() {
-  const k = new Yap().yumusak(0.44, 0.17, 0.58, 0.07, '#f1efe6', 0, 0.16, 0).yumusak(0.34, 0.06, 0.4, 0.03, '#23282b', 0, 0.255, 0.02).kutu(0.2, 0.012, 0.05, '#7ed957', 0, 0.287, -0.1).kutu(0.4, 0.05, 0.03, '#e0641f', 0, 0.12, -0.285);
-  for (const x of [-1, 1]) { teker(k, 0.12, 0.07, x * 0.22, 0.12, 0.16, '#e0641f'); teker(k, 0.05, 0.04, x * 0.13, 0.05, -0.2); }
-  k.sil(0.006, 0.006, 0.3, KOYU, 0.14, 0.4, 0.2, 0, 0, 0, 5).kure(0.02, '#d8412f', 0.14, 0.55, 0.2, 1, 6);
-  return { g: grup(k.mesh()), oyna() {} };
-}
+export function robot() { const g = grup(parca('robot')); g.children[0].receiveShadow = true; return { g, oyna() {} }; }
 export function dron() {
-  const k = new Yap().yumusak(0.4, 0.14, 0.4, 0.06, '#f1efe6', 0, 0, 0).kutu(0.3, 0.05, 0.3, '#d8412f', 0, 0.08, 0), p = [];
-  for (const x of [-1, 1]) for (const z of [-1, 1]) k.kutu(0.04, 0.03, 0.42, KOYU, x * 0.26, 0.02, z * 0.26, 0, x * z * Math.PI / 4).sil(0.03, 0.03, 0.08, KOYU, x * 0.4, 0.05, z * 0.4);
-  k.yumusak(0.5, 0.42, 0.5, 0.08, '#b7a545', 0, -0.42, 0).kutu(0.02, 0.2, 0.02, KOYU, 0.15, -0.15, 0).kutu(0.02, 0.2, 0.02, KOYU, -0.15, -0.15, 0);
-  const g = grup(k.mesh()); for (const x of [-1, 1]) for (const z of [-1, 1]) { const m = new THREE.Mesh(new THREE.CircleGeometry(0.2, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false })); m.position.set(x * 0.4, 0.1, z * 0.4); g.add(m); p.push(m); }
+  const g = grup(parca('dron')); for (const x of [-1, 1]) for (const z of [-1, 1]) { const m = new THREE.Mesh(new THREE.CircleGeometry(0.2, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })); m.position.set(x * 0.4, 0.108, z * 0.4); g.add(m); }
   return { g, oyna() {} };
 }
 

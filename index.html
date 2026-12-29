@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>TUTAM TUTAM</title>
 <meta name="description" content="Koca bir stadyumun çimini tırnak makasıyla biçmeye başla. Kes, sat, geliştir. Her tutam sayılır.">
-<meta name="theme-color" content="#17301f">
+<meta name="theme-color" content="#0d1110">
 <meta property="og:title" content="TUTAM TUTAM"><meta property="og:description" content="Koca bir stadyumun çimini tırnak makasıyla biçmeye başla."><meta property="og:image" content="https://halilbraim.github.io/tutam-tutam/kapak.jpg">
 <link rel="icon" href="./simge.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./simge-192.png"><link rel="manifest" href="./manifest.webmanifest">
 </head>
@@ -14,19 +14,20 @@
 
 <div id="hud">
   <div id="ust-sol"><div id="para">₺0</div><button id="hedef" type="button"><span id="hedef-ad"></span><span class="cizgi"><i id="hedef-dolu"></i></span><span id="hedef-say"></span></button></div>
-  <div id="pano"><b id="yuzde">%0,0000</b><span id="say"></span></div>
-  <div id="ust-sag"><canvas id="harita" width="256" height="160"></canvas><div class="dugmeler"><button type="button" data-is="dukkan" class="ana">Dükkân <kbd>E</kbd></button><button type="button" data-is="menu" aria-label="Menü">☰</button></div></div>
+  <div id="pano"><b id="yuzde">%0,0000</b><span id="say"></span><span class="cizgi"><i id="pano-dolu"></i></span></div>
+  <div id="ust-sag"><canvas id="harita" width="256" height="160"></canvas><div class="dugmeler"><button type="button" data-is="dukkan" class="ana">Dükkân<kbd>E</kbd></button><button type="button" data-is="menu" aria-label="Menü"></button></div></div>
   <div id="ritim"></div>
   <div id="imlec"></div>
+  <button id="etki" type="button" data-is="etki" hidden><kbd>F</kbd><span></span></button>
   <div id="ok"><i></i><span></span></div>
-  <div id="torba"><div class="satir"><span id="alet-ad"></span><span id="torba-say"></span></div><div class="cizgi"><i id="torba-dolu"></i></div><div id="torba-deger"></div></div>
+  <div id="torba"><img id="alet-resim" alt=""><div class="ic"><div class="satir"><span id="alet-ad"></span><span id="torba-say"></span></div><div class="cizgi"><i id="torba-dolu"></i></div><div id="torba-deger"></div></div></div>
   <div id="bildirim"></div>
   <div id="cubuk"><i></i></div><button id="kes" type="button">KES</button>
 </div>
 
 <div id="perde"></div>
-<section id="baslik" class="ekran"><h1>TUTAM <br>TUTAM</h1><p id="slogan">Koca stadyum, milyonlarca tutam çim<br>ve elinde bir tırnak makası.</p><div id="zorluk"></div><div class="dugmeler"><button type="button" class="ana" data-is="basla" id="basla">Başla</button><button type="button" data-is="menu">Ayarlar</button></div><p id="nasil"></p></section>
-<section id="panel" class="ekran"><header><nav id="sekmeler"></nav><div id="cuzdan"></div><button type="button" data-is="kapat" aria-label="Kapat">✕</button></header><div id="icerik"></div></section>
+<section id="baslik" class="ekran"><h1>TUTAM <br>TUTAM</h1><p id="slogan">Koca stadyum, milyonlarca tutam çim <br>ve elinde bir tırnak makası.</p><div id="zorluk"></div><div class="dugmeler"><button type="button" class="ana" data-is="basla" id="basla">Başla</button><button type="button" data-is="menu">Ayarlar</button></div></section>
+<section id="panel" class="ekran"><header><nav id="sekmeler"></nav><div id="cuzdan"></div><button type="button" data-is="kapat" aria-label="Kapat"></button></header><div id="icerik"></div></section>
 <section id="menu" class="ekran kucuk"></section>
 <section id="son" class="ekran kucuk"></section>
 <div id="yukleniyor">Çimler uzuyor…</div>

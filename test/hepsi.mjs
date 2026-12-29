@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import { ADRES } from './tarayici.mjs';
 if (!(await fetch(ADRES).catch(() => null))?.ok) { console.error(`Önce sunucuyu aç: npm run dev (${ADRES})`); process.exit(1); }
-const is = ['saha.mjs', 'ekonomi.mjs', 'akis.mjs', 'telefon.mjs', 'bot.mjs 30 0 0 11', 'bot.mjs 40 7 0.17 33', 'bot.mjs 200 9 0.62 44'];
+const is = ['saha.mjs', 'ekonomi.mjs', 'akis.mjs', 'kilit.mjs', 'top.mjs', 'etki.mjs', 'telefon.mjs', 'bot.mjs 30 0 0 11', 'bot.mjs 40 7 0.17 33', 'bot.mjs 200 9 0.62 44'];
 let kotu = 0; const kos = async () => { for (let i; (i = is.shift());) await new Promise(r => {
   const t = Date.now(), c = spawn(process.execPath, i.split(' ').map((a, k) => k ? a : 'test/' + a)); let m = ''; c.stdout.on('data', d => m += d); c.stderr.on('data', d => m += d);
   c.on('close', k => { if (k) kotu++; console.log(`${k ? 'KALDI' : 'geçti'}  ${i}  ${((Date.now() - t) / 1000).toFixed(0)} sn${k ? '\n' + m : ''}`); r(); });

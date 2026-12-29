@@ -91,7 +91,28 @@ def elarabasi(m):  # içi biçilmiş ot dolu el arabası
     bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=.012); m.ekle(bm, 'yesil', pah=.004)
     m.boru([(-.33, -.56, .66), (.33, -.56, .66), (.37, .46, .62), (-.37, .46, .62), (-.33, -.56, .66)], .014, 'yesil2', 6)
     for s in (-1, 1): m.boru([(s * .06, -.64, .19), (s * .16, -.2, .33), (s * .26, .45, .42), (s * .29, 1.05, .62)], .017, 'celik2', 7); m.boru([(s * .287, .92, .575), (s * .29, 1.08, .63)], .023, 'lastik', 8); m.boru([(s * .24, .30, .38), (s * .27, .40, .02), (s * .27, .20, .02), (s * .2, .1, .34)], .014, 'celik2', 6)
-    yigin(m, (0, -.03, .60), (.34, .46, .22), 260, 4)
+    dolgu(m, [(-.322, -.55, .632), (.322, -.55, .632), (.362, .45, .592), (-.362, .45, .592)], .20, 520, 4)
+
+
+def dolgu(m, K, h, n, tohum, us=2.6, boy=(.05, .13), G=13):
+    """teknenin içini kenardan kenara dolduran biçilmiş çim. K: ağzın dört köşesi, h: ortadaki yığılma"""
+    rg = random.Random(tohum); K = [Vector(k) for k in K]; ek = max((K[1] - K[0]).length, (K[2] - K[1]).length)
+    def nokta(u, v):
+        t = max(0, 1 - abs(2 * u - 1) ** us) * max(0, 1 - abs(2 * v - 1) ** us); p = (K[0] * (1 - u) + K[1] * u) * (1 - v) + (K[3] * (1 - u) + K[2] * u) * v; q = Vector((p.x * 7 / ek, p.y * 7 / ek, tohum * 3.1))
+        return p + Vector((0, 0, h * t ** .6 * (.86 + .38 * noise.noise(q)) + h * .12 * noise.noise(q * 2.7) * min(1, t * 4)))
+    bm = bmesh.new(); H = [[bm.verts.new(nokta(i / G, j / G)) for j in range(G + 1)] for i in range(G + 1)]
+    for i in range(G):
+        for j in range(G): bm.faces.new((H[i][j], H[i + 1][j], H[i + 1][j + 1], H[i][j + 1]))
+    m.ekle(bm, ['cimB'], yumusak=80, matfn=lambda c, q: rg.choice(('cimB', 'cimB', 'cimB', 'cimA')))
+    yap = {k: bmesh.new() for k in ('cimA', 'cimB', 'cimC')}
+    for _ in range(n):
+        u, v = rg.uniform(.02, .98), rg.uniform(.02, .98); p = nokta(u, v); d = Vector((rg.gauss(0, 1), rg.gauss(0, 1), rg.uniform(.05, .75))).normalized(); L = rg.uniform(*boy); y = d.cross(Vector((0, 0, 1))).normalized() * L * rg.uniform(.05, .085); b = yap[rg.choice(('cimA', 'cimA', 'cimB', 'cimC'))]
+        q = [p - y, p + y, p + d * L * .6 + y * .7 + Vector((0, 0, .004)), p + d * L - Vector((0, 0, L * .25))]
+        if (q[1] - q[0]).cross(q[3] - q[0]).z < 0: q = [q[1], q[0], p + d * L * .6 - y * .7 + Vector((0, 0, .004)), q[3]]
+        b.faces.new([b.verts.new(k) for k in q])
+    m.duz = True
+    for k, b in yap.items(): m.ekle(b, k)
+    m.duz = False
 
 
 def yigin(m, yer, r, n, tohum, taban=True):
@@ -148,3 +169,51 @@ def bank(m):  # top toplayıcı oturağı ve yedek top filesi
     m.silindir(.17, .05, (0, 0, .42), (90, 0, 0), 'takimB', 16, pah=.012)
     for a in range(4): k = math.radians(45 + a * 90); m.boru([(.10 * math.cos(k), .10 * math.sin(k), .41), (.19 * math.cos(k), .19 * math.sin(k), .01)], .013, 'celik', 6)
     m.halka(.14, .008, (0, 0, .2), (90, 0, 0), 'celik', 14, 5)
+
+
+# ---- saha kenarını dolduran küçük eşyalar
+@model('saha')
+def suluk(m):  # şişelik
+    m.kutu((.40, .26, .02), (0, 0, .05), mat='koyu', pah=.005); m.boru([(-.20, 0, .06), (-.20, 0, .30), (.20, 0, .30), (.20, 0, .06)], .010, 'celik2', 7)
+    for z in (.12, .17): m.boru([(-.20, -.13, z), (.20, -.13, z), (.20, .13, z), (-.20, .13, z), (-.20, -.13, z)], .006, 'celik2', 5)
+    for i in range(6): m.torna([(0, 0), (.036, 0), (.038, .02), (.036, .15), (.026, .175), (.026, .19), (.012, .20), (.012, .225), (0, .228)], 14, ['takimA', 'beyaz', 'takimB'], (-.13 + (i % 3) * .13, -.06 + (i // 3) * .12, .06), (90, 0, 0), matfn=lambda c, n: 'beyaz' if c.z > .25 else 'takimB' if .12 < c.z < .16 else 'takimA')
+
+
+@model('saha')
+def engelcik(m):  # antrenman engeli
+    for s in (-1, 1): m.boru([(s * .34, -.12, .012), (s * .34, .12, .012)], .012, 'koyu', 7); m.boru([(s * .34, 0, .012), (s * .34, 0, .32)], .013, 'turuncu', 8)
+    m.boru([(-.355, 0, .32), (.355, 0, .32)], .016, 'turuncu', 9); [m.silindir(.0172, .07, (x, 0, .32), (0, 0, 90), 'beyaz', 9) for x in (-.18, 0, .18)]
+
+
+@model('saha')
+def copkutu(m):  # geri dönüşüm kutuları
+    for i, r in enumerate(('yesil', 'mavi', 'sari')):
+        x = -.46 + i * .46; m.kutu((.40, .38, .74), (x, 0, .42), mat='koyu', pah=.03, ust=(1.06, 1.06), seg=2); m.kutu((.45, .43, .10), (x, 0, .83), mat=r, pah=.035, seg=2, ust=(.9, .9)); m.kutu((.24, .02, .07), (x, -.214, .82), mat='karanlik', pah=.01); m.kutu((.20, .012, .20), (x, -.200, .55), (-1.5, 0, 0), r, .008); m.kutu((.12, .014, .035), (x, -.203, .56), (-1.5, 0, 0), 'beyaz')
+    m.boru([(-.66, .1, .05), (.66, .1, .05)], .02, 'celik2', 6)
+
+
+@model('saha')
+def taktik(m):  # taktik tahtası
+    m.kutu((1.16, .04, .80), (0, 0, 1.32), (8, 0, 0), 'celik', .012); m.kutu((1.08, .012, .72), (0, -.021, 1.32), (8, 0, 0), 'yesil'); M = matris((0, -.029, 1.32), (8, 0, 0))
+    q = lambda *p: M @ Vector(p); L = [((-.5, 0, -.32), (.5, 0, -.32)), ((.5, 0, -.32), (.5, 0, .32)), ((.5, 0, .32), (-.5, 0, .32)), ((-.5, 0, .32), (-.5, 0, -.32)), ((0, 0, -.32), (0, 0, .32))] + [((s * .5, 0, -.18), (s * .34, 0, -.18)) for s in (-1, 1)] + [((s * .34, 0, -.18), (s * .34, 0, .18)) for s in (-1, 1)] + [((s * .34, 0, .18), (s * .5, 0, .18)) for s in (-1, 1)]
+    for a, b in L: m.boru([q(*a), q(*b)], .004, 'beyaz', 4)
+    m.halka(.09, .004, q(0, 0, 0), (8, 0, 0), 'beyaz', 24, 4)
+    for i, (x, z) in enumerate(((-.45, 0), (-.33, .2), (-.33, .07), (-.33, -.07), (-.33, -.2), (-.18, .12), (-.18, -.12), (-.08, 0), (.10, .2), (.10, -.2), (.16, 0))): m.silindir(.024, .014, q(x, -.006, z), (8, 0, 0), 'takimA' if i % 2 else 'takimB', 12)
+    m.boru([q(.16, -.01, 0), q(.28, -.01, .06), q(.40, -.01, .03)], .005, 'kirmizi', 5)
+    for s in (-1, 1): m.boru([(s * .50, 0, .92), (s * .56, -.30, .03)], .016, 'celik2', 7); m.boru([(s * .50, .05, 1.6), (s * .54, .42, .03)], .016, 'celik2', 7)
+    m.kutu((.6, .07, .02), (0, -.075, .93), mat='celik2', pah=.004); [m.silindir(.009, .11, (-.1 + i * .13, -.075, .95), (0, 0, 80), c, 8) for i, c in enumerate(('kirmizi', 'mavi', 'siyah'))]
+
+
+@model('saha')
+def minikale(m):  # antrenman kalesi 1,6 x 1,0
+    w, h = .8, 1.0; m.boru([(-w, 0, 0), (-w, 0, h), (w, 0, h), (w, 0, 0)], .028, 'beyaz', 9); m.boru([(-w, 0, .02), (-w, .7, .02), (w, .7, .02), (w, 0, .02)], .020, 'celik2', 8); [m.boru([(s * w, 0, h), (s * w, .7, .02)], .018, 'celik2', 7) for s in (-1, 1)]
+    for i in range(1, 12): x = -w + i * 2 * w / 12; m.boru([(x, .01, h), (x, .35, h * .47), (x, .7, .03)], .0045, 'beyaz', 4)
+    for i in range(1, 8): t = i / 8; m.boru([(-w, .7 * t, h - (h - .02) * t), (0, .7 * t + .02, h - (h - .02) * t - .02), (w, .7 * t, h - (h - .02) * t)], .0045, 'beyaz', 4)
+    for s in (-1, 1): [m.boru([(s * w, .7 * k, .02), (s * w, .7 * k, h * (1 - k))], .0045, 'beyaz', 4) for k in (.2, .4, .6, .8)]
+
+
+@model('saha')
+def cantaci(m):  # antrenman çantası, yelekler, slalom çubukları
+    m.govde([(-.36, .10, .09, .14), (-.33, .15, .14, .16), (0, .165, .155, .17), (.33, .15, .14, .16), (.36, .10, .09, .14)], 20, 'takimB', us=3, don=(0, 0, 90)); m.boru(yol([(-.16, -.15, .18), (-.14, -.16, .38), (.14, -.16, .38), (.16, -.15, .18)], 4), .012, 'siyah', 6); [m.kutu((.03, .345, .31), (x, 0, .165), mat='takimA', pah=.01) for x in (-.16, .16)]
+    for i, r in enumerate(('sari', 'turuncu', 'sari')): m.kutu((.30, .24, .03), (.62, 0, .02 + i * .032), (0, 0, i * 6 - 5), r, .012, seg=2)
+    for i in range(5): m.boru([(-.75 + i * .035, -.55, .02 + (i % 2) * .03), (-.62 + i * .05, .85, .02 + (i % 2) * .03)], .013, ('sari', 'kirmizi')[i % 2], 7)

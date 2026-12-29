@@ -27,6 +27,9 @@ MALZEME = {
     'ot':     ((0.63, 0.61, 0.26), 0.0, 0.95, 0.0, 0),
     'ot2':    ((0.48, 0.52, 0.18), 0.0, 0.95, 0.0, 0),
     'ot3':    ((0.76, 0.70, 0.38), 0.0, 0.95, 0.0, 0),
+    'cimA':   ((0.42, 0.55, 0.16), 0.0, 0.95, 0.0, 0),   # yeni biçilmiş çim
+    'cimB':   ((0.29, 0.43, 0.11), 0.0, 0.95, 0.0, 0),
+    'cimC':   ((0.58, 0.63, 0.27), 0.0, 0.95, 0.0, 0),
     'ip':     ((0.90, 0.84, 0.66), 0.0, 0.9, 0.0, 0),
     'bakir':  ((0.75, 0.42, 0.24), 0.9, 0.32, 0.0, 0),
     'pirinc': ((0.82, 0.62, 0.26), 0.9, 0.3, 0.0, 0),
@@ -63,6 +66,7 @@ class Model:
         self.mafsal = None     # hareketli parçanın dönme noktası (gemi eksenlerinde); dışa aktarırken başlangıç noktası olur
         self.eksen = None
         self.asinma = False    # pah yüzleri çıplak metal görünsün
+        self.duz = False       # tek yüzlü yapraklarda yüz yönünü koru
         self.boya = {}         # malzeme değiştirme (aynı kalıptan başka renkte gemi)
 
     # ---- çekirdek: bmesh -> nesne (pah kırma + ayna)
@@ -78,7 +82,7 @@ class Model:
 
     def _yap(self, bm, mat, pah, seg, matfn, aci, yumusak, ters=False):
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces) if len(bm.faces) else None
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces) if len(bm.faces) and not self.duz else None
         if ters: bmesh.ops.reverse_faces(bm, faces=bm.faces)
         adlar = [self.boya.get(a, a) for a in ([mat] if isinstance(mat, str) else mat)]
         bm.normal_update()

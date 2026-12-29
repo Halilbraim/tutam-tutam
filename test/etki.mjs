@@ -1,0 +1,11 @@
+// Etkileşim düğmesi ve oturma: masaüstü ve telefon görüntüsü, dokunarak otur-kalk
+import assert from 'node:assert/strict';
+import { ac, kare, bekle } from './tarayici.mjs';
+const bir = async (ad, a) => { const { b, p, hata } = await ac(a), D = k => p.evaluate(k); try {
+  await D("OYUN.test = { kayitsiz: 1 }; OYUN.yeniBasla('orta')"); if (a.tel) await D('OYUN.girdi.dokunAc()');
+  await D("(() => { const G = OYUN, t = G.top.l[0], o = G.oyuncu; o.x = 10; o.z = 38.6; o.yon = 2.2; o.egim = -.5; Object.assign(t, { x: 10 - Math.sin(2.2) * .95, z: 38.6 - Math.cos(2.2) * .95, uyan: true }); })()"); await bekle(500); await kare(p, 'e_' + ad + '_sut'); assert.equal(await D("document.querySelector('#etki span').textContent"), 'Şut çek');
+  await D("(() => { const G = OYUN, k = G.oturak[G.oturak.length - 5], o = G.oyuncu; o.x = k.x - Math.sin(k.yon) * 1.1; o.z = k.z - Math.cos(k.yon) * 1.1; o.yon = k.yon + Math.PI; o.egim = -.35; })()"); await bekle(500); await kare(p, 'e_' + ad + '_otur');
+  if (a.tel) { const c = await D("(() => { const r = document.querySelector('#etki').getBoundingClientRect(); return [...document.querySelectorAll('#kes, #ust-sag, #torba, #ust-sol, #pano')].filter(e => { const q = e.getBoundingClientRect(); return q.width && r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom; }).map(e => e.id); })()"); assert.deepEqual(c, [], 'düğme çakışıyor'); await p.tap('#etki'); } else await p.keyboard.press('f');
+  await bekle(1200); assert.ok(await D('!!OYUN.oyuncu.oturan'), 'oturmadı'); await kare(p, 'e_' + ad + '_oturdu'); if (a.tel) await p.tap('#etki'); else await p.keyboard.press('f'); await bekle(300); assert.ok(await D('!OYUN.oyuncu.oturan'), 'kalkmadı'); assert.deepEqual(hata.filter(h => !/icon from the Manifest/.test(h)), []); console.log(ad, 'iyi');
+} catch (e) { console.error(ad, e.message, hata.slice(0, 2).join(' ')); process.exitCode = 1; } finally { await b.close(); } };
+await Promise.all([bir('masa', { en: 1280, boy: 720 }), bir('tel', { en: 844, boy: 390, tel: true })]);

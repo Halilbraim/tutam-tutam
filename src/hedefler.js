@@ -5,7 +5,7 @@ const alet = (i, ad, odul) => ({ ad: `${ad} al`, say: D => [Math.min(D.sahip, i)
 const oran = (p, odul) => ({ ad: `Sahanın %${String(p).replace('.', ',')}'${{ 0.05: 'ini', 1: 'ini', 5: 'ini', 10: 'unu', 25: 'ini', 50: 'sini', 75: 'ini', 90: 'ını', 100: 'ünü' }[p]} biç`, say: (D, S) => [S.kesilen, Math.ceil(TOPLAM * p / 100)], odul });
 export const HEDEFLER = [
   { get ad() { return `Çime bak, basılı tut ve ${Z.ilk} tutam kes`; }, say: (D, S) => [S.kesilen, Z.ilk], odul: 15 },
-  { ad: 'Torbanı alım makinesinde sat (sarı halkaya gir)', say: D => [D.ist.sezonSatis || 0, 1], odul: 20 },
+  { ad: 'Torbanı alım makinesinin teknesine boşalt (sarı halka)', say: D => [D.ist.sezonSatis || 0, 1], odul: 20 },
   { ad: 'Dükkândan ilk geliştirmeni al', say: D => [Object.values(D.yuk).reduce((a, b) => a + b, 0), 1], odul: 25 },
   alet(1, 'Kâğıt makası', 60), oran(0.05, 200),
   { ad: 'Parlayan altın tutamlardan birini kes', say: D => [D.ist.sezonAltin || 0, 1], odul: 300 },

@@ -1,23 +1,32 @@
 {
-    "name":  "tutam-tutam",
-    "private":  true,
-    "version":  "1.1.0",
-    "type":  "module",
-    "description":  "Stadyumun butun cimini tirnak makasiyla bicmeye baslanan 3B tarayici oyunu",
-    "scripts":  {
-                    "dev":  "vite --port 5198 --strictPort",
-                    "build":  "vite build",
-                    "modeller":  "powershell -ExecutionPolicy Bypass -File blender/uret.ps1 && node araclar/paketle.mjs",
-                    "test":  "node test/hepsi.mjs"
-                },
-    "dependencies":  {
-                         "three":  "^0.188.0"
-                     },
-    "devDependencies":  {
-                            "@fontsource/barlow":  "^6.0.1",
-                            "@fontsource/barlow-condensed":  "^6.0.1",
-                            "puppeteer-core":  "^25.19.0",
-                            "vite":  "^8.4.6",
-                            "vite-plugin-singlefile":  "^2.3.4"
-                        }
+    "name": "tutam-tutam",
+    "private": true,
+    "version": "1.2.0",
+    "type": "module",
+    "description": "Stadyumun butun cimini tirnak makasiyla bicmeye baslanan 3B tarayici oyunu",
+    "scripts": {
+        "dev": "vite --port 5198 --strictPort",
+        "build": "vite build",
+        "modeller": "powershell -ExecutionPolicy Bypass -File blender/uret.ps1 && node araclar/paketle.mjs",
+        "yazi": "node araclar/yazitipi.mjs",
+        "test": "node test/hepsi.mjs"
+    },
+    "dependencies": {
+        "three": "^0.188.0"
+    },
+    "devDependencies": {
+        "@fontsource-variable/archivo": "^6.0.1",
+        "@fontsource/alfa-slab-one": "^6.0.1",
+        "@fontsource/dm-serif-display": "^6.0.0",
+        "@fontsource/kaushan-script": "^6.0.0",
+        "@fontsource/lobster": "^6.0.1",
+        "@fontsource/racing-sans-one": "^6.0.0",
+        "@fontsource/righteous": "^6.0.0",
+        "@fontsource/russo-one": "^6.0.0",
+        "@fontsource/saira-extra-condensed": "^6.0.1",
+        "puppeteer-core": "^25.19.0",
+        "subset-font": "^2.10.0",
+        "vite": "^8.4.6",
+        "vite-plugin-singlefile": "^2.3.4"
+    }
 }

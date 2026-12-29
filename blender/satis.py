@@ -1,6 +1,6 @@
 # Çim alım makinesi: soldan bantla çim alır, presler, sağdan balya verir. -Y oyuncuya (sahaya) bakar.
 from araclar import *
-from saha import yigin
+from saha import yigin, dolgu
 
 BANT = ((-2.95, .42), (-1.22, 2.42))  # bant yolu (x, z): alt ve üst tambur ekseni
 
@@ -45,7 +45,7 @@ def satis(m):
     r = [(c[0] + x * ust[0], c[1] + y * ust[1], z1 + .165) for x, y in K]; [m.boru([r[i], r[(i + 1) % 4]], .026, 'sari', 8) for i in range(4)]; [m.kure(.028, p, 'sari', bol=2) for p in r]
     for x in (-.5, 0, .5): m.boru([(c[0] + x * alt[0] * 1.2, c[1] - alt[1] - .02, z0 + .03), (c[0] + x * ust[0] * 1.2, c[1] - ust[1] - .015, z1)], .014, 'celik2', 5)
     m.kutu((.90, .80, .06), (c[0], c[1], 1.55), mat='koyu', pah=.012); civata(m, [(c[0] + x * .41, c[1] - .37, 1.59) for x in (-.9, -.3, .3, .9)], 'z')
-    yigin(m, (c[0], c[1], 2.10), (.70, .50, .24), 420, 3)
+    dolgu(m, [(c[0] + x * ust[0] * .985, c[1] + y * ust[1] * .98, z1 + .10) for x, y in K], .24, 420, 3)
     # ---- bant: şase, tamburlar, ayak, alt tekne
     (x0, h0), (x1, h1) = BANT; L = math.hypot(x1 - x0, h1 - h0); e = math.degrees(math.atan2(h1 - h0, x1 - x0)); ox, oz = (x0 + x1) / 2, (h0 + h1) / 2; nx, nz = -math.sin(math.radians(e)), math.cos(math.radians(e))
     for s in (-1, 1):
@@ -60,7 +60,7 @@ def satis(m):
     for i in range(4): j = (i + 1) % 4; bm.faces.new((va[i], va[j], vb[j], vb[i]))
     bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=.02); m.ekle(bm, 'yesil', pah=.005); [m.boru([(*B[i], .62), (*B[(i + 1) % 4], .62)], .02, 'sari', 7) for i in range(4)]
     for x, y in ((-3.05, -.2), (-2.75, -.2), (-2.75, .28), (-3.05, .28)): m.kutu((.05, .05, .24), (x, y, .11), mat='koyu')
-    yigin(m, (-3.05, .04, .50), (.33, .42, .20), 260, 12)
+    dolgu(m, [(-3.115, -.25, .235), (-2.71, -.25, .235), (-2.71, .33, .235), (-3.115, .33, .235)], .012, 60, 12, boy=(.05, .11), G=5)
     # ---- hidrolik: silindirler, bakır borular, hortum, vana, gösterge
     for y in (-.16, .24):
         m.silindir(.085, .52, (.22, y, 1.68), (0, 0, 90), 'celik', 18); [m.silindir(.10, .05, (x, y, 1.68), (0, 0, 90), 'koyu', 18) for x in (-.02, .47)]; m.kutu((.07, .16, .20), (.53, y, 1.63), mat='yesil2', pah=.015)
@@ -148,7 +148,16 @@ def satis_lamba(m):  # dönen ikaz lambası
 
 
 @model('satis')
-def satis_palet(m): m.kutu((.020, .50, .075), (0, 0, .04), mat='koyu', pah=.004); yigin(m, (.05, 0, .02), (.07, .2, .06), 40, 5, False)
+def satis_palet(m): m.kutu((.020, .50, .075), (0, 0, .04), mat='koyu', pah=.004)
+
+
+@model('satis')
+def satis_yigin(m):  # tekneye atılan çim: ağız düzleminin ortası başlangıç noktası, oyunda dolup boşalır
+    m.mafsal = (-3.02, .04, .575); dolgu(m, [(-3.40, -.44, .575), (-2.64, -.44, .575), (-2.64, .52, .575), (-3.40, .52, .575)], .26, 560, 12)
+
+
+@model('satis')
+def satis_tutam(m): dolgu(m, [(-.085, -.22, .004), (.055, -.22, .004), (.055, .22, .004), (-.085, .22, .004)], .075, 90, 5, boy=(.05, .12), G=5)  # paletin taşıdığı çim
 
 
 @model('satis')

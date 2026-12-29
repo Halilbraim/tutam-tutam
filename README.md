@@ -16,12 +16,13 @@ Tarayıcıda çalışan birinci şahıs çim biçme oyunu. Koca stadyumda milyon
 
 ## Nasıl oynanır
 
-Çime bak ve basılı tut. Torba dolunca sarı halkaya girip sat, dükkândan yenisini al.
+Çime bak ve basılı tut. Torba dolunca sarı halkaya gir, çimi makinenin teknesine boşalt, dükkândan yenisini al.
 
 - **Üç zorluk.** Kolay 1.296.000, Orta 3.317.760, Zor 13.271.040 tutam. Saha aynı büyüklükte, tutamlar sıklaşır.
 - **10 alet.** Tırnak makasından kâğıt makasına, orağa, tırpana, traktöre ve biçerdövere.
 - **Geliştirmeler ve yardımcılar.** El çabukluğu, torba, bıçak genişliği, koyun sürüsü, robotlar, torbayı satışa taşıyan dron.
 - **Sahanın bölgeleri.** Orta yuvarlak, ceza sahaları ve çeyrekler ayrı ayrı biter, her biri ödül ve satış bonusu verir.
+- **Mola.** Kenardaki topu sür ya da şut çek, gol atarsan küçük bir harçlık gelir. Yedek kulübesine ve taburelere oturabilirsin.
 - **Bulunacaklar.** Altın tutamlar ve çimin altında kaybolmuş 16 eşya.
 - **Sezonlar.** Saha bitince kupa kazanırsın, çim yeniden uzar: yaz, sonbahar, gece maçı, kış.
 - **İlerleme silinmez.** Oyun kendiliğinden tarayıcıya kaydedilir, sayfayı kapatıp açınca kaldığın yerden sürer. Başka cihaza geçmek için menüden kaydı indirip orada yükle.
@@ -35,6 +36,7 @@ Tarayıcıda çalışan birinci şahıs çim biçme oyunu. Koca stadyumda milyon
 | Sol tık ya da Boşluk (basılı tut) | KES düğmesi | Kes (makineler yürüyünce kendisi biçer) |
 | Shift | Çubuğu sonuna kadar it | Koş |
 | E | Dükkân düğmesi | Dükkân |
+| F | Ekranda çıkan düğme | Otur, kalk, şut çek |
 | Q | Dükkân, Aletler | Önceki alete geç |
 | Esc | ☰ | Menü, ses, görüntü, kayıt |
 
@@ -42,7 +44,7 @@ Telefonda "Ana ekrana ekle" dersen uygulama gibi tam ekran açılır.
 
 ## Arkasındaki matematik
 
-Hazır model, doku ya da ses dosyası yoktur; hepsi kodla üretilir. Stadyum parçaları, makine, aletler ve eller `blender/` klasöründeki Python betiklerinden çıkar.
+Hazır model, doku ya da ses dosyası yoktur; hepsi kodla üretilir. Stadyum parçaları, traktör, biçerdöver, koyunlar, aletler ve eller `blender/` klasöründeki Python betiklerinden çıkar.
 
 - **Saha bir matristir.** Orta zorlukta 1440 × 2304 hücre, her hücre 5 cm ve 1 bayt (Kolay 8 cm, Zor 2,5 cm): dik mi, altın mı, hangi yönde biçildi. Ekrandaki yüzde, bu matristeki dik hücrelerin sayımıdır; hiçbir tutam göz kararı sayılmaz.
 - **İki kaba katman.** Hücreler 3 × 3 ve 9 × 9 öbeklerde toplanır. Uzaktaki çim kaba katmandan çizilir, en yakın çim de önce öbeklerde aranır.
@@ -58,7 +60,8 @@ npm install
 npm run dev        # http://127.0.0.1:5198
 npm run build      # docs/index.html
 npm run modeller   # blender/*.py -> src/modeller.gen.js (Blender 5.3 gerekir, yalnız model değişince)
+npm run yazi       # yazı tiplerini oyunun kullandığı harflere indirger (pano yazısı değişince)
 npm test           # saha, ekonomi, akış, telefon ve bot testleri (sunucu açık olmalı, Chrome gerekir)
 ```
 
-Kullanılanlar: [three.js](https://threejs.org) (MIT), Barlow yazı tipi (SIL OFL 1.1).
+Kullanılanlar: [three.js](https://threejs.org) (MIT), Archivo ve panolarda Alfa Slab One, DM Serif Display, Kaushan Script, Lobster, Racing Sans One, Righteous, Russo One, Saira Extra Condensed yazı tipleri (hepsi SIL OFL 1.1). Panolardaki markalar uydurmadır.

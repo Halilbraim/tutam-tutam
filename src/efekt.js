@@ -18,6 +18,11 @@ export class Efekt {
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, q = Math.sqrt(Math.random()) * r, t = Math.random(); this.c.copy(U).lerp(K, t).multiplyScalar(0.9 + Math.random() * 0.5); this.c.r *= L.r; this.c.g *= L.g; this.c.b *= L.b; if (altin && i % 2) this.c.setRGB(1.5, 0.95, 0.12);
       this._ver(x + Math.cos(a) * q, 0.05 + Math.random() * 0.25, z + Math.sin(a) * q, Math.cos(a) * (0.3 + Math.random() * 0.8), 1.2 + Math.random() * 1.7, Math.sin(a) * (0.3 + Math.random() * 0.8), 0.55 + Math.random() * 0.3, 0.05 + Math.random() * 0.12, 0.009 + Math.random() * 0.008, this.c, cek ? 1 : 0); }
   }
+  /** Torbadan tekneye atılan çim: a noktasından b noktasına kavis çizer */
+  at([ax, ay, az], [bx, by, bz], n) {
+    const L = ortak.uGunesRenk.value, U = ortak.uUc.value, K = ortak.uKisaB.value, r = (k = 1) => (Math.random() - 0.5) * k; n = Math.min(n, this.N / 3);
+    for (let i = 0; i < n; i++) { const T = 0.5 + Math.random() * 0.45, x = ax + r(0.25), y = ay + r(0.2), z = az + r(0.25); this.c.copy(U).lerp(K, Math.random()).multiplyScalar(0.9 + Math.random() * 0.5); this.c.r *= L.r; this.c.g *= L.g; this.c.b *= L.b; this._ver(x, y, z, (bx + r(0.5) - x) / T, (by - y) / T + 4.9 * T, (bz + r(0.6) - z) / T, T, 0.09 + Math.random() * 0.12, 0.012 + Math.random() * 0.012, this.c, 0, 9.8, 0); }
+  }
   konfeti(x, y, z, n = 120, guc = 6) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = Math.random() * guc; this.c.setHSL(Math.random(), 0.85, 0.58); this._ver(x, y, z, Math.cos(a) * v, guc * (0.5 + Math.random()), Math.sin(a) * v, 2.6 + Math.random() * 1.6, 0.07, 0.06, this.c, 0, 5, 1.6); } }
   fisek(x, y, z) { const h = Math.random(); for (let i = 0; i < 90; i++) { const a = Math.random() * 6.28, u = Math.acos(2 * Math.random() - 1), v = 15 + Math.random() * 3; this.c.setHSL((h + Math.random() * 0.08) % 1, 0.95, 0.62).multiplyScalar(1.8); this._ver(x, y, z, Math.sin(u) * Math.cos(a) * v, Math.cos(u) * v, Math.sin(u) * Math.sin(a) * v, 1.3 + Math.random() * 0.6, 0.75, 0.22, this.c, 0, 5, 1.7); } }
   /** Kutlama: sn saniye boyunca sahanın üstünde havai fişek */

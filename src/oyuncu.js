@@ -1,19 +1,28 @@
 // Birinci şahıs hareket. Makine ve araçlar baktığın yöne döner; yaya aletlerinde göz alete göre alçalır.
 import * as THREE from 'three';
 import { aletBilgi, deger, kesHizi } from './ekonomi.js';
-import { IC, MAKINELER, ENGEL } from './stadyum.js';
+import { IC, MAKINELER, ENGEL, KALE_DUVAR } from './stadyum.js';
 
 const sar = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Oyuncu {
   constructor(G, kamera) {
-    this.G = G; this.k = kamera; kamera.rotation.order = 'YXZ'; this.x = 0; this.z = 34.6; this.yon = 0; this.egim = -0.55; this.goz = 1.5; this.vx = this.vz = 0; this.hiz = 0; this.adim = 0; this.govde = 0; this.don = 0; this.sars = 0; this.nisan = new THREE.Vector3();
+    this.G = G; this.k = kamera; kamera.rotation.order = 'YXZ'; this.x = 0; this.z = 34.6; this.yon = 0; this.egim = -0.55; this.goz = 1.5; this.vx = this.vz = 0; this.hiz = 0; this.adim = 0; this.govde = 0; this.don = 0; this.sars = 0; this.nisan = new THREE.Vector3(); this.oturan = null;
   }
   /** Bakış yönü (yatay birim vektör) */
   get ileri() { return [-Math.sin(this.yon), -Math.cos(this.yon)]; }
   get govdeIleri() { return [-Math.sin(this.govde), -Math.cos(this.govde)]; }
 
+  otur(k) { this.oturan = { ...k, t: 0, eski: [this.x, this.z] }; this.vx = this.vz = this.hiz = 0; }
+  kalk() { if (!this.oturan) return; [this.x, this.z] = this.oturan.eski; this.oturan = null; }
+
   guncelle(d) {
-    const { G } = this, g = G.girdi, D = G.D, a = aletBilgi(D.alet), makine = a.tur === 'makine', arac = a.tur === 'arac';
+    const { G } = this, g = G.girdi, D = G.D, a = aletBilgi(D.alet);
+    if (this.oturan) { // oturuyor: baş serbest, yürüyünce kalkar
+      const k = this.oturan; k.t += d; this.yon = sar(this.yon - g.bx); this.egim = Math.max(-1.2, Math.min(1.2, this.egim - g.by)); g.bx = g.by = 0; const y = Math.min(1, d * 6); this.x += (k.x - this.x) * y; this.z += (k.z - this.z) * y; this.goz += (k.y - this.goz) * y; this.hiz = 0;
+      if (k.t < 0.6) this.yon = sar(this.yon + sar(k.yon - this.yon) * y); this.govde = this.yon; this.k.position.set(this.x, this.goz + Math.sin(performance.now() * 0.0013) * 0.004, this.z); this.k.rotation.set(this.egim, this.yon, 0); this.nisan.set(this.x, 0.04, this.z);
+      if (k.t > 0.5 && Math.hypot(g.x, g.y) > 0.4 || G.alet.makine) this.kalk(); return;
+    }
+    const makine = a.tur === 'makine', arac = a.tur === 'arac';
     if (arac) g.bx += g.x * d * 1.5; // A/D aracı çevirir
     this.yon = sar(this.yon - g.bx); this.egim = Math.max(-1.45, Math.min(1.2, this.egim - g.by)); g.bx = g.by = 0;
     let v = makine || arac ? a.v * kesHizi(D) : (g.kos ? 5.0 : 3.3) * deger(D, 'ayak');
@@ -31,6 +40,7 @@ export class Oyuncu {
       if (w - Math.abs(a) < h - Math.abs(b)) a = a >= 0 ? w : -w; else b = b >= 0 ? h : -h; a += ka; this.x = mx + a * c + b * s; this.z = mz - a * s + b * c;
     };
     for (let i = 0; i < G.makineSay(); i++) it(...MAKINELER[i], 3.1, 0.75, -0.35); for (const e of ENGEL) if (Math.abs(e[0] - this.x) + Math.abs(e[1] - this.z) < 8) it(...e, 0);
+    if (Math.abs(this.x) > 50 && Math.abs(this.z) < 6) { const s = this.x < 0 ? 0 : 1; if (G.stad.kale[s].userData.y < 1.2) for (const e of KALE_DUVAR[s]) it(...e, 0); }
     // kamera
     this.goz += (a.goz - this.goz) * Math.min(1, d * 6); this.adim += this.hiz * d * (arac ? 0.4 : 2.1); this.sars *= Math.exp(-d * 9);
     const b = arac ? 0.006 : 0.028, az = Math.min(1, this.hiz / 3), y = this.goz + Math.sin(this.adim * 2) * b * az + Math.sin(performance.now() * 0.06) * this.sars * 0.012;

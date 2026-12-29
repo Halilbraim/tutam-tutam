@@ -33,6 +33,7 @@ export class Ses {
   tik() { this.ton(1200, 0.03, 0.035, 'triangle'); }
   buldun() { [784, 988, 1175, 1568].forEach((f, i) => this.ton(f, 0.4, 0.08, 'sine', i * 0.1)); }
   fisek() { this.hisir(300, 90, 0.7, 0.3, 0.5, 0, 'lowpass'); this.hisir(5000, 2500, 0.6, 0.05, 0.6, 0.12); }
+  vur() { this.hisir(240, 90, 0.12, 0.4, 0.7, 0, 'lowpass'); this.ton(120, 0.09, 0.16, 'sine', 0, 0.6); }
   duduk(n = 1) { for (let i = 0; i < n; i++) { const g = i * 0.42, u = i === n - 1 ? 0.75 : 0.26; this.ton(2850, u, 0.05, 'square', g); this.ton(2980, u, 0.05, 'square', g); } }
   sevinc(guc = 1) { this.hisir(480, 900, 2.6, 0.32 * guc, 0.45); this.hisir(900, 1500, 1.9, 0.14 * guc, 0.6, 0.15); }
   tribun(o) { if (this.c) this.ug.gain.setTargetAtTime(0.006 + 0.06 * o, this.c.currentTime, 0.6); }
