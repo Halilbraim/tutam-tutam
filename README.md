@@ -26,7 +26,7 @@ Tarayıcıda çalışan birinci şahıs çim biçme oyunu. Koca stadyumda milyon
 - **Eskimiş bir stadyum.** Koltuklar solmuş, projektörlerin çoğu yanmıyor. Kazandığın parayla on yeri yenile, her biri satışlarını kalıcı artırır.
 - **Kulübün siparişleri.** Damalı, çapraz, şeritli ya da halkalı desen istenir. Okların yönüne dönerek kes, yönlerin ne kadarı tuttuysa o kadar ödül al. Arada köstebek çıkar, bazen de maça beş dakika kalır.
 - **Yaşayan saha.** Biçtiğin yere saksağan konar, yaklaşınca kalkar. Kedi gezer, kelebekler uzun çimi sever, yağmur yağar, akşam olunca ışıklar sırayla yanar.
-- **Bilgisayarına göre görüntü.** İlk açılışta kısa bir ölçümle kalite kendiliğinden seçilir. Menüden Ultra, Yüksek, Orta ya da Düşük yapabilirsin.
+- **Bilgisayarına göre görüntü.** İlk açılışta kısa bir ölçümle kalite kendiliğinden seçilir. Menüden Ultra, Yüksek, Orta ya da Düşük yapabilirsin. Ekran kartı yetişemezse çözünürlük oyun sırasında kendiliğinden biraz iner, rahatlayınca geri çıkar.
 - **Mola.** Kenardaki topu sür ya da şut çek, gol atarsan küçük bir harçlık gelir. Yedek kulübesine ve taburelere oturabilirsin.
 - **Bulunacaklar.** Altın tutamlar ve çimin altında kaybolmuş 16 eşya.
 - **Sezonlar.** Saha bitince kupa kazanırsın, çim yeniden uzar: yaz, sonbahar, gece maçı, kış.

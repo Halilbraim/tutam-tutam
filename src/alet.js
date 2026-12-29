@@ -24,7 +24,7 @@ export class Alet {
     if (yeni) { this.p = 0; this.cek = 0; this.bek = 0.25; G.oyuncu.govde = G.oyuncu.yon; }
   }
   /** Eldeki aletin kendi üstüne düşen gölgesi */
-  golge(v) { const g = this.gun; if (g.castShadow === v) return; g.castShadow = v; if (v) { g.shadow.mapSize.setScalar(2048); Object.assign(g.shadow.camera, { left: -0.95, right: 0.95, top: 0.95, bottom: -0.95, near: 0.1, far: 6 }); g.shadow.normalBias = 0.0035; g.shadow.bias = -0.0006; g.shadow.radius = 2.2; g.shadow.intensity = 0.85; } }
+  golge(v, n = 2048) { const g = this.gun; if (g.castShadow === v && (!v || g.shadow.mapSize.x === n)) return; g.castShadow = v; if (v) { g.shadow.map?.dispose(); g.shadow.map = null; g.shadow.mapSize.setScalar(n); Object.assign(g.shadow.camera, { left: -0.95, right: 0.95, top: 0.95, bottom: -0.95, near: 0.1, far: 6 }); g.shadow.normalBias = 0.0035; g.shadow.bias = -0.0006; g.shadow.radius = 2.2; g.shadow.intensity = 0.85; } }
   /** Dünya ışığını eldeki alete uydurur */
   isik(st) { this.gun.position.copy(st.gunes.position).normalize().multiplyScalar(3); this.gun.position.z = Math.abs(this.gun.position.z); this.gun.color.copy(st.gunes.color); this.gunG = st.gunes.intensity; this.hem.intensity = st.hem.intensity; this.el.environment = st.cevre.texture; this.el.environmentIntensity = 0.6; }
 

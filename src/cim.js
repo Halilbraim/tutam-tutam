@@ -20,9 +20,15 @@ export const ortak = {
 export const YAKIN_GOLGE = /* glsl */`
 uniform highp sampler2D uGA, uGB; uniform mat4 uMA, uMB; uniform float uGV, uKare;
 float gHar(highp sampler2D h, vec3 s, vec2 olc, float uz, float d) {
-  float a = d * 6.2832, b = 0., n = 0.; for (int i = 0; i < 4; i++) { float r = sqrt((float(i) + .5) / 4.), t = a + float(i) * 2.4; float z = textureLod(h, s.xy + vec2(cos(t), sin(t)) * r * .22 * olc, 0.).r; if (z < s.z) { b += s.z - z; n++; } }
+  float a = d * 6.2832, b = 0., n = 0.; int A = uGV > 1.5 ? 4 : 2, B = uGV > 1.5 ? 8 : 4; for (int i = 0; i < A; i++) { float r = sqrt((float(i) + .5) / float(A)), t = a + float(i) * 2.4; float z = textureLod(h, s.xy + vec2(cos(t), sin(t)) * r * .22 * olc, 0.).r; if (z < s.z) { b += s.z - z; n++; } }
   float en = clamp((n > 0. ? b / n * uz * .035 : 0.) + .012, .012, .22), g = 0.;
-  for (int i = 0; i < 8; i++) { float r = sqrt((float(i) + .5) / 8.), t = a + float(i) * 2.4; g += step(s.z, textureLod(h, s.xy + vec2(cos(t), sin(t)) * r * en * olc, 0.).r); } return g / 8.;
+  for (int i = 0; i < B; i++) { float r = sqrt((float(i) + .5) / float(B)), t = a + float(i) * 2.4; g += step(s.z, textureLod(h, s.xy + vec2(cos(t), sin(t)) * r * en * olc, 0.).r); } return g / float(B);
+}
+// Yapraklar için: köşe başına birkaç örnek yeter, komşu yaprakların rastgele kayması kenarı kendiliğinden yumuşatır
+float gAz(highp sampler2D h, vec3 s, vec2 olc, float d) { vec2 k = vec2(cos(d * 6.2832), sin(d * 6.2832)) * (.02 + .07 * fract(d * 7.31)) * olc; return .5 * (step(s.z, textureLod(h, s.xy + k, 0.).r) + step(s.z, textureLod(h, s.xy - k.yx * vec2(1., -1.) * .6, 0.).r)); }
+float yaprakGolge(vec3 w, float d) {
+  float g = 1.; vec3 a = (uMA * vec4(w, 1.)).xyz * .5 + .5; if (all(greaterThan(a.xy, vec2(.002))) && all(lessThan(a.xy, vec2(.998)))) g = gAz(uGA, a - vec3(0., 0., .00022), vec2(1. / 152., 1. / 116.), d);
+  vec3 b = (uMB * vec4(w, 1.)).xyz * .5 + .5; vec2 k = abs(b.xy - .5) * 2.; float m = max(k.x, k.y); if (m < 1.) g = min(g, mix(gAz(uGB, b - vec3(0., 0., .00012), vec2(1. / 30.), d), 1., smoothstep(.85, 1., m))); return g;
 }
 float yakinGolge(vec3 w, float d) {
   if (uGV < .5) return 1.; float g = 1.; vec3 a = (uMA * vec4(w, 1.)).xyz * .5 + .5; if (all(greaterThan(a.xy, vec2(.002))) && all(lessThan(a.xy, vec2(.998)))) g = gHar(uGA, a - vec3(0., 0., .00022), vec2(1. / 152., 1. / 116.), 239., d);
@@ -106,7 +112,7 @@ void main() {
     egim += d / m * it * boy * .8; boy *= 1. - .55 * it;
   } else egim += yon * .022;
   vec3 w = vec3(p.x, boy * t, p.y); w.xz += egim * t * t + yan * aV.z * en * (1. - t * .15);
-  vec3 renk; float gl = golge(p); if (uGV > .5 && u < 60.) gl *= mix(.12, 1., yakinGolge(w, r.w));
+  vec3 renk; float gl = golge(p); if (uGV > .5 && u < 60.) gl *= mix(.12, 1., yaprakGolge(w, r.w));
   if (dik) {
     vec3 uc = mix(uUc, uKuru, clamp(n2 * 1.25 - .3 + (r2.w - .5) * .55, 0., 1.));
     renk = mix(uKok, uc, t * (.45 + .55 * t)) * (.82 + .36 * r.w);

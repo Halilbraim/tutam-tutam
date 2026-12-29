@@ -26,6 +26,36 @@ export async function modelAc() {
 }
 export const modelGeo = ad => { const g = geo.get(ad); if (!g) throw Error('model yok: ' + ad); return g; };
 
+// ---- Uzaktaki modeller
+/** Modelin hafif hâli: köşeler h metrelik ızgarada (ve baktığı yöne göre) birleşir, ezilen üçgenler atılır */
+export function seyrelt(g, h) {
+  const sak = g.userData.seyrek ||= {}; if (sak[h]) return sak[h]; const P = g.attributes.position, N = g.attributes.normal, R = g.attributes.aRenk, M = g.attributes.aMat, I = g.index.array, hucre = new Map(), kim = new Uint32Array(P.count), t = [];
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = N.getX(i), b = N.getY(i), c = N.getZ(i), A = Math.abs(a), B = Math.abs(b), C = Math.abs(c), yon = A > B && A > C ? (a > 0 ? 0 : 1) : B > C ? (b > 0 ? 2 : 3) : c > 0 ? 4 : 5, k = Math.round(x / h) + '_' + Math.round(y / h) + '_' + Math.round(z / h) + '_' + yon; let n = hucre.get(k); if (n === undefined) { n = t.length; hucre.set(k, n); t.push([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, i]); } const q = t[kim[i] = n]; q[0] += x; q[1] += y; q[2] += z; q[3] += a; q[4] += b; q[5] += c; for (let j = 0; j < 4; j++) q[6 + j] += R.array[i * 4 + j]; q[10]++; }
+  const ix = [], var_ = new Set(); for (let i = 0; i < I.length; i += 3) { const a = kim[I[i]], b = kim[I[i + 1]], c = kim[I[i + 2]]; if (a === b || b === c || a === c) continue; const [p, q, r] = [a, b, c].sort((u, v) => u - v), k = p + '_' + q + '_' + r; if (var_.has(k)) continue; var_.add(k); ix.push(a, b, c); }
+  if (ix.length > I.length * 0.75) return sak[h] = g; const n = t.length, p = new Float32Array(n * 3), nr = new Float32Array(n * 3), rk = new Uint8Array(n * 4), mt = new Uint8Array(n * 4);
+  t.forEach((q, i) => { const s = q[10], u = Math.hypot(q[3], q[4], q[5]) || 1; for (let j = 0; j < 3; j++) { p[i * 3 + j] = q[j] / s; nr[i * 3 + j] = q[3 + j] / u; } for (let j = 0; j < 4; j++) { rk[i * 4 + j] = q[6 + j] / s; mt[i * 4 + j] = M.array[q[11] * 4 + j]; } });
+  const y = new THREE.BufferGeometry(); y.setAttribute('position', new THREE.BufferAttribute(p, 3)); y.setAttribute('normal', new THREE.BufferAttribute(nr, 3)); y.setAttribute('aRenk', new THREE.BufferAttribute(rk, 4, true)); y.setAttribute('aMat', new THREE.BufferAttribute(mt, 4, true)); y.setIndex(ix); y.userData.kalici = true; return sak[h] = y;
+}
+const LOD = [], _k = new THREE.Vector3(), _q = new THREE.Vector3(), _F = new THREE.Frustum(), _M = new THREE.Matrix4(), _S = new THREE.Sphere();
+/** Bu uzaklıkta iki piksele denk gelen ızgara: geçiş göze çarpmaz */
+const izgara = s => s * 0.0028;
+/** Çok kopyalı model: yakındakiler ayrıntılı, uzaktakiler hafif çizilir. sabit değilse görüş dışında kalan uzaktakiler hiç çizilmez. */
+export function cokLod(m, sinir, { sabit = false, h = izgara(sinir) } = {}) {
+  const hafif = seyrelt(m.geometry, h); if (hafif === m.geometry && sabit) return m; const N = m.count, ana = m.instanceMatrix.array.slice(), u = new THREE.InstancedMesh(hafif, m.material, N); m.geometry.computeBoundingSphere(); u.castShadow = m.castShadow; u.receiveShadow = m.receiveShadow; u.instanceMatrix.setUsage(THREE.DynamicDrawUsage); u.renderOrder = m.renderOrder; if (sabit) u.boundingSphere = m.boundingSphere?.clone() || null; u.frustumCulled = m.frustumCulled; m.add(u);
+  m.setMatrixAt = (i, M) => M.toArray(ana, i * 16); m.getMatrixAt = (i, M) => M.fromArray(ana, i * 16); LOD.push({ m, u, N, ana, s2: sinir * sinir, sabit, r: m.geometry.boundingSphere.radius, iz: '' }); return m;
+}
+/** Tek model: uzaklaşınca hafif geometriye geçer */
+export function tekLod(m, sinir) { const y = m.geometry, u = seyrelt(y, izgara(sinir)); if (u === y) return m; y.computeBoundingSphere(); LOD.push({ tek: m, y, u, s2: sinir * sinir }); return m; }
+export function lodGuncelle(kam) {
+  _k.setFromMatrixPosition(kam.matrixWorld); _F.setFromProjectionMatrix(_M.multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse));
+  for (const l of LOD) {
+    if (l.tek) { _q.copy(l.y.boundingSphere.center).applyMatrix4(l.tek.matrixWorld); const g = _q.distanceToSquared(_k) < l.s2 ? l.y : l.u; if (l.tek.geometry !== g) l.tek.geometry = g; continue; }
+    const { m, u, ana } = l, A = m.instanceMatrix.array, B = u.instanceMatrix.array; let a = 0, b = 0, iz = '';
+    for (let i = 0; i < l.N; i++) { const o = i * 16; if (!ana[o] && !ana[o + 2] && !ana[o + 1]) continue; _q.set(ana[o + 12], ana[o + 13], ana[o + 14]); const yakin = _q.distanceToSquared(_k) < l.s2; if (l.sabit) iz += +yakin; else if (!yakin) { _S.center.copy(_q); _S.radius = l.r * 2; if (!_F.intersectsSphere(_S)) continue; } const H = yakin ? A : B, t = (yakin ? a++ : b++) * 16; for (let j = 0; j < 16; j++) H[t + j] = ana[o + j]; }
+    m.count = a; u.count = b; if (l.sabit && iz === l.iz) continue; l.iz = iz; if (a) m.instanceMatrix.needsUpdate = true; if (b) u.instanceMatrix.needsUpdate = true;
+  }
+}
+
 // Eskimiş yüzey: rengi solmuş, yer yer kir ve pas. uEski 1 = bakımsız, 0 = yeni
 export const ESKI = `uniform float uEski; float eh(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
   float eg(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0., 1.); return mix(mix(mix(eh(i), eh(i + e.yxx), f.x), mix(eh(i + e.xyx), eh(i + e.yyx), f.x), f.y), mix(mix(eh(i + e.xxy), eh(i + e.yxy), f.x), mix(eh(i + e.xyy), eh(i + e.yyy), f.x), f.y), f.z); }\n`;
@@ -78,9 +108,9 @@ export function dokulu(m, tur = 'beton') {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, GOLGE_U); s.vertexShader = 'varying vec3 vDun;\n' + s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n${DUNYA}`);
     s.fragmentShader = 'varying vec3 vDun;\n' + YAKIN_GOLGE + DETAY + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      float hh = 0., yu = length(vViewPosition), yk = 1. - smoothstep(6., 24., yu); vec3 nD = normalize(cross(dFdx(vDun), dFdy(vDun))); if (uGV > .5 && yu < 90.) { float k = 1.; vec4 dA = ucEksen(vDun * .19, nD), dB = ucEksen(vDun * 1.1 + .3, nD), dC = ucEksen(vDun * 3.1 + .6, nD), dD = ${tur === 'bez' ? 'ucEksen(vDun * 1.9, nD)' : 'vec4(0.)'}; ${renk} diffuseColor.rgb *= max(k, .2); }`)
+      float hh = 0., yu = length(vViewPosition), yk = 1. - smoothstep(6., 24., yu); vec3 nD = normalize(cross(dFdx(vDun), dFdy(vDun))); if (uGV > .5 && yu < (uGV > 1.5 ? 90. : 60.)) { float k = 1.; vec4 dA = ucEksen(vDun * .19, nD), dB = ucEksen(vDun * 1.1 + .3, nD), dC = yk > .01 ? ucEksen(vDun * 3.1 + .6, nD) : vec4(.5), dD = ${tur === 'bez' ? 'ucEksen(vDun * 1.9, nD)' : 'vec4(0.)'}; ${renk} diffuseColor.rgb *= max(k, .2); }`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if (uGV > .5 && yk > .01) normal = kabart(normal, -vViewPosition, hh * yk, .003);')
-      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n if (uGV > .5 && yu < 60.) { float ygl = yakinGolge(vDun + nD * .03, fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uKare, vec2(.06711056, .00583715))))); reflectedLight.directDiffuse *= ygl; }');
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n if (uGV > .5 && yu < (uGV > 1.5 ? 60. : 36.) && vDun.y < 9.) { float ygl = yakinGolge(vDun + nD * .03, fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uKare, vec2(.06711056, .00583715))))); reflectedLight.directDiffuse *= ygl; }');
   };
   m.customProgramCacheKey = () => 'dokulu' + tur; return m;
 }
@@ -88,12 +118,12 @@ export const modelMal = modelMalzeme();
 export const modelMesh = (ad, mal = modelMal) => new THREE.Mesh(modelGeo(ad), mal);
 
 /** Aynı modelden çok sayıda. yerler: [x, y, z, dönüş, ölçek?]; görüş dışında kalanlar çizilmesin diye dört yöne bölünür. */
-export function modelCok(ad, yerler, { mal = modelMal, bol = 4, golge = true } = {}) {
+export function modelCok(ad, yerler, { mal = modelMal, bol = 4, golge = true, lod } = {}) {
   const o = new THREE.Object3D(), k = Array.from({ length: bol }, () => []), g = typeof ad === 'string' ? modelGeo(ad) : ad;
   for (const y of yerler) k[bol > 1 ? Math.floor(((Math.atan2(y[2], y[0]) / (2 * Math.PI) + 1.125) % 1) * bol) % bol : 0].push(y);
   return k.filter(l => l.length).map(l => {
     const m = new THREE.InstancedMesh(g, mal, l.length);
     l.forEach(([x, y, z, d, s = 1], i) => { o.position.set(x, y, z); o.rotation.y = d; Array.isArray(s) ? o.scale.set(...s) : o.scale.setScalar(s); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
-    m.computeBoundingSphere(); m.castShadow = golge; m.receiveShadow = true; return m;
+    m.computeBoundingSphere(); m.castShadow = golge; m.receiveShadow = true; if (typeof ad !== 'string' || g.index.count < 4200) return m; g.computeBoundingSphere(); const boy = g.boundingSphere.radius * 2; return cokLod(m, lod ?? (boy < 0.6 ? 6 : boy < 3.5 ? 12 : 18), { sabit: true, ...(lod === 0 ? { h: 0.2 } : {}) });
   });
 }

@@ -5,7 +5,7 @@ import { Yap, tuval } from './yap.js';
 import { ortak, ORTAK_KOD } from './cim.js';
 import { golgeYap } from './goruntu.js';
 import { EN, BOY, karma } from './saha.js';
-import { dokulu, modelGeo, modelMal, modelMesh, modelCok, modelMalzeme, renkler } from './model.js';
+import { dokulu, modelGeo, modelMal, modelMesh, modelCok, modelMalzeme, renkler, seyrelt } from './model.js';
 import { SatisMakineleri, HALKA, TEKNE } from './satis.js';
 import { YAPILAR } from './ekonomi.js';
 import { DAR, GENIS, SUTUN, SATIR, MARKALAR, panoAtlas, duvarCiz, ledCiz } from './reklam.js';
@@ -251,7 +251,7 @@ export class Stadyum {
 
   parcalar() {
     this.cok('cikis1', CIK_ALT.map(k => yerlestir(k * BLOK, SIRA[6][0], SIRA[6][1]))); this.cok('cikis2', CIK_UST.map(k => yerlestir(k * BLOK, SIRA[ALT + 5][0], SIRA[ALT + 5][1])));
-    const l = modul(13.5, 4.5).map(([s, k]) => yerlestir(s, 13.5, 8.15, [k, 1, 1])); this.cok('loca', l); if (!this.tel) this.cok('locakoltuk', l, { golge: false });
+    const l = modul(13.5, 4.5).map(([s, k]) => yerlestir(s, 13.5, 8.15, [k, 1, 1])); this.cok('loca', l); if (!this.tel) this.cok('locakoltuk', l, { golge: false, lod: 0 }); /* camın ardında, hiç yaklaşılmaz */
     this.cok('tunel', [yerlestir(TUNEL_S, 0, -0.02)], { bol: 1 }); const [tx, tz] = yolda(TUNEL_S, -1.6); for (const s of [-1, 1]) engel(tx + s * 1.78, tz, 0, 0.16, 1.85);
     // tribünden sarkan bez pankartlar
     const p = tuval(1024, 1024, (c, w, h) => PANKART.forEach((y, i) => { const e = h / PANKART.length, t = i * e; c.fillStyle = ['#f3efe2', '#a90f1d', '#f5b51c'][i % 3]; c.fillRect(0, t, w, e); c.fillStyle = ['#a90f1d', '#f5b51c', '#7c0b16'][i % 3]; c.font = `700 ${e * 0.72}px ${YAZI}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const m = c.measureText(y).width; c.save(); c.translate(w / 2, t + e * 0.54); c.scale(Math.min(1.5, (w - 60) / m), 1); c.fillText(y, 0, 0); c.restore(); c.fillStyle = '#0003'; for (let k = 0; k < 9; k++) c.fillRect(k * w / 8 - 2, t + 4, 5, 9); }));
@@ -385,7 +385,7 @@ export class Stadyum {
   guncelle(d, oran, coskuHedef, makineSay, kaleYukari, kamera) {
     this.cosku.value += (coskuHedef - this.cosku.value) * Math.min(1, d * 1.5); this.ledDoku.offset.x = (ortak.uZaman.value * 0.012) % 1; const dj = ortak.uZaman.value / 9, dk = Math.floor(dj), dq = yum(0.9, 1, dj - dk); this.dijital.offset.y = -((dk + dq) % SATIR) / SATIR;
     this.kale.forEach((g, i) => { const y = g.userData.y += ((kaleYukari[i] ? 4.6 : 0) - g.userData.y) * Math.min(1, d * 5); g.position.y = y; g.userData.vurT.value += d; });
-    if (!this.tel) for (const m of this.koltuk) { const b = m.boundingSphere.center, u = Math.hypot(b.x - kamera.x, b.z - kamera.z) - m.boundingSphere.radius * 0.5, g = ortak.uGV.value && u < (this.ultra ? 20 : 11) ? modelGeo('koltuk_yakin') : u < (ortak.uGV.value ? (this.ultra ? 60 : 36) : 25) ? modelGeo('koltuk') : this.kUzak; if (m.geometry !== g) m.geometry = g; }
+    if (!this.tel) for (const m of this.koltuk) { const b = m.boundingSphere.center, u = Math.hypot(b.x - kamera.x, b.z - kamera.z) - m.boundingSphere.radius * 0.5, g = ortak.uGV.value && u < (this.ultra ? 10 : 1.5) ? modelGeo('koltuk_yakin') : u < (ortak.uGV.value ? (this.ultra ? 32 : 20) : 16) ? u < (this.ultra ? 13 : 3) ? modelGeo('koltuk') : this.kOrta ||= seyrelt(modelGeo('koltuk'), 0.095) : this.kUzak; if (m.geometry !== g) m.geometry = g; }
     this.satis.guncelle(d, makineSay, kamera);
     for (let i = this.yapim.length; i--;) { const y = this.yapim[i]; y.t += d; this.yapiUygula(y.id, Math.min(1, y.t / y.T)); if (y.t >= y.T) this.yapim.splice(i, 1); this.lambala(); }
     if (this.yakT < 9.1 || this.deneT < 9.1) { this.yakT += d; this.deneT += d; this.lambala(); }

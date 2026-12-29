@@ -20,13 +20,13 @@ import { Gorev } from './gorev.js';
 import { Ses } from './ses.js';
 import { Arayuz } from './arayuz.js';
 import { ESYALAR, esyaModel } from './modeller.js';
-import { modelAc } from './model.js';
+import { modelAc, lodGuncelle } from './model.js';
 import { HEDEFLER } from './hedefler.js';
 import { kayit, ac as kayitAc } from './kayit.js';
 
 const G = window.OYUN = { kip: 'yukleniyor', hazir: false, ritim: 1, ritimT: 0, basladi: false, hiz: 1 };
 const tel = G.tel = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 1100;
-G.ayar = { ses: 0.7, duyar: 1, gor: 'oto', takim: 0, ...kayit.ayarOku() }; if (G.ayar.sur !== 2) { G.ayar.gor = { 0: '1', 2: '3', 4: '5' }[G.ayar.gor] || 'oto'; G.ayar.sur = 2; } /* 1.4: kalite düzeyleri değişti */ G.ayarYaz = () => kayit.ayarYaz(G.ayar);
+G.ayar = { ses: 0.7, duyar: 1, gor: 'oto', takim: 0, ...kayit.ayarOku() }; if (!(G.ayar.sur >= 2)) G.ayar.gor = { 0: '1', 2: '3', 4: '5' }[G.ayar.gor] || 'oto'; /* 1.4: kalite düzeyleri değişti */ if (G.ayar.sur !== 3) { if (!tel) delete G.ayar.kad; G.ayar.sur = 3; } /* 1.4.3: çizim hafifledi, ekran kartı bir kez daha ölçülsün */ G.ayarYaz = () => kayit.ayarYaz(G.ayar);
 const kipYap = k => { G.kip = k; document.body.dataset.kip = k; };
 
 // ---- Kurallar
@@ -162,11 +162,29 @@ function dunyaKur(veri) {
 const KADEME = tel ? [[1, 2, 1, 0.77], [1, 1.75, 0, 1], [0, 1.6, 0, 1], [0, 1.3, 0, 1], [0, 1.05, 0, 1], [0, 0.85, 0, 1], [0, 0.65, 0, 1]] : [[3, 2, 2, 1], [2, 1.5, 2, 0.77], [2, 1, 2, 0.67], [1, 1, 1, 0.67], [1, 0.8, 0, 1], [0, 0.8, 0, 1], [0, 0.62, 0, 1]];
 /** Akıllı ölçekleme seçimi: iç çözünürlüğün ekrana oranı */
 export const OLCEK = { tam: 1, kalite: 0.77, denge: 0.67, hiz: 0.5 };
-G.goruntu = () => { const a = G.ayar, k = G.kademe = a.gor === 'oto' ? a.kad ?? (tel ? 2 : 1) : +a.gor; const [n, c, fx, oc] = KADEME[k]; G.fx = !G.goruntuH || G.duzCiz ? 0 : fx; G.olcek = OLCEK[a.olcek] || oc; if (G.cim.n !== n) G.cim.nitelik(n); G.r.setPixelRatio(Math.min(devicePixelRatio || 1, Math.max(1, c)) * Math.min(1, c)); boyut(); G._ks = []; };
+/** Uyarlanan çözünürlük: ekran kartı yetişemezse önce kenar örneklemesi, sonra iç çözünürlük basamak basamak iner; ekranın kendi çözünürlüğü değişmez */
+const BASAMAK = [1, 0.87, 0.77, 0.67, 0.58]; // en altta ekran çözünürlüğü de beşte bir iner, ortam kapanması kapanır
+G.goruntu = () => { const a = G.ayar, k = a.gor === 'oto' ? a.kad ?? (tel ? 2 : 1) : +a.gor; const [n, c, fx, oc] = KADEME[k], taban = OLCEK[a.olcek] || oc; if (k !== G.kademe || G._tb !== taban) { G.bas = OLCEK[a.olcek] ? 0 : a.bas?.[k] ?? 0; G._tb = taban; } G.kademe = k; G.fx = !G.goruntuH || G.duzCiz ? 0 : fx; const m = [[k || tel ? 0 : 4, taban, 1, true]]; if (!k && !tel) m.push([0, taban, 1, true]); if (!OLCEK[a.olcek]) { for (const b of BASAMAK) if (b < taban) m.push([0, b, 1, true]); m.push([0, 0.67, 0.8, true], [0, 0.58, 0.8, false]); } G.basamak = G.fx ? m.length - 1 : 0; let cik; [G.ornek, G.olcek, cik, G.aoVar] = m[G.bas = Math.min(G.bas, G.basamak)]; G.agir = !k && !tel && G.bas < 2; /* Ultra'nın sık çimi ve ince gölgeleri: kart yetişmezse Yüksek'inkilere iner */ const cn = k || G.agir || tel ? n : KADEME[1][0]; if (G.cim.n !== cn) G.cim.nitelik(cn); G.r.setPixelRatio(Math.min(devicePixelRatio || 1, Math.max(1, c)) * Math.min(1, c) * cik); boyut(); G._ks = []; };
 /** Bir karenin ekran kartında kaç ms sürdüğü (n denemenin en iyisi) */
 function cizSure(n) { const gl = G.r.getContext(), p = new Uint8Array(4), bit = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); let ms = 1e3; G.ciz(); bit(); for (let i = 0; i < n; i++) { const t = performance.now(); G.ciz(); bit(); ms = Math.min(ms, performance.now() - t); } return ms; }
-function kaliteIzle(d) { if (G.ayar.gor !== 'oto' || document.hidden || G.test || G._sinirli) return; const k = G._ks; k.push(d); if (k.length < 100) return; k.sort((a, b) => a - b); const orta = k[50]; G._ks = []; if (orta > 0.0225 && G.kademe < KADEME.length - 1) { if (++G._yavas > 1) { /* çizim hızlı bitiyorsa kareyi tarayıcı sınırlıyordur (pil tasarrufu): kaliteyi düşürmek işe yaramaz */ if (cizSure(4) < orta * 600) { G._sinirli = true; return; } G.ayar.kad = G.kademe + 1; G._yavas = 0; G.ayarYaz(); G.goruntu(); } } else G._yavas = 0; }
-function boyut() { const w = innerWidth, h = innerHeight; G.r.setSize(w, h, false); G.goruntuH?.kur(G.r.domElement.width, G.r.domElement.height, G.olcek, G.fx); G.alet.golge(G.fx > 1); G.stad.ultra = G.kademe === 0 && !tel; if (!tel) G.stad.golgeBoy(G.stad.ultra ? 8192 : 4096); if (G.fx > 1 && !G.stad.bulut) { G.stad.bulut = new Bulut(G.r); G.stad.bulut.hepsi(G.stad); G.stad.cevreIste = true; } G.stad.gm.uniforms.uBul.value = +(G.fx > 1); const a = w / h; G.kam.aspect = a; G.kam.fov = a > 1 ? 72 : Math.min(88, 72 / Math.sqrt(a)); G.kam.updateProjectionMatrix(); const e = G.alet.kam; e.aspect = a; e.fov = a > 1 ? 58 : 58 / Math.pow(a, 0.75); e.updateProjectionMatrix(); }
+/** Çizimin ekran kartındaki süresi (ms), kareyi bekletmeden ölçülür; tarayıcı izin vermiyorsa 0 kalır */
+let sayac = null, soru = null, soruK = 0; G.kartMs = 0;
+function kartOlc(ciz) {
+  const gl = G.r.getContext(); if (sayac === null) sayac = gl.getExtension('EXT_disjoint_timer_query_webgl2') || false; if (!sayac) return ciz(); if (soru && gl.getQueryParameter(soru, gl.QUERY_RESULT_AVAILABLE)) { if (!gl.getParameter(sayac.GPU_DISJOINT_EXT)) { const ms = gl.getQueryParameter(soru, gl.QUERY_RESULT) / 1e6; if (ms > 0.2 && ms < 400) (G._km ||= []).push(ms); } gl.deleteQuery(soru); soru = null; }
+  if (soru || ++soruK % 5) return ciz(); soru = gl.createQuery(); gl.beginQuery(sayac.TIME_ELAPSED_EXT, soru); ciz(); gl.endQuery(sayac.TIME_ELAPSED_EXT);
+}
+G.kartOlc = kartOlc;
+/** Windows'ta tarayıcı oyunu işlemcinin içindeki ekran kartına mı verdi? */
+G.tumlesik = () => { if (tel || !/Windows/.test(navigator.userAgent)) return false; const gl = G.r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'), ad = x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; return /Intel|Radeon(\(TM\))?( Vega \d+| \d+M)? Graphics/.test(ad) && !/Arc/.test(ad); };
+const HEDEF = 12.5; // ms: 60 kareye tarayıcının kendi payı da sığsın
+function uyarla(d) {
+  if (!G.fx || !G.basamak || document.hidden) return; const u = G._uy ||= { l: [], bekle: 0, cik: 0 }; u.l.push(d); if (u.l.length < 24) return; const orta = u.l.sort((a, b) => a - b)[12] * 1000, km = G._km?.length ? G._km.sort((a, b) => a - b)[G._km.length >> 1] : 0; u.l = []; G._km = []; if (km) G.kartMs = km; if (u.bekle-- > 0) return;
+  const git = b => { b = Math.max(0, Math.min(G.basamak, b)); if (b === G.bas) return; G.bas = b; if (!G.test) { G.ayar.bas = { ...G.ayar.bas, [G.kademe]: b }; G.ayarYaz(); } G.goruntu(); u.bekle = 2; };
+  if (km ? km > HEDEF * 1.12 : orta > 18.5 && !G._sinirli) { u.cik = 0; if (!km && cizSure(3) < orta * 0.6) { G._sinirli = true; return; } /* 50 Hz ekran veya pil tasarrufu: yavaşlık karttan değil */ u.yasak = { b: G.bas, t: performance.now() }; git(G.bas + (km > HEDEF * 2.5 ? 4 : km > HEDEF * 1.9 ? 2 : 1)); }
+  else if (G.bas > 0 && (km ? km < HEDEF * 0.72 : orta < 17.2)) { if (++u.cik > (km ? 5 : 40) && !(u.yasak && u.yasak.b >= G.bas - 1 && performance.now() - u.yasak.t < (km ? 45e3 : 3e5))) { u.cik = 0; git(G.bas - 1); } } else u.cik = 0;
+}
+function kaliteIzle(d) { if (!G.test || G.test.uyar) uyarla(d); if (G.fx && G.bas < G.basamak) return; if (G.ayar.gor !== 'oto' || document.hidden || G.test || G._sinirli) return; const k = G._ks; k.push(d); if (k.length < 100) return; k.sort((a, b) => a - b); const orta = k[50]; G._ks = []; if (orta > 0.0225 && G.kademe < KADEME.length - 1) { if (++G._yavas > 1) { /* çizim hızlı bitiyorsa kareyi tarayıcı sınırlıyordur (pil tasarrufu): kaliteyi düşürmek işe yaramaz */ if (cizSure(4) < orta * 600) { G._sinirli = true; return; } G.ayar.kad = G.kademe + 1; G._yavas = 0; G.ayarYaz(); G.goruntu(); } } else G._yavas = 0; }
+function boyut() { const w = innerWidth, h = innerHeight; G.r.setSize(w, h, false); G.goruntuH?.kur(G.r.domElement.width, G.r.domElement.height, G.olcek, G.fx); G.alet.golge(G.fx > 1, G.agir ? 2048 : 1024); G.stad.ultra = G.agir; if (!tel) G.stad.golgeBoy(G.stad.ultra ? 8192 : 4096); const ince = G.fx > 1 || (G.fx && !tel); /* hacimli bulut ve yakın gölge Orta'da da var */ if (ince && !G.stad.bulut) { G.stad.bulut = new Bulut(G.r); G.stad.bulut.hepsi(G.stad); G.stad.cevreIste = true; } G.stad.gm.uniforms.uBul.value = +ince; G.stad.bulut?.yogunluk(G.agir ? 32 : 96, G.agir ? 80 : 56); const a = w / h; G.kam.aspect = a; G.kam.fov = a > 1 ? 72 : Math.min(88, 72 / Math.sqrt(a)); G.kam.updateProjectionMatrix(); const e = G.alet.kam; e.aspect = a; e.fov = a > 1 ? 58 : 58 / Math.pow(a, 0.75); e.updateProjectionMatrix(); }
 
 // ---- Döngü
 G.adim = d => {
@@ -182,16 +200,16 @@ G.adim = d => {
   G.kt = (G.kt || 0) + d; if (G.basladi && (G.kt > 12 || (G.kirli && G.kt > 1.5))) { G.kt = 0; G.yaz(); }
 };
 G.ciz = () => {
-  G.kam.updateMatrixWorld(); G.cim.guncelle(G.kam); const r = G.r, elVar = !G.alet.makine && ['oyun', 'panel', 'menu', 'son'].includes(G.kip) && G.basladi && G.alet.el.visible; if (G.fx) return G.goruntuH.ciz(elVar); r.autoClear = true; r.render(G.sahne, G.kam);
+  G.kam.updateMatrixWorld(); G.cim.guncelle(G.kam); lodGuncelle(G.kam); const r = G.r, elVar = !G.alet.makine && ['oyun', 'panel', 'menu', 'son'].includes(G.kip) && G.basladi && G.alet.el.visible; if (G.fx) return G.goruntuH.ciz(elVar); r.autoClear = true; r.render(G.sahne, G.kam);
   if (elVar) { r.autoClear = false; r.clearDepth(); r.render(G.alet.el, G.alet.kam); }
 };
-let once = 0; function dongu(t) { requestAnimationFrame(dongu); const d = Math.min(0.05, (t - once) / 1000 || 0.016), ham = (t - once) / 1000; once = t; if (G.elle || G.kapali) return; for (let i = 0; i < G.hiz; i++) G.adim(d); G.ciz(); if (G.kip === 'oyun') kaliteIzle(ham); }
+let once = 0; function dongu(t) { requestAnimationFrame(dongu); const d = Math.min(0.05, (t - once) / 1000 || 0.016), ham = (t - once) / 1000; once = t; if (G.elle || G.kapali) return; for (let i = 0; i < G.hiz; i++) G.adim(d); kartOlc(G.ciz); if (G.kip === 'oyun') kaliteIzle(ham); }
 
 /** İlk açılışta ekran kartını ölçer: birkaç kare çizer, süresine göre kaliteyi seçer */
 function otoSec() {
   if (tel || !G.goruntuH || G.ayar.gor !== 'oto' || G.ayar.kad !== undefined) return; const gl = G.r.getContext(), p = new Uint8Array(4), bit = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p);
   for (let i = 0; i < 4; i++) { G.ciz(); bit(); } const bas = performance.now(); let ms = 1e3; for (let n = 0; n < 8 && (n < 2 || performance.now() - bas < 500); n++) { const t = performance.now(); for (let i = 0; i < 3; i++) G.ciz(); bit(); ms = Math.min(ms, (performance.now() - t) / 3); } // en iyi grup: açılıştaki başka yükler sonucu bozmasın
-  G.olcum = +ms.toFixed(2); G.ayar.kad = ms < 7 ? 0 : ms < 11 ? 1 : ms < 15 ? 2 : ms < 24 ? 3 : 5; G.ayarYaz(); G.goruntu();
+  G.olcum = +ms.toFixed(2); G.ayar.kad = ms < 8 ? 0 : ms < 15 ? 1 : ms < 19 ? 2 : ms < 32 ? 3 : 5; G.ayarYaz(); G.goruntu();
 }
 
 G.otoSec = () => { G.ayar.kad = undefined; G.goruntu(); otoSec(); };

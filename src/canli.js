@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ortak, ORTAK_KOD } from './cim.js';
 import { gunAni, itele, ENGEL } from './stadyum.js';
-import { modelGeo, modelMalzeme, modelCok, MAFSAL } from './model.js';
+import { modelGeo, modelMalzeme, modelCok, cokLod, MAFSAL } from './model.js';
 import { Kurk } from './kurk.js';
 import { ALETLER } from './ekonomi.js';
 import { tuval } from './yap.js';
@@ -45,7 +45,7 @@ export class Canli {
     // saksağanlar: iki sürü
     const N = this.kusN = tel ? 7 : 11, cok = (g, m = kusMal) => { const q = new THREE.InstancedMesh(g, m, N); q.frustumCulled = false; q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); s.add(q); return q; };
     const sag = modelGeo('kus_kanat'), sol = new THREE.BufferGeometry(); for (const [ad, a] of Object.entries(sag.attributes)) { const b = a.clone(); if (ad === 'position' || ad === 'normal') for (let i = 0; i < b.count; i++) b.setX(i, -b.getX(i)); sol.setAttribute(ad, b); } const ix = sag.index.clone(); for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i); ix.setX(i, ix.getX(i + 1)); ix.setX(i + 1, a); } sol.setIndex(ix);
-    this.kusM = { yer: cok(modelGeo('kus_yer')), govde: cok(modelGeo('kus_govde')), sag: cok(sag), sol: cok(sol), leke: cok(lekeG, lekeM) }; this.suru = [0, 1].map(i => ({ i, t: rnd(8, 30), x: 0, z: 0 }));
+    this.kusM = { yer: cok(modelGeo('kus_yer')), govde: cok(modelGeo('kus_govde')), sag: cok(sag), sol: cok(sol), leke: cok(lekeG, lekeM) }; for (const k of ['yer', 'govde', 'sag', 'sol']) cokLod(this.kusM[k], 7); this.suru = [0, 1].map(i => ({ i, t: rnd(8, 30), x: 0, z: 0 }));
     this.kus = Array.from({ length: N }, (_, i) => ({ i, s: this.suru[i % 5 < 3 ? 0 : 1], x: rnd(-40, 40), y: 0, z: i % 2 ? 38 : -38, yon: rnd(0, 6), egim: 0, hal: 'yer', t: rnd(0, 3), is: 'bak' })); for (const q of this.suru) { q.x = q.i ? 24 : -22; q.z = 38; } for (const b of this.kus) { b.x = b.s.x + rnd(-3, 3); b.z = b.s.z + rnd(-1, 1); }
     this.o = new THREE.Object3D(); this.o.rotation.order = 'YXZ'; this.k = new THREE.Matrix4(); this.k2 = new THREE.Matrix4(); this.sifir = new THREE.Matrix4().makeScale(0, 0, 0);
     // kelebekler: kanatları gölgelendiricide çırpar
@@ -106,7 +106,7 @@ export class Canli {
       let y = 0, eg = 0; if (b.is === 'sek') { b.yon += sar(b.hy - b.yon) * Math.min(1, d * 14); const nx = b.x - Math.sin(b.yon) * d * 1.25, nz = b.z - Math.cos(b.yon) * d * 1.25; if (G.saha.acik(nx, nz)) { b.x = nx; b.z = nz; } y = Math.sin(PI * Math.max(0, b.t) / 0.22) * 0.05; } else if (b.is === 'yem') eg = -0.55 - 0.38 * Math.max(0, Math.sin(b.t * 17)); else if (b.hy !== undefined) b.yon += sar(b.hy - b.yon) * Math.min(1, d * 7);
       b.egim += (eg - b.egim) * Math.min(1, d * 16); o.position.set(b.x, y, b.z); o.rotation.set(b.egim, b.yon, 0); o.scale.setScalar(KUS); o.updateMatrix(); M.yer.setMatrixAt(b.i, o.matrix); o.position.y = 0.05; o.rotation.set(0, b.yon, 0); o.scale.set(0.07 * KUS, 1, 0.17 * KUS); o.updateMatrix(); M.leke.setMatrixAt(b.i, o.matrix); for (const m of [M.govde, M.sag, M.sol]) m.setMatrixAt(b.i, this.sifir);
     }
-    for (const m of Object.values(M)) m.instanceMatrix.needsUpdate = true;
+    M.leke.instanceMatrix.needsUpdate = true;
   }
 
   // ---- Kelebekler: uzun çimin üstünde dolanırlar, çim bitince giderler. Gece, yağmurda ve kışın yoktur.

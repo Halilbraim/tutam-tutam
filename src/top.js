@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { EN, BOY, SAHA } from './saha.js';
 import { IC, ENGEL } from './stadyum.js';
-import { modelGeo, modelMal } from './model.js';
+import { modelGeo, modelMal, cokLod } from './model.js';
 
 const R = 0.11, KZ = 3.68, KY = 2.46, _q = new THREE.Quaternion(), _e = new THREE.Vector3(), _m = new THREE.Matrix4(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3();
 const icinde = (x, z) => Math.abs(x) < EN / 2 && Math.abs(z) < BOY / 2;
@@ -13,7 +13,7 @@ const derin = y => 2.06 - 1.04 * Math.min(1, Math.max(0, y / 2.34));
 export class Toplar {
   constructor(G, yerler, leke) {
     this.G = G; const n = yerler.length; this.l = yerler.map(([x, z, d]) => ({ x, z, y: zemin(x, z) + R, vx: 0, vy: 0, vz: 0, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(d, d * 2, 0)), uyan: true, ic: 0, golT: 0 }));
-    this.m = new THREE.InstancedMesh(modelGeo('top'), modelMal, n); this.g = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), leke, n); this.g.renderOrder = 1; for (const m of [this.m, this.g]) { m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); G.sahne.add(m); } this.ciz(true);
+    this.m = new THREE.InstancedMesh(modelGeo('top'), modelMal, n); this.g = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), leke, n); this.g.renderOrder = 1; for (const m of [this.m, this.g]) { m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); G.sahne.add(m); } cokLod(this.m, 6); this.ciz(true);
   }
   /** Oyuncunun önündeki en yakın top (şut için) */
   onde(uzak = 1.25) {
@@ -76,6 +76,6 @@ export class Toplar {
 
   ciz(hepsi) {
     this.l.forEach((b, i) => { if (!hepsi && !b.uyan) return; const h = b.y - R - zemin(b.x, b.z), k = 0.3 + h * 0.25; this.m.setMatrixAt(i, _m.compose(_p.set(b.x, b.y, b.z), b.q, _s)); _m.makeScale(k, 1, k).setPosition(b.x, zemin(b.x, b.z) + 0.013, b.z); this.g.setMatrixAt(i, _m); });
-    this.m.instanceMatrix.needsUpdate = this.g.instanceMatrix.needsUpdate = true;
+    this.g.instanceMatrix.needsUpdate = true;
   }
 }
