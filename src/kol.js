@@ -8,10 +8,10 @@ export class Kol {
   guncelle(d) {
     const { G } = this; let gp = null; try { for (const g of navigator.getGamepads?.() || []) if (g?.connected && (!gp || g.mapping === 'standard')) gp = g; } catch { /* izin yok */ } this.gp = gp; if (!gp) { this.x = this.y = 0; this.kes = this.kos = false; return; }
     const bas = gp.buttons.map(q => q.pressed || q.value > 0.35), yeni = i => bas[i] && !this.b[i], a = gp.axes, [sx, sy] = egri(a[0] || 0, a[1] || 0), [bx, by] = egri(a[2] || 0, a[3] || 0); if (bas.some((q, i) => q && !this.b[i]) || sx || sy || bx || by) this.cihaz(true);
-    const oyun = G.kip === 'oyun'; if (!this.b.length) { this.b = bas; return; }
+    const oyun = G.kip === 'oyun' || G.kip === 'foto'; if (!this.b.length) { this.b = bas; return; }
     if (oyun) {
       this.x = sx; this.y = -sy; const h = 2.7 * d * (G.ayar.kolDuyar ?? 1); G.girdi.bx += bx * h; G.girdi.by += by * h * 0.7 * (G.ayar.ters ? -1 : 1); this.kes = bas[7]; this.kos = bas[6] || bas[10] || (this.kos && Math.hypot(sx, sy) > 0.5);
-      if (yeni(7)) G.girdi.kesBas(); if (yeni(0) || yeni(2)) G.eylem('etki'); if (yeni(3) || yeni(12)) G.eylem('dukkan'); if (yeni(4)) G.eylem('alet'); if (yeni(5)) G.eylem('aletIleri'); if (yeni(9) || yeni(8)) G.eylem('menu');
+      if (yeni(7)) G.girdi.kesBas(); if (yeni(0) || yeni(2)) G.eylem('etki'); if (yeni(3) || yeni(12)) G.eylem('dukkan'); if (yeni(4)) G.eylem('alet'); if (yeni(5)) G.eylem('aletIleri'); if (yeni(9) || yeni(8)) G.eylem('menu'); if (yeni(1) && G.kip === 'foto') G.eylem('geri');
     } else {
       this.x = this.y = 0; this.kes = this.kos = false; if (G.kip === 'giris') { if (bas.some((q, i) => q && !this.b[i])) G.girisBitir(); } else {
         let yon = null; for (const i in YON) if (bas[i]) yon = YON[i]; if (!yon && Math.max(Math.abs(sx), Math.abs(sy)) > 0.4) yon = Math.abs(sx) > Math.abs(sy) ? [Math.sign(sx), 0] : [0, Math.sign(sy)];

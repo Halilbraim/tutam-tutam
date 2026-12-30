@@ -2,38 +2,41 @@
 // `id` Steam'deki API adıdır, yayımlandıktan sonra değiştirilmez.
 import { t } from './dil.js';
 import { ESYALAR } from './modeller.js';
-import { YAPILAR, seviye } from './ekonomi.js';
+import { YAPILAR, ALETLER, seviye, ustalik } from './ekonomi.js';
 const YER = 'tutam-tutam:basarim';
-const B = (id, simge, ad, not, bak) => ({ id, simge, ad: t(ad), not: t(not), bak });
+/** say: [şimdi, gereken]; sayfada ne kadar kaldığını gösterir */
+const B = (id, simge, ad, not, bak, say) => ({ id, simge, ad: t(ad), not: t(not), bak, say });
 export const BASARIMLAR = [
   B('ILK_KESIM', 'alet', 'İlk tutam', 'İlk tutamını kes', (D, S) => S.kesilen > 0),
   B('ILK_SATIS', 'sepet', 'Esnaf', 'Çimi ilk kez sat', D => D.ist.satis > 0),
-  B('INATCI', 'hiz', 'İnat', 'Yeni alet almadan 5.000 tutam kes', (D, S) => D.sahip === 0 && S.kesilen >= 5000),
+  B('INATCI', 'hiz', 'İnat', 'Yeni alet almadan 5.000 tutam kes', (D, S) => D.sahip === 0 && S.kesilen >= 5000, (D, S) => D.sahip ? null : [S.kesilen, 5000]),
   B('ORAK', 'orak', 'Hasat vakti', 'Orağı al', D => D.sahip >= 3),
   B('MOTOR', 'motor', 'Kontağı çevir', 'Motorlu tırpanı al', D => D.sahip >= 5),
   B('TRAKTOR', 'motor', 'Oturarak çalışma', 'Çim traktörünü al', D => D.sahip >= 8),
   B('BICERDOVER', 'motor', 'Tarladan stada', 'Biçerdöveri al', D => D.sahip >= 9),
   B('ALTIN', 'altin', 'Sarraf', 'Altın bir tutam kes', D => D.ist.altin > 0),
-  B('ALTIN_YUZ', 'altin', 'Kuyumcu', '100 altın tutam kes', D => D.ist.altin >= 100),
-  B('MILYON', 'marka', 'Yedi haneli', 'Toplam 1.000.000 tutam kes', D => D.ist.kesilen >= 1e6),
+  B('ALTIN_YUZ', 'altin', 'Kuyumcu', '100 altın tutam kes', D => D.ist.altin >= 100, D => [D.ist.altin, 100]),
+  B('MILYON', 'marka', 'Yedi haneli', 'Toplam 1.000.000 tutam kes', D => D.ist.kesilen >= 1e6, D => [D.ist.kesilen, 1e6]),
   B('BOLGE', 'saha', 'Bir köşe tamam', 'Bir bölgeyi bitir', D => D.bolum.length > 0 || D.bitti),
   B('YARI', 'saha', 'Devre arası', 'Sahanın yarısını biç', (D, S) => S.oran >= 0.5),
   B('SAHA_HAZIR', 'kupa', 'Saha hazır', 'Son tutamı da kes', D => D.bitti || D.sezon > 1),
   B('ZOR', 'kupa', 'Sabır taşı', 'Zor sahayı bitir', D => D.zorluk === 'zor' && (D.bitti || D.sezon > 1)),
-  B('DORT_MEVSIM', 'kupa', 'Dört mevsim', 'Kış sezonuna ulaş', D => D.sezon >= 4),
-  B('SURU', 'suru', 'Çoban', 'Sekiz koyunun olsun', D => seviye(D, 'koyun') >= 8),
+  B('DORT_MEVSIM', 'kupa', 'Dört mevsim', 'Kış sezonuna ulaş', D => D.sezon >= 4, D => [D.sezon, 4]),
+  B('SURU', 'suru', 'Çoban', 'Sekiz koyunun olsun', D => seviye(D, 'koyun') >= 8, D => [seviye(D, 'koyun'), 8]),
   B('ROBOT', 'usta', 'Otomasyon', 'Bir robot biçici al', D => seviye(D, 'robot') >= 1),
   B('SIPARIS', 'gorev', 'Kulüp memnun', 'Bir desen siparişini tamamla', o => o.olay.siparis),
   B('KUSURSUZ', 'gorev', 'Cetvelle çizilmiş', 'Bir deseni kusursuz bitir', o => o.olay.kusursuz),
   B('YETISTI', 'hiz', 'Uzatma dakikaları', 'Sahayı maça yetiştir', o => o.olay.yetisti),
   B('KOSTEBEK', 'nokta', 'Toprak sahibi', 'Bütün köstebek yuvalarını düzelt', o => o.olay.kostebek),
   B('GOL', 'top', 'Boş kaleye', 'Gol at', D => D.ist.gol >= 1),
-  B('GOL_OTUZ', 'top', 'Gol kralı', '30 gol at', D => D.ist.gol >= 30),
+  B('GOL_OTUZ', 'top', 'Gol kralı', '30 gol at', D => D.ist.gol >= 30, D => [D.ist.gol || 0, 30]),
   B('KEDI', 'kedi', 'Sahanın asıl sahibi', 'Kediyi sev', o => o.olay.kedi),
   B('MOLA', 'alt', 'Çay molası', 'Tribünde otur ve sahayı seyret', o => o.olay.otur),
   B('ESYA', 'esya', 'Kim düşürmüş bunu?', 'Kayıp bir eşya bul', D => D.esya.length > 0),
-  B('ESYA_HEPSI', 'esya', 'Kayıp eşya bürosu', 'Kayıp eşyaların hepsini bul', D => D.esya.length >= ESYALAR.length),
-  B('STADYUM', 'stad', 'Anahtar teslim', 'Stadyumun tamamını yenile', D => D.yapi.length >= YAPILAR.length),
+  B('ESYA_HEPSI', 'esya', 'Kayıp eşya bürosu', 'Kayıp eşyaların hepsini bul', D => D.esya.length >= ESYALAR.length, D => [D.esya.length, ESYALAR.length]),
+  B('STADYUM', 'stad', 'Anahtar teslim', 'Stadyumun tamamını yenile', D => D.yapi.length >= YAPILAR.length, D => [D.yapi.length, YAPILAR.length]),
+  B('USTA', 'usta', 'Elinin uzantısı', 'Bir aletin ustalığını 5 yap', D => ALETLER.some((_, i) => ustalik(D, i) >= 5), D => [Math.max(...ALETLER.map((_, i) => ustalik(D, i))), 5]),
+  B('FOTO', 'foto', 'Kulüp fotoğrafçısı', 'Fotoğraf modunda bir kare çek', o => o.olay.foto),
 ];
 export class Basarimlar {
   constructor(G) { this.G = G; this.olay = {}; this.var = new Set(); this.t = 0; try { const k = JSON.parse(localStorage.getItem(YER) || '{}'); this.var = new Set(k.var || []); this.olay = k.olay || {}; for (const i of this.var) window.MASA?.basarim?.(i); } catch { /* erişim kapalı */ } }

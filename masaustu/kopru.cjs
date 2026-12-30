@@ -6,5 +6,5 @@ try { const d = ipcRenderer.sendSync('kayit-oku'); if (d && d.an > +(localStorag
 let bitiyor = false; addEventListener('pagehide', () => { bitiyor = true; }, true); // oyunun kendi kapanış kaydından önce çalışır
 contextBridge.exposeInMainWorld('MASA', {
   kaydet() { const an = Date.now(), k = {}; for (const y of YER) k[y] = localStorage.getItem(y); localStorage.setItem(AN, an); if (bitiyor) ipcRenderer.sendSync('kayit-yaz', { an, k }); else ipcRenderer.send('kayit-yaz', { an, k }); },
-  basarim: id => ipcRenderer.send('basarim', String(id)), tamEkran: () => ipcRenderer.send('tam'), cik: () => ipcRenderer.send('cik'),
+  basarim: id => ipcRenderer.send('basarim', String(id)), tamEkran: () => ipcRenderer.send('tam'), cik: () => ipcRenderer.send('cik'), foto: m => ipcRenderer.send('foto', m),
 });

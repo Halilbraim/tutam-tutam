@@ -1,9 +1,11 @@
 // Klavye, fare ve dokunmatik. Oyun yalnız bu nesnenin alanlarını okur.
 import { t } from './dil.js';
 /** Yeniden atanabilen işler: [ad, varsayılan tuş, yedek tuş] */
-export const ISLER = { ileri: ['İleri', 'KeyW', 'ArrowUp'], geri: ['Geri', 'KeyS', 'ArrowDown'], sol: ['Sola', 'KeyA', 'ArrowLeft'], sag: ['Sağa', 'KeyD', 'ArrowRight'], kos: ['Koş', 'ShiftLeft', 'ShiftRight'], kes: ['Kes (fareden başka)', ''], dukkan: ['Dükkân', 'KeyE', 'Tab'], etki: ['Otur, şut çek, sev', 'KeyF'], alet: ['Önceki alet', 'KeyQ'], aletIleri: ['Sonraki alet', 'KeyR'] };
-const KOL = { yuru: 'L', kos: 'LT', kes: 'RT', dukkan: 'Y', etki: 'A', alet: 'LB', aletIleri: 'RB', menu: '≡' }, DUZEN = new Map(); try { navigator.keyboard?.getLayoutMap?.().then(m => { for (const [k, v] of m) DUZEN.set(k, v.toLocaleUpperCase()); }).catch(() => {}); } catch { /* desteklenmiyor */ }
+export const ISLER = { ileri: ['İleri', 'KeyW', 'ArrowUp'], geri: ['Geri', 'KeyS', 'ArrowDown'], sol: ['Sola', 'KeyA', 'ArrowLeft'], sag: ['Sağa', 'KeyD', 'ArrowRight'], kos: ['Koş', 'ShiftLeft', 'ShiftRight'], kes: ['Kes (ek tuş)', ''], dukkan: ['Dükkân', 'KeyE', 'Tab'], etki: ['Otur, şut çek, sev', 'KeyF'], alet: ['Önceki alet', 'KeyQ'], aletIleri: ['Sonraki alet', 'KeyR'], foto: ['Fotoğraf modu', 'KeyP'] };
+const KOL = { yuru: 'L', kos: 'LT', kes: 'RT', dukkan: 'Y', etki: 'A', alet: 'LB', aletIleri: 'RB', menu: '≡', fotoCik: 'B' }, DUZEN = new Map(); try { navigator.keyboard?.getLayoutMap?.().then(m => { for (const [k, v] of m) DUZEN.set(k, v.toLocaleUpperCase()); }).catch(() => {}); } catch { /* desteklenmiyor */ }
 const tusYazisi = k => ({ ShiftLeft: 'Shift', ShiftRight: t('Sağ Shift'), ControlLeft: 'Ctrl', ControlRight: t('Sağ Ctrl'), AltLeft: 'Alt', AltRight: 'AltGr', Space: t('Boşluk'), ArrowUp: t('Yukarı ok'), ArrowDown: t('Aşağı ok'), ArrowLeft: t('Sol ok'), ArrowRight: t('Sağ ok'), '': '—' })[k] ?? DUZEN.get(k) ?? k.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');
+/** Fareyle bakılan kipler */
+const BAKAR = k => k === 'oyun' || k === 'foto';
 export class Girdi {
   constructor(alan, G) {
     this.G = G; this.alan = alan; this.x = 0; this.y = 0; this.bx = 0; this.by = 0; this.kes = false; this.kos = false; this.tus = {}; this.dokun = false; this.duyar = 1;
@@ -12,9 +14,9 @@ export class Girdi {
       G.kol?.cihaz(false);
       if (this.bekleyen) { e.preventDefault(); e.stopPropagation(); const b = this.bekleyen; this.bekleyen = null; b(e.code); return; } if (e.code === 'Tab' && ['oyun', 'panel'].includes(G.kip)) e.preventDefault(); if (e.code.startsWith('Arrow') && ['baslik', 'panel', 'menu', 'son'].includes(G.kip) && !G.kapali && !(document.activeElement?.type === 'range' && /Left|Right/.test(e.code))) { e.preventDefault(); G.kol.git(...{ ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code]); return; } // dükkân tuşu: odağı düğmelere kaydırmasın
       if (e.repeat) { if (e.code === 'Space') e.preventDefault(); return; }
-      this.tus[e.code] = 1; if (this.isi(e.code) === 'kes' && G.kip === 'oyun') this.kesBas(); if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && G.kip === 'oyun') e.preventDefault();
+      this.tus[e.code] = 1; if (this.isi(e.code) === 'kes' && BAKAR(G.kip)) this.kesBas(); if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && BAKAR(G.kip)) e.preventDefault();
       if (e.code === 'Escape' && performance.now() - this.dustu < 450) return; // bu Esc'i tarayıcı kilidi açmaya kullandı, menü zaten açıldı
-      G.tusBas(e.code); if (e.code !== 'Escape' && G.kip === 'oyun') this.kilitle();
+      G.tusBas(e.code); if (e.code !== 'Escape' && BAKAR(G.kip)) this.kilitle();
     });
     addEventListener('keyup', e => { this.tus[e.code] = 0; });
     addEventListener('blur', () => this.birak());
@@ -22,8 +24,8 @@ export class Girdi {
     this.dustu = -1e9; this.istek = 0; this.sonIstek = 0; this.birakti = false;
     document.addEventListener('pointerlockchange', () => {
       const k = document.pointerLockElement === alan, vardi = this.kilit; this.kilit = k;
-      if (k) { this.istek = 0; if (G.kip !== 'oyun' && G.kip !== 'giris') this.coz(); return; }
-      if (vardi && !this.birakti && G.kip === 'oyun') { this.dustu = performance.now(); G.menuAc(); } this.birakti = false;
+      if (k) { this.istek = 0; if (!BAKAR(G.kip) && G.kip !== 'giris') this.coz(); return; }
+      if (vardi && !this.birakti && G.kip === 'oyun') { this.dustu = performance.now(); G.menuAc(); } else if (vardi && !this.birakti && G.kip === 'foto') { this.dustu = performance.now(); G.foto.kapat(); } this.birakti = false;
     });
     // Tam ekranda Esc'i de oyun alır: menü tam ekrandan çıkmadan açılır, dönüşte fare hemen kilitlenir
     document.addEventListener('fullscreenchange', () => { try { if (document.fullscreenElement) navigator.keyboard?.lock?.(['Escape'])?.catch?.(() => {}); else navigator.keyboard?.unlock?.(); } catch { /* desteklenmiyor */ } });
@@ -40,7 +42,7 @@ export class Girdi {
   basili(is) { return this.tuslar(is).some(k => this.tus[k]); }
   /** Atar; tuş başka bir işteyse iki iş tuşlarını değiştirir */
   ata(is, kod) { const { ayar } = this.G, a = ayar.tus = { ...ayar.tus }, eski = a[is] ?? ISLER[is][1], cakisan = this.isi(kod); if (cakisan && cakisan !== is) a[cakisan] = is === 'kes' || cakisan === 'kes' ? '' : eski; a[is] = kod; this.G.ayarYaz(); }
-  tusAdi(is) { if (this.G.kol?.var) return KOL[is] || ''; if (is === 'yuru') return ['ileri', 'sol', 'geri', 'sag'].map(k => tusYazisi(this.tuslar(k)[0])).join(' '); if (is === 'kes') return t('Sol tık'); if (is === 'menu') return 'Esc'; return tusYazisi(this.tuslar(is)[0] || ''); }
+  tusAdi(is) { if (this.G.kol?.var) return KOL[is] || ''; if (is === 'yuru') return ['ileri', 'sol', 'geri', 'sag'].map(k => tusYazisi(this.tuslar(k)[0])).join(' '); if (is === 'kes') return t('Sol tık'); if (is === 'menu' || is === 'fotoCik') return 'Esc'; return tusYazisi(this.tuslar(is)[0] || ''); }
   atanan(is) { return tusYazisi((this.G.ayar.tus || {})[is] ?? ISLER[is][1]); }
   /** "Basılı tutmadan kes" açıkken her basış kesmeyi açar ya da kapatır */
   kesBas() { if (this.G.ayar.kesAc) this.kesT = !this.kesT; }
@@ -52,7 +54,7 @@ export class Girdi {
   coz() { this.istek = 0; if (document.pointerLockElement) { this.birakti = true; document.exitPointerLock(); } this.birak(); }
   dokunAc() { if (!this.dokun) { this.dokun = true; document.body.classList.add('dokun'); } }
   bas(e) {
-    if (this.G.kip !== 'oyun') return;
+    if (!BAKAR(this.G.kip)) return;
     if (e.pointerType === 'touch') {
       this.dokunAc(); e.preventDefault();
       if (e.clientX < innerWidth * 0.42 && e.clientY > innerHeight * 0.3 && !this.cubuk) { this.cubuk = { id: e.pointerId, x: e.clientX, y: e.clientY }; this.cEl.style.left = e.clientX + 'px'; this.cEl.style.top = e.clientY + 'px'; this.cEl.classList.add('acik'); this.cEl.firstElementChild.style.transform = ''; this.jx = this.jy = 0; }
@@ -64,7 +66,7 @@ export class Girdi {
     if (e.button === 0) { this.fareD = true; this.kesBas(); }
   }
   oyna(e) {
-    if (this.G.kip !== 'oyun') return;
+    if (!BAKAR(this.G.kip)) return;
     if (e.pointerType === 'mouse' && e.button > -1) this.fareD = !!(e.buttons & 1); // bir tuş basılıyken ötekine basılır ya da bırakılırsa yalnız pointermove gelir
     if (e.pointerType === 'mouse' && !this.dokun) { this.bx += e.movementX * 0.0021 * this.duyar; this.by += e.movementY * 0.0021 * this.duyar * (this.G.ayar.ters ? -1 : 1); return; }
     const c = this.cubuk;

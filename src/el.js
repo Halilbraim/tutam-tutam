@@ -1,46 +1,57 @@
 // Eldivenli eller ve elde tutulan aletler (modeller: blender/el.py, blender/alet.py).
 // Kol her karede omza yönelir, bilek köşe gölgelendiricisinde bükülür; başparmak ve parmaklar makasın kollarını izler.
 import * as THREE from 'three';
-import { modelGeo, modelMalzeme, modelMesh } from './model.js';
+import { modelGeo, modelMalzeme, modelMesh, ESKI } from './model.js';
 
 const V = (...a) => new THREE.Vector3(...a), EGIK = 22 * Math.PI / 180;
 const YUMRUK = { p: V(0.022, -0.002 - 0.034 * Math.sin(EGIK), 0.046 + 0.034 * Math.cos(EGIK)), e: V(0, -Math.sin(EGIK), Math.cos(EGIK)) }, BILEK = { el_yumruk: YUMRUK, el_tirnak: YUMRUK, el_makas: { p: V(0.04, 0.029, 0.205), e: V(0, 0, 1) } };
 
 const KOSE = 'uniform mat4 uKA, uKB; uniform mat3 uBil; uniform float uUz; uniform vec3 uBp, uEks;\n';
-const DOKU = `uniform vec3 uBp, uEks;
+const DOKU = `uniform vec3 uBp, uEks; uniform float uEl;
 float elH(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float elG(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0, 1);
   return mix(mix(mix(elH(i), elH(i + e.yxx), f.x), mix(elH(i + e.xyx), elH(i + e.yyx), f.x), f.y), mix(mix(elH(i + e.xxy), elH(i + e.yxy), f.x), mix(elH(i + e.xyy), elH(i + 1.), f.x), f.y), f.z); }
 `;
-// Eldiven: deri avuç, kumaş sırt, aralarında dikiş; bilekten sonra örgü forma kolu
+// Eldiven: deri avuç ve parmaklar, kumaş sırt, çift sıra dikiş, cırtlı bilek bandı; ardından lastikli, örgü forma kolu.
+// Köşe kanalları blender/el.py'de: vR.r aşınma, vR.g parmak dikişi, vR.b başparmak yaması, vR.a gömülü gölge, vM.y kat derinliği, vM.z kumaş alanı
 const BOYA = `
   float mMetal = 0., mPuruz = .6, elY = 0.; vec3 kq = vNes - uBp; float kS = dot(kq, uEks); float ka = atan(dot(kq - uEks * kS, cross(uEks, vec3(1., 0., 0.))), kq.x);
-  vec3 ton = mr * 1.38; float al = vM.z, aw = fwidth(al) + .004;
-  if (kS < .0722) {
-    float dg = elG(vNes * 170.), di = elG(vNes * 560.); vec3 deri = vec3(.60, .285, .062) * (.80 + .28 * dg + .12 * di); float hd = .00055 * dg + .00022 * di, asin = 0.;
-    if (uGV > .5) { // gözenek, kırışık, parmak sırtında aşınma, aralarda kir
-      vec4 d1 = ucEksen(vNes * 7.5, vNn), d2 = ucEksen(vNes * 3.1 + .2, vNn), d3 = ucEksen(vNes * 1.4 + .6, vNn); float pt = d1.r - .5, cr = smoothstep(.15, .6, d2.g), kv = length(fwidth(vNn)) / max(length(fwidth(vNes)), 1e-5);
-      asin = smoothstep(45., 130., kv) * smoothstep(.40, .62, d2.b * .6 + d3.b * .4) * smoothstep(.55, .9, vR.a); deri = vec3(.53, .262, .070) * (.82 + .26 * dg) * (1. + pt * .75) * (1. + (d3.b - .5) * .55) * (1. - .38 * cr);
-      deri = mix(deri, vec3(.66, .43, .20) * (1. + pt * .5), asin * .55); deri *= mix(vec3(.50, .42, .34), vec3(1.), smoothstep(.15, .85, vR.a)); hd = .00035 * dg + pt * .0008 - cr * .0008; di = .5 + pt; }
-    float dk = (1. - smoothstep(.5, 1.6, fwidth(vNes.z * 2500.))) * sin(vNes.y * 2500. + vNes.x * 700.) * sin(vNes.z * 2500. - vNes.x * 700.); vec3 kumas = vec3(.050, .054, .060) * (1. + .35 * dk); if (uGV > .5) { vec4 k1 = ucEksen(vNes * 2.2 + .4, vNn); kumas *= .75 + .6 * k1.b; } float hk = .00016 * dk;
-    float k = smoothstep(.5 - aw, .5 + aw, al); mr = mix(deri, kumas, k); elY = mix(hd, hk, k); mPuruz = mix(.50 + .22 * di - .08 * asin, .93, k);
-    float bi = 1. - smoothstep(.0, .045, abs(al - .5)); mr *= 1. - .45 * bi; elY -= .0006 * bi;                       // birleşim yeri
-    float sr = 1. - smoothstep(.022, .022 + aw, abs(al - .40)), ip = sr * smoothstep(.30, .42, abs(fract((vNes.z - vNes.y * .8) * 230.) - .5) + .12); mr = mix(mr, vec3(.72, .64, .46), ip * .9); elY += .0005 * ip;
-    float ag = smoothstep(.0600, .0606, kS); mr = mix(mr, uTakimB * .8, ag); elY = mix(elY, .0005 * sin(ka * 60.), ag); mPuruz = mix(mPuruz, .85, ag);
+  float kat = vM.y - .5, cuk = clamp(-kat * 2., 0., 1.), px = max(length(fwidth(vNes)), 1e-6), yak = 1. - smoothstep(.0005, .0014, px); 
+  vec4 d1 = vec4(.5, 0., .5, .5), d2 = d1, d3 = d1; if (uGV > .5) { d1 = ucEksen(vNes * 11., vNn); d2 = ucEksen(vNes * 4.1 + .2, vNn); d3 = ucEksen(vNes * 1.6 + .6, vNn); }
+  if (kS < .0700) {
+    float sd = (vR.g - .5) * .012, sy = (vR.b - .5) * .012, sa = (vM.z - .5) * .03, boyu = uEl > .5 ? vNes.z : vNes.y > .046 ? vNes.y : atan(vNes.z, vNes.x + .004) * .031;
+    // deri: ince gözenek, geniş ton oynaması, kıvrımda koyulaşma, uçta parlayan aşınma, çimin yeşil lekesi
+    float gz = elG(vNes * 950.) * yak, dg = elG(vNes * 210.), ton = (d3.b - .5) * .34 + (d2.b - .5) * .26 + (elG(vNes * 46.) - .5) * .22, as = vR.r * smoothstep(.35, .75, d2.b * .5 + d3.b * .3 + dg * .35);
+    vec3 deri = vec3(.500, .292, .118) * (1. + ton) * (.93 + .12 * dg + .10 * (gz - .5)); deri = mix(deri, vec3(.60, .42, .23) * (1. + ton * .5), as * .45);
+    deri = mix(deri, deri * vec3(.42, .56, .22), vR.r * smoothstep(.42, .70, elG(vNes * 58. + 7.) * .7 + dg * .3) * .62); deri *= 1. - .30 * smoothstep(.12, .55, d2.g) * yak; deri *= mix(1., .42, cuk); deri *= mix(vec3(.46, .36, .28), vec3(1.), smoothstep(.10, .80, vR.a));
+    float hd = .00016 * gz + .00022 * (d1.r - .5) - .0004 * d2.g;
+    // kumaş: iki yönlü esnek dokuma
+    float ork = (1. - smoothstep(.5, 1.7, px * 2600.)), dk = ork * sin(vNes.y * 2600. + vNes.x * 900.) * sin(vNes.z * 2600. - vNes.x * 900.); vec3 kumas = vec3(.030, .034, .042) * (1. + .40 * dk) * (.80 + .50 * d3.b) * mix(1., .55, cuk) * (.55 + .45 * smoothstep(.1, .8, vR.a)); float hk = .00016 * dk;
+    float k = smoothstep(-px, px, sa); vec3 c = mix(deri, kumas, k); elY = mix(hd, hk, k); mPuruz = mix(.62 - .10 * as + .16 * (d1.r - .5) + .12 * cuk, .92, k);
+    // dikişler: iz (oluk) ve üstünde kesik kesik iplik
+    float iz = 0., ip = 0.; vec2 y1 = vec2(sd, boyu), y2 = vec2(sy, vNes.x + vNes.y - vNes.z), y3 = vec2(sa + .0026, boyu * .9 + vNes.x * .5);
+    for (int i = 0; i < 3; i++) { vec2 q = i == 0 ? y1 : i == 1 ? y2 : y3; float en = i == 2 ? 1. - .0 * k : 1. - k, v = abs(q.x); iz = max(iz, en * (1. - smoothstep(.0003, .0016, v))); float dl = abs(fract(q.y * 310.) - .5) * 2.; ip = max(ip, en * (1. - smoothstep(.00042 - px * .5, .00042 + px, v)) * (1. - smoothstep(.70 - px * 310., .70 + px * 310., dl))); }
+    float bi = 1. - smoothstep(.0, .0009 + px, abs(sa)); c *= (1. - .42 * iz) * (1. - .55 * bi); elY -= .00035 * iz + .0005 * bi; c = mix(c, vec3(.70, .62, .45) * (.55 + .45 * vR.a), ip * .92); elY += .00055 * ip; mPuruz = mix(mPuruz, .8, ip);
+    // bilek: lastikli kumaş, cırtlı bant, bandın ucundaki takım renkli dil, ağızda biye
+    float bn = smoothstep(.0268, .0268 + px, kS) * (1. - smoothstep(.0467 - px, .0467, kS)), uc = abs(ka - 1.95), dil = bn * (1. - smoothstep(.17, .17 + px * 30., uc)) * step(ka, 2.2);
+    if (kS > .0) { float cz = elG(vNes * 700.); vec3 bant = vec3(.018, .019, .022) * (.75 + .5 * cz); float kn = min(kS - .0268, .0467 - kS), bd = (1. - smoothstep(.0003, .0003 + px, abs(kn - .0022))) * step(.35, fract(ka * 13.)); bant = mix(bant, vec3(.16, .165, .17), bd * .8);
+      vec3 dl = mix(uTakimA * .85, uTakimB * .85, step(.5, fract((kS - .0268) * 50.26))) * (.9 + .15 * cz); bant = mix(bant, dl, dil); c = mix(c, bant, bn); elY = mix(elY, .0003 * cz + .0003 * bd, bn); mPuruz = mix(mPuruz, .88, bn); c *= 1. - .5 * (1. - smoothstep(.0, .0012, abs(kS - .0262))) - .5 * (1. - smoothstep(.0, .0012, abs(kS - .0473))); }
+    float ag = smoothstep(.0612, .0612 + px, kS); c = mix(c, vec3(.022, .024, .030) * (.8 + .4 * sin(ka * 130.) * ork), ag); elY = mix(elY, .0003 * sin(ka * 130.) * ork, ag); mr = c;
   } else {
-    float lst = 1. - smoothstep(.1135, .1145, kS), b1 = smoothstep(.148, .1486, kS) - smoothstep(.170, .1706, kS), b2 = smoothstep(.182, .1826, kS) - smoothstep(.204, .2046, kS);
-    float v = abs(fract(ka * 27.) - .5), or = (1. - smoothstep(.18, .5, fwidth(kS * 400.) + fwidth(ka * 13.))) * sin((kS * 400. + v * 1.5) * 6.2832); mr = mix(uTakimB, uTakimA, clamp(lst + b1 + b2, 0., 1.)) * (.86 + .14 * or) * (1. - .22 * smoothstep(.36, .5, v));
-    float rb = sin(ka * 46.); mr *= mix(1., .82 + .18 * rb, lst); elY = mix(.00030 * or - .0003 * smoothstep(.3, .5, v), .0008 * rb, lst); mPuruz = .95; mr *= .72 + .28 * smoothstep(.0722, .080, kS);
-  }
-  mr *= ton;`;
-const KABART = `vec3 eX = dFdx(-vViewPosition), eYy = dFdy(-vViewPosition); float hX = dFdx(elY), hY = dFdy(elY); vec3 r1 = cross(eYy, normal), r2 = cross(normal, eX); float dt = dot(eX, r1);
+    // forma kolu: 1x1 lastik, sonra düz örgü; her ilmek bir "V"
+    float lst = 1. - smoothstep(.1150, .1162, kS), kb = kS + kat * .004, b1 = smoothstep(.148, .1484, kb) - smoothstep(.168, .1684, kb), b2 = smoothstep(.180, .1804, kb) - smoothstep(.200, .2004, kb);
+    float sut = ka * 34., v = abs(fract(sut) - .5), ork = 1. - smoothstep(.25, .75, max(fwidth(kS * 520.), fwidth(ka * 34.) * step(fwidth(ka), 1.))), sr = kS * 520. + v * 1.7, il = mix(.5, .5 + .5 * sin(sr * 6.2832), ork) * mix(1., 1. - .75 * smoothstep(.30, .5, v), ork);
+    vec3 ipl = mix(uTakimB, uTakimA, clamp(b1 + b2, 0., 1.)), lr = mix(uTakimA, uTakimB, step(.1085, kS) + step(kS, .0765)); float rb = .5 + .5 * cos(ka * 44.);
+    mr = mix(ipl * (.70 + .46 * il), lr * (.42 + .62 * rb) * (.88 + .16 * il), lst); mr *= 1. + (d3.b - .5) * .20 + (elG(vNes * 900.) - .5) * .12 * yak; // iplik tüyü
+    elY = mix(.00026 * il, .0009 * rb + .0001 * il, lst); mPuruz = .96; mr *= mix(1., .34, smoothstep(.0, .85, cuk) * (1. - lst)) * (1. + .16 * max(kat, 0.) * 2.); mr *= smoothstep(.0690, .0790, kS) * .55 + .45; mr *= .60 + .40 * smoothstep(.1170, .1230, kS) * (1. - lst) + .40 * lst; mr *= .6 + .4 * smoothstep(.15, .85, vR.a);
+  }`;const KABART = `vec3 eX = dFdx(-vViewPosition), eYy = dFdy(-vViewPosition); float hX = dFdx(elY), hY = dFdy(elY); vec3 r1 = cross(eYy, normal), r2 = cross(normal, eX); float dt = dot(eX, r1);
   normal = normalize(abs(dt) * normal - sign(dt) * (clamp(hX, -.0006, .0006) * r1 + clamp(hY, -.0006, .0006) * r2));`;
 
 const _q = new THREE.Quaternion(), _q0 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _v = V(), _d = V();
 /** Bir el. Sağ el olarak modellenir; `sol` aynalar. */
 export class El {
   constructor(ad = 'el_yumruk', sol = false) {
-    const b = this.b = BILEK[ad], u = this.u = { uKA: { value: new THREE.Matrix4() }, uKB: { value: new THREE.Matrix4() }, uBil: { value: new THREE.Matrix3() }, uBp: { value: b.p }, uEks: { value: b.e }, uUz: { value: 1 } };
+    const b = this.b = BILEK[ad], u = this.u = { uKA: { value: new THREE.Matrix4() }, uKB: { value: new THREE.Matrix4() }, uBil: { value: new THREE.Matrix3() }, uBp: { value: b.p }, uEks: { value: b.e }, uUz: { value: 1 }, uEl: { value: ad === 'el_makas' ? 1 : 0 } };
     this.g = new THREE.Mesh(modelGeo(ad), modelMalzeme({ ad: 'el', u, vt: KOSE, ft: DOKU, boya: BOYA, f: KABART,
       n: 'float kolW = smoothstep(-.014, .052, dot(position - uBp, uEks)); objectNormal = normalize(mix(objectNormal, uBil * objectNormal, kolW));',
       v: 'transformed += aMat.x * ((uKA * vec4(position, 1.)).xyz - position) + aMat.w * ((uKB * vec4(position, 1.)).xyz - position) + uEks * max(dot(position - uBp, uEks) - .22, 0.) * (uUz - 1.); transformed = mix(transformed, uBil * (transformed - uBp) + uBp, kolW);' }));
@@ -66,30 +77,45 @@ const uzan = p => p <= 0 || p >= 1 ? 0 : p < 0.13 ? 1 - (1 - p / 0.13) ** 2 : 1 
 /** Kırptığı tutamı kendine çeker: kapanınca küçük bir geri silkinme */
 const silk = p => p < 0.13 || p > 0.55 ? 0 : Math.sin((p - 0.13) / 0.42 * Math.PI);
 
+// ---- El aletlerinin çeliği ve ahşabı
+/** Ahşap sapın uzandığı doğrultu: ahşap renkli köşelerin dağılımından (x aynalı, çift saplı makaslar için). Damarlar buna paralel gider. */
+function damar(g) {
+  const P = g.attributes.position, R = g.attributes.aRenk.array, M = g.attributes.aMat.array, l = []; for (let i = 0; i < P.count; i += 3) { const r = R[i * 4], y = R[i * 4 + 1], b = R[i * 4 + 2]; if (M[i * 4] < 100 && r > 90 && y > r * 0.35 && y < r * 0.8 && b < r * 0.55) l.push([Math.abs(P.getX(i)), P.getY(i), P.getZ(i)]); }
+  if (l.length < 40) return V(0, 0, 0); const o = [0, 1, 2].map(k => l.reduce((t, q) => t + q[k], 0) / l.length), v = V(0.4, 0.5, 0.6), u = V(); for (let n = 0; n < 24; n++) { u.set(0, 0, 0); for (const q of l) { const a = q[0] - o[0], b = q[1] - o[1], c = q[2] - o[2], k = a * v.x + b * v.y + c * v.z; u.x += a * k; u.y += b * k; u.z += c * k; } v.copy(u).normalize(); } return v;
+}
+const ALET_FT = ESKI + 'uniform vec3 uDamar;\n', ALET_RENK = `vec3 aP = vec3(abs(vNes.x), vNes.yz); float aL = dot(aP, uDamar), aMt = smoothstep(.4, .7, vM.x), aAh = 0.; vec3 aY = aP - uDamar * aL; if (uGV > .5) {
+  if (aMt > .01) { float fc = eg(vec3(vNes.x * 260., vNes.y * 900., vNes.z * 70.)), ln = eg(vNes * 34.) * .6 + eg(vNes * 110.) * .4, cz2 = smoothstep(.80, .93, eg(vec3(vNes.x * 60., vNes.y * 60., vNes.z * 700.))); mr *= mix(vec3(1.), vec3(1.05, 1., .90) * (.66 + .46 * fc), aMt); mr = mix(mr, mr * vec3(.50, .47, .36), aMt * smoothstep(.52, .78, ln) * .42); mr = mix(mr, vec3(.78), aMt * cz2 * .35); }
+  aAh = dot(uDamar, uDamar) * (1. - aMt) * step(.35, vR.r) * smoothstep(.30, .40, vR.g / max(vR.r, .01)) * (1. - smoothstep(.80, .9, vR.g / max(vR.r, .01))) * (1. - smoothstep(.5, .6, vR.b / max(vR.r, .01)));
+  if (aAh > .01) { float g1 = eg(aY * 330. + aL * 7.), g2 = eg(aY * 950. + aL * 34.), g3 = eg(aY * 90. + aL * 3.), pr = smoothstep(.66, .84, g2); mr = mix(mr, mr * vec3(.92, .98, 1.12) * (.52 + .55 * g1 + .30 * g3 + .16 * g2) * (1. - .38 * pr), aAh); } }`;
+const ALET_F = `if (uGV > .5 && aMt > .01) { vec3 aq = vec3(vNes.x * 260., vNes.y * 900., vNes.z * 70.); normal = normalize(normal + (vec3(eg(aq), eg(aq + 19.), eg(aq + 37.)) - .5) * .13 * aMt); }`;
+const sakli = new Map();
+/** Elde tutulan alet: fırçalanmış, yer yer çim lekeli çelik ve damarlı ahşap sap */
+function aletMesh(ad) { if (!sakli.has(ad)) sakli.set(ad, modelMalzeme({ ad: 'alet', ft: ALET_FT, u: { uEski: { value: 0 }, uDamar: { value: damar(modelGeo(ad)) } }, renk: ALET_RENK, f: ALET_F })); return modelMesh(ad, sakli.get(ad)); }
+
 // Kamera uzayı: -z ileri. oyna(p, t, calis): p kesme anından beri geçen pay (0-1, 0 = bekliyor)
 export const EL_ALETI = {
   tirnak() {
-    const el = new El('el_tirnak'), alt = modelMesh('tirnak_alt'), ust = modelMesh('tirnak_ust'), kol = modelMesh('tirnak_kol'), alet = grup(alt, ust, kol); alet.position.set(-0.004, 0.052, -0.002); kol.position.set(0, 0.0125, -0.095);
+    const el = new El('el_tirnak'), alt = aletMesh('tirnak_alt'), ust = aletMesh('tirnak_ust'), kol = aletMesh('tirnak_kol'), alet = grup(alt, ust, kol); alet.position.set(-0.004, 0.052, -0.002); kol.position.set(0, 0.0125, -0.095);
     const mil = V(-0.004, 0.0645, -0.097), T = new THREE.Matrix4().makeTranslation(mil), G = new THREE.Matrix4().makeTranslation(mil.clone().negate()), g = grup(alet, el.g);
     return { g, eller: [el], oyna(p) { const k = kirp(p), r = uzan(p), s = silk(p), a = -0.05 - 0.21 * k; kol.rotation.x = a; ust.rotation.x = 0.03 * (1 - k); alt.rotation.x = -0.02 * (1 - k); el.u.uKB.value.copy(T).multiply(_m.makeRotationX((a + 0.26) * 0.92)).multiply(G); g.position.set(0.118 - 0.05 * r, -0.142 - 0.03 * r + 0.012 * s, -0.385 - 0.115 * r + 0.03 * s); g.rotation.set(-0.16 - 0.16 * r + 0.10 * s, 0.34 + 0.05 * r, 0.10 + 0.05 * s); } };
   },
   kagit() {
-    const el = new El('el_makas'), a = modelMesh('makas_a'), b = modelMesh('makas_a'), g = grup(a, b, modelMesh('makas_pim'), el.g); b.scale.set(-1, -1, 1);
+    const el = new El('el_makas'), a = aletMesh('makas_a'), b = aletMesh('makas_a'), g = grup(a, b, aletMesh('makas_pim'), el.g); b.scale.set(-1, -1, 1);
     return { g, eller: [el], oyna(p) { const k = kirp(p), r = uzan(p), s = silk(p), ac = 0.015 + 0.25 * k; a.rotation.y = ac; b.rotation.y = -ac; el.u.uKA.value.makeRotationY(ac - 0.15); el.u.uKB.value.makeRotationY(0.15 - ac); g.position.set(0.085 - 0.035 * r, -0.128 - 0.035 * r + 0.012 * s, -0.40 - 0.12 * r + 0.035 * s); g.rotation.set(-0.02 - 0.14 * r + 0.10 * s, 0.24 + 0.05 * r, -0.10 + 0.07 * s); } };
   },
   cim() {
-    const yari = s => { const el = new El().tut([0.0615, 0, 0.222], [-0.172, 0, -0.985], [0.62, 0.78, 0.1]), m = modelMesh('cim_a'), h = grup(m, el.g); if (s < 0) { h.scale.x = -1; m.scale.y = -1; el.solda = true; } return [h, el]; };
-    const [a, e1] = yari(1), [b, e2] = yari(-1), g = grup(a, b, modelMesh('cim_pim'));
+    const yari = s => { const el = new El().tut([0.0615, 0, 0.222], [-0.172, 0, -0.985], [0.62, 0.78, 0.1]), m = aletMesh('cim_a'), h = grup(m, el.g); if (s < 0) { h.scale.x = -1; m.scale.y = -1; el.solda = true; } return [h, el]; };
+    const [a, e1] = yari(1), [b, e2] = yari(-1), g = grup(a, b, aletMesh('cim_pim'));
     return { g, eller: [e1, e2], oyna(p) { const k = kirp(p), r = uzan(p), s = silk(p), ac = 0.02 + 0.27 * k; a.rotation.y = ac; b.rotation.y = -ac; g.position.set(0.02, -0.195 - 0.035 * r + 0.015 * s, -0.60 - 0.13 * r + 0.04 * s); g.rotation.set(0.22 - 0.12 * r + 0.08 * s, 0.05, 0.03 * s); } };
   },
   orak() {
-    const el = new El().tut([0, -0.012, 0], [0, 1, 0], [0.12, 0, 1]), m = grup(modelMesh('orak'), el.g), g = grup(m); m.rotation.set(-1.15, 0, 0.15);
+    const el = new El().tut([0, -0.012, 0], [0, 1, 0], [0.12, 0, 1]), m = grup(aletMesh('orak'), el.g), g = grup(m); m.rotation.set(-1.15, 0, 0.15);
     return { g, eller: [el], oyna(p) { // savur, sonunda bileği çevir, kaldırarak geri gel
       const q = p > 0 && p < 1 ? p : 0, ileri = q < 0.62, s = ileri ? q / 0.62 : 1 - yum((q - 0.62) / 0.38), e = ileri ? yum(s) : s, i = Math.sin(Math.min(1, s) * Math.PI), don = q ? (ileri ? 0 : Math.sin((q - 0.62) / 0.38 * Math.PI)) : 0;
       g.position.set(0.26 - 0.62 * e, -0.27 - 0.09 * i + 0.10 * don, -0.52 - 0.17 * i); g.rotation.set(0.10 * i + 0.22 * don, -0.10 + 1.02 * e, 0.10 + 0.30 * i - 0.35 * don); } };
   },
   tirpan() {
-    const e1 = new El().tut([0.392, -0.018, -0.349], [-0.018, 0.078, -0.027], [0.1, 0, 1]), e2 = new El('el_yumruk', true).tut([0.223, -0.217, -0.8545], [-0.051, 0.0825, -0.017], [-0.25, 0, 1]), g = grup(modelMesh('tirpan'), e1.g, e2.g);
+    const e1 = new El().tut([0.392, -0.018, -0.349], [-0.018, 0.078, -0.027], [0.1, 0, 1]), e2 = new El('el_yumruk', true).tut([0.223, -0.217, -0.8545], [-0.051, 0.0825, -0.017], [-0.25, 0, 1]), g = grup(aletMesh('tirpan'), e1.g, e2.g);
     return { g, eller: [e1, e2], oyna(p, t) { const q = p > 0 && p < 1 ? p : 0, ileri = q < 0.62, s = ileri ? q / 0.62 : 1 - yum((q - 0.62) / 0.38), e = ileri ? yum(s) : s, i = Math.sin(Math.min(1, s) * Math.PI), kal = q ? (ileri ? 0 : Math.sin((q - 0.62) / 0.38 * Math.PI)) : 0;
       g.position.set(-0.03 + 0.03 * e, 0.01 - 0.05 * i * (ileri ? 1 : 0) + 0.05 * kal, 0.02 * i); g.rotation.set(0.02 * i + 0.045 * kal, -0.40 + 0.98 * e, (ileri ? 0.07 * i : 0) - 0.10 * kal); } };
   },

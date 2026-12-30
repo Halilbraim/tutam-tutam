@@ -31,7 +31,10 @@ Türkçe ve İngilizce. Playable in English: the language follows your browser a
 - **Bilgisayarına göre görüntü.** İlk açılışta kısa bir ölçümle kalite kendiliğinden seçilir. Menüden Ultra, Yüksek, Orta ya da Düşük yapabilirsin. Ekran kartı yetişemezse çözünürlük oyun sırasında kendiliğinden biraz iner, rahatlayınca geri çıkar.
 - **Mola.** Kenardaki topu sür ya da şut çek, gol atarsan küçük bir harçlık gelir. Yedek kulübesine ve taburelere oturabilirsin.
 - **Bulunacaklar.** Altın tutamlar ve çimin altında kaybolmuş 16 eşya.
-- **28 başarım.** Sezon ya da kayıt silinse de kalır.
+- **30 başarım.** Sezon ya da kayıt silinse de kalır.
+- **Alet ustalığı.** Bir aletle ne kadar çok kesersen o kadar hızlanır, beş basamak. Sezon bitince de silinmez.
+- **Fotoğraf modu.** `P` ile oyun durur, kamera sahanın üstünde serbestçe uçar, kare PNG olarak kaydedilir.
+- **Takım renginde arayüz.** Seçtiğin renkler menülere, formana ve stadyuma işler.
 - **Müzik.** Her sezonun kendi parçası var. Müzik, efekt ve ortam sesi ayrı ayrı ayarlanır.
 - **Ayarlar.** Görüş açısı, fare hızı, gösterge boyu, tuş değiştirme ve oyun kolu desteği.
 - **Sezonlar.** Saha bitince kupa kazanırsın, çim yeniden uzar: yaz, sonbahar, gece maçı, kış.
