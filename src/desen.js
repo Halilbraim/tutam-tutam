@@ -1,10 +1,11 @@
+import { t } from './dil.js';
 // Desen siparişlerinin hesabı. Her hücrede biçilme yönü (0-7) zaten kayıtlıdır; desen o yönlerin nasıl dizileceğini söyler.
 // Ekran kodu yoktur, test/desen.mjs tarayıcısız dener.
 import { GX, GZ, K2X, K2Z, H, EN, BOY, yonKod } from './saha.js';
 import { aletBilgi, deger, kesHizi, Z } from './ekonomi.js';
 
 export const DESENLER = {
-  dama: { ad: 'Damalı desen', el: true }, serit: { ad: 'Düz şeritler' }, capraz: { ad: 'Çapraz şeritler' }, halka: { ad: 'İç içe halkalar' },
+  dama: { ad: t('Damalı desen'), el: true }, serit: { ad: t('Düz şeritler') }, capraz: { ad: t('Çapraz şeritler') }, halka: { ad: t('İç içe halkalar') },
 };
 const K = Math.SQRT1_2;
 

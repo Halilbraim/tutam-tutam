@@ -1,3 +1,4 @@
+import { t as cev } from './dil.js';
 // Çim alım makinesi. Tekneye çim atılınca çalışır, çim bitince durur: yürüyen bant, volan, pres pistonu, ibre, ikaz lambası, çıkan balya ve kiosk ekranı.
 import * as THREE from 'three';
 import { tuval } from './yap.js';
@@ -37,10 +38,10 @@ export class SatisMakineleri {
   ekran(deger, torba, boy, zorla) {
     const kazanc = this.son?.t > 0 ? this.son.p : 0, an = `${Math.floor(deger)}|${torba}|${kazanc}`; const t = performance.now(); if (!zorla && (an === this._an || t - (this._t || 0) < 120)) return; this._an = an; this._t = t; // makine biçerken her karede yeniden çizilmesin
     const c = this.ek.getContext('2d'); c.fillStyle = kazanc ? '#f6c945' : '#07150d'; c.fillRect(0, 0, 512, 320); c.textAlign = 'center'; c.textBaseline = 'middle';
-    if (kazanc) { c.fillStyle = '#17301f'; c.font = `700 60px ${DAR}`; c.fillText('SATILDI', 256, 70); c.font = `800 170px ${DAR}`; c.fillText('+' + para(kazanc), 256, 180, 480); }
+    if (kazanc) { c.fillStyle = '#17301f'; c.font = `700 60px ${DAR}`; c.fillText(cev('SATILDI'), 256, 70); c.font = `800 170px ${DAR}`; c.fillText('+' + para(kazanc), 256, 180, 480); }
     else {
-      c.fillStyle = '#6fe08a'; c.font = `700 40px ${DAR}`; c.fillText(torba ? 'TORBANIN DEĞERİ' : 'ÇİM ALINIR', 256, 62); c.fillStyle = '#f6c945'; c.font = `800 112px ${DAR}`; c.fillText(torba ? para(deger) : 'HOŞ GELDİN', 256, 158, 480);
-      c.fillStyle = '#1d3a28'; c.fillRect(50, 246, 412, 26); c.fillStyle = '#6fe08a'; c.fillRect(50, 246, 412 * Math.min(1, boy ? torba / boy : 0), 26); c.fillStyle = '#8fb59a'; c.font = `700 28px ${DAR}`; c.fillText(`${sayi(torba)} tutam`, 256, 296);
+      c.fillStyle = '#6fe08a'; c.font = `700 40px ${DAR}`; c.fillText(cev(torba ? 'TORBANIN DEĞERİ' : 'ÇİM ALINIR'), 256, 62); c.fillStyle = '#f6c945'; c.font = `800 112px ${DAR}`; c.fillText(torba ? para(deger) : cev('HOŞ GELDİN'), 256, 158, 480);
+      c.fillStyle = '#1d3a28'; c.fillRect(50, 246, 412, 26); c.fillStyle = '#6fe08a'; c.fillRect(50, 246, 412 * Math.min(1, boy ? torba / boy : 0), 26); c.fillStyle = '#8fb59a'; c.font = `700 28px ${DAR}`; c.fillText(cev('{} tutam', sayi(torba)), 256, 296);
     }
     this.ekT.needsUpdate = true;
   }

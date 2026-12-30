@@ -1,3 +1,4 @@
+import { t } from './dil.js';
 // Sahanın kendisi: 115,2 × 72 m, zorluğa göre 1,3 / 3,3 / 13,3 milyon hücre. Bir hücre = bir tutam çim.
 // Bu dosyada ekran kodu yoktur; test/saha.mjs onu tarayıcısız dener.
 
@@ -20,8 +21,8 @@ export const DIK = 128, ALTIN = 64;
 export const SAHA = { x: 52.5, z: 34, yuvarlak: 9.15, cezaX: 16.5, cezaZ: 20.16, altiX: 5.5, altiZ: 9.16, nokta: 11 };
 
 export const BOLGELER = [
-  'Orta yuvarlak', 'Batı ceza sahası', 'Doğu ceza sahası',
-  'Kuzeybatı çeyreği', 'Kuzeydoğu çeyreği', 'Güneybatı çeyreği', 'Güneydoğu çeyreği', 'Saha kenarı',
+  t('Orta yuvarlak'), t('Batı ceza sahası'), t('Doğu ceza sahası'),
+  t('Kuzeybatı çeyreği'), t('Kuzeydoğu çeyreği'), t('Güneybatı çeyreği'), t('Güneydoğu çeyreği'), t('Saha kenarı'),
 ];
 
 export function bolgeBul(x, z) {

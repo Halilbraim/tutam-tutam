@@ -15,22 +15,23 @@
 <div id="hud">
   <div id="ust-sol"><div id="para">₺0</div><button id="hedef" type="button"><span id="hedef-ad"></span><span class="cizgi"><i id="hedef-dolu"></i></span><span id="hedef-say"></span></button><div id="gorev" hidden><span id="gorev-ad"></span><span class="cizgi"><i id="gorev-dolu"></i></span><span id="gorev-say"></span></div></div>
   <div id="pano"><b id="yuzde">%0,0000</b><span id="say"></span><span class="cizgi"><i id="pano-dolu"></i></span></div>
-  <div id="ust-sag"><canvas id="harita" width="256" height="160"></canvas><div class="dugmeler"><button type="button" data-is="dukkan" class="ana">Dükkân<kbd>E</kbd></button><button type="button" data-is="menu" aria-label="Menü"></button></div></div>
+  <div id="ust-sag"><canvas id="harita" width="256" height="160"></canvas><div class="dugmeler"><button type="button" data-is="dukkan" class="ana"><span data-t="Dükkân">Dükkân</span><kbd data-tus="dukkan">E</kbd></button><button type="button" data-is="menu" data-ta="Menü" aria-label="Menü"></button></div></div>
   <div id="ritim"></div>
-  <div id="imlec"></div>
-  <button id="etki" type="button" data-is="etki" hidden><kbd>F</kbd><span></span></button>
+  <div id="imlec"></div><svg id="halka" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18"/><circle cx="22" cy="22" r="18" pathLength="100"/></svg><div id="arti"></div>
+  <button id="etki" type="button" data-is="etki" hidden><kbd data-tus="etki">F</kbd><span></span></button>
+  <div id="ipucu" hidden></div><div id="basari"></div><div id="kare" hidden></div>
   <div id="ok"><i></i><span></span></div>
   <div id="torba"><img id="alet-resim" alt=""><div class="ic"><div class="satir"><span id="alet-ad"></span><span id="torba-say"></span></div><div class="cizgi"><i id="torba-dolu"></i></div><div id="torba-deger"></div></div></div>
   <div id="bildirim"></div>
-  <div id="cubuk"><i></i></div><button id="kes" type="button">KES</button>
+  <div id="cubuk"><i></i></div><button id="kes" type="button" data-t="KES">KES</button>
 </div>
 
-<div id="perde"></div><div id="gec">Geçmek için tıkla</div>
-<section id="baslik" class="ekran"><h1>TUTAM <br>TUTAM</h1><p id="slogan">Koca stadyum, milyonlarca tutam çim <br>ve elinde bir tırnak makası.</p><div id="takim-sec"><p id="takim-baslik"></p><div id="takimlar"></div></div><div id="zorluk"></div><div class="dugmeler"><button type="button" class="ana" data-is="basla" id="basla">Başla</button><button type="button" data-is="menu">Ayarlar</button></div></section>
-<section id="panel" class="ekran"><header><nav id="sekmeler"></nav><div id="cuzdan"></div><button type="button" data-is="kapat" aria-label="Kapat"></button></header><div id="icerik"></div></section>
+<div id="perde"></div><div id="gec" data-t="Geçmek için tıkla">Geçmek için tıkla</div>
+<section id="baslik" class="ekran"><h1><img src="/src/logo.webp" alt="TUTAM TUTAM"></h1><p id="slogan" data-t="Koca stadyum, milyonlarca tutam çim ve elinde bir tırnak makası.">Koca stadyum, milyonlarca tutam çim ve elinde bir tırnak makası.</p><div id="takim-sec"><p id="takim-baslik"></p><div id="takimlar"></div></div><div id="zorluk"></div><div class="dugmeler"><button type="button" class="ana" data-is="basla" id="basla">Başla</button><button type="button" data-is="menu" data-t="Ayarlar">Ayarlar</button><button type="button" data-is="emek" data-t="Emeği geçenler">Emeği geçenler</button><button type="button" id="cik" data-is="cik" data-t="Çık" hidden>Çık</button></div></section><div id="surum"></div>
+<section id="panel" class="ekran"><nav id="sekmeler"></nav><div id="panel-ana"><header><h2 id="panel-ad"></h2><div id="cuzdan"></div><button type="button" data-is="kapat" data-ta="Kapat" aria-label="Kapat"></button></header><div id="icerik"></div></div></section>
 <section id="menu" class="ekran kucuk"></section>
 <section id="son" class="ekran kucuk"></section>
-<div id="yukleniyor">Çimler uzuyor…</div>
+<div id="yukleniyor"><span>TUTAM TUTAM</span><i></i></div>
 <script type="module" src="/src/ana.js"></script>
 </body>
 </html>

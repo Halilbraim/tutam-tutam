@@ -17,10 +17,10 @@ export const kayit = {
   },
   yaz(D, saha) {
     D.son = Date.now(); const m = paketle(D, saha.yaz());
-    try { try { localStorage.setItem(YUVA[this.sira], m); } catch { localStorage.removeItem(YUVA[this.sira]); localStorage.setItem(YUVA[this.sira], m); } this.sira = 1 - this.sira; this.bozuk = false; return true; }
+    try { try { localStorage.setItem(YUVA[this.sira], m); } catch { localStorage.removeItem(YUVA[this.sira]); localStorage.setItem(YUVA[this.sira], m); } this.sira = 1 - this.sira; this.bozuk = false; window.MASA?.kaydet(); return true; }
     catch (e) { this.bozuk = true; console.info('kayıt yazılamadı:', e.message); return false; }
   },
-  sil() { YUVA.forEach(y => { try { localStorage.removeItem(y); } catch { /* erişim kapalı */ } }); },
+  sil() { YUVA.forEach(y => { try { localStorage.removeItem(y); } catch { /* erişim kapalı */ } }); window.MASA?.kaydet(); },
   disari: (D, saha) => { D.son = Date.now(); return paketle(D, saha.yaz()); },
   ayarOku() { try { return JSON.parse(localStorage.getItem(AYAR)) || {}; } catch { return {}; } },
   ayarYaz(a) { try { localStorage.setItem(AYAR, JSON.stringify(a)); } catch { /* erişim kapalı */ } },

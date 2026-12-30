@@ -4,6 +4,8 @@ Tarayıcıda çalışan birinci şahıs çim biçme oyunu. Koca stadyumda milyon
 
 ![Traktörle biçilen saha](belge/traktor.jpg)
 
+Türkçe ve İngilizce. Playable in English: the language follows your browser and can be changed in the menu.
+
 **Hemen oyna:** https://halilbraim.github.io/tutam-tutam/ (bilgisayar, telefon ve tablet)
 
 **İnternetsiz oynamak için:** projeyi indir, `OYUNU_BASLAT.bat` dosyasına çift tıkla (ya da `docs/index.html` dosyasını tarayıcıda aç). Kurulum gerekmez, oyun tek bir HTML dosyasıdır.
@@ -29,21 +31,26 @@ Tarayıcıda çalışan birinci şahıs çim biçme oyunu. Koca stadyumda milyon
 - **Bilgisayarına göre görüntü.** İlk açılışta kısa bir ölçümle kalite kendiliğinden seçilir. Menüden Ultra, Yüksek, Orta ya da Düşük yapabilirsin. Ekran kartı yetişemezse çözünürlük oyun sırasında kendiliğinden biraz iner, rahatlayınca geri çıkar.
 - **Mola.** Kenardaki topu sür ya da şut çek, gol atarsan küçük bir harçlık gelir. Yedek kulübesine ve taburelere oturabilirsin.
 - **Bulunacaklar.** Altın tutamlar ve çimin altında kaybolmuş 16 eşya.
+- **28 başarım.** Sezon ya da kayıt silinse de kalır.
+- **Müzik.** Her sezonun kendi parçası var. Müzik, efekt ve ortam sesi ayrı ayrı ayarlanır.
+- **Ayarlar.** Görüş açısı, fare hızı, gösterge boyu, tuş değiştirme ve oyun kolu desteği.
 - **Sezonlar.** Saha bitince kupa kazanırsın, çim yeniden uzar: yaz, sonbahar, gece maçı, kış.
 - **İlerleme silinmez.** Oyun kendiliğinden tarayıcıya kaydedilir, sayfayı kapatıp açınca kaldığın yerden sürer. Başka cihaza geçmek için menüden kaydı indirip orada yükle.
 
 ## Kontroller
 
-| Bilgisayar | Telefon | İş |
-|---|---|---|
-| W A S D | Ekranın sol yarısı | Yürü, sür |
-| Fare | Ekranın sağ yarısı | Etrafına bak |
-| Sol tık (basılı tut) | KES düğmesi | Kes (makineler yürüyünce kendisi biçer) |
-| Shift | Çubuğu sonuna kadar it | Koş |
-| E | Dükkân düğmesi | Dükkân |
-| F | Ekranda çıkan düğme | Otur, kalk, şut çek, kediyi sev, köstebek yuvasını düzelt |
-| Q | Dükkân, Aletler | Önceki alete geç |
-| Esc | ☰ | Menü, ses, görüntü, kayıt |
+| Bilgisayar | Oyun kolu | Telefon | İş |
+|---|---|---|---|
+| W A S D | Sol çubuk | Ekranın sol yarısı | Yürü, sür |
+| Fare | Sağ çubuk | Ekranın sağ yarısı | Etrafına bak |
+| Sol tık (basılı tut) | RT | KES düğmesi | Kes (makineler yürüyünce kendisi biçer) |
+| Shift | LT | Çubuğu sonuna kadar it | Koş |
+| E | Y | Dükkân düğmesi | Dükkân |
+| F | A | Ekranda çıkan düğme | Otur, kalk, şut çek, kediyi sev, köstebek yuvasını düzelt |
+| Q | LB, RB | Dükkân, Aletler | Alet değiştir |
+| Esc | Menü düğmesi | ☰ | Menü, ayarlar, kayıt |
+
+Klavye tuşları menüden değiştirilebilir.
 
 Telefonda "Ana ekrana ekle" dersen uygulama gibi tam ekran açılır.
 
@@ -59,6 +66,7 @@ Hazır model, doku ya da ses dosyası yoktur; hepsi kodla üretilir. Stadyum par
 - **Akıllı ölçekleme.** DLSS'in fikri, yapay zekâ olmadan: sahne düşük çözünürlükte, her karede piksel altı kadar kaydırılarak çizilir; önceki kareler `yeni = (1-a)·eski + a·şimdi` ile üst üste birikir ve büyük, temiz bir görüntü çıkar. Kamera dönünce eski piksel, hareket kadar geri taşınarak bulunur.
 - **Bulutlar üç boyutludur.** Gökyüzü boyunca ışın yürütülür, her adımda yoğunluk toplanır; ışık `e^(-yoğunluk)` ile söner (Beer yasası).
 - **Eldiven bir uzaklık fonksiyonudur.** El, `f(p) < 0` içeride olacak şekilde kapsüllerin yumuşak birleşimiyle tarif edilir; yüzeyin normali `∇f`'dir. Bilek her karede kolu omza çeviren dönüşle bükülür.
+- **Müzik ve sesler hesaplanır.** Notalar kodda durur, çalgıların dalgası oyun açılırken üretilir. Çimin sesi art arda kopan yüzlerce ince sap, metalin sesi birbirine katı olmayan titreşimlerin toplamıdır.
 - **Ekonomi.** Aletin hızı da fiyatı da üstel büyür. `test/ekonomi.mjs` bütün sezonu saniye saniye benzetip aletlerin ne zaman alındığını ölçer.
 
 ## Geliştirme

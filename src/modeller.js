@@ -1,3 +1,4 @@
+import { t } from './dil.js';
 // Biçme makinelerinin, yardımcıların ve kayıp eşyaların modelleri. Makineler ve hayvanlar Blender modelidir, eşyalar da öyle (blender/esya.py).
 import * as THREE from 'three';
 import { tuval } from './yap.js';
@@ -52,22 +53,22 @@ export function dron() {
 
 // Uzun çimin altında kalan 16 kayıp eşya
 export const ESYALAR = [
-  { ad: 'Hakem düdüğü', not: 'Son maçtan beri susuyor.' },
-  { ad: 'Sol krampon', not: 'Sağını hâlâ arayan bir forvet var.' },
-  { ad: 'Patlak top', not: 'O golü sayan olmadı.' },
-  { ad: 'Kaleci eldiveni', not: 'Tek eliyle kurtardığı söylenir.' },
-  { ad: 'Kaptanlık bandı', not: 'Üstünde küçük bir "K" var.' },
-  { ad: 'Kırmızı kart', not: 'Hakem cebinden düşürmüş. Maç 11 kişi bitmiş.' },
-  { ad: 'Sarı kart', not: 'Hafif ısırılmış.' },
-  { ad: 'Soyunma odası anahtarı', not: 'Kapı yıllardır omuzla açılıyor.' },
-  { ad: 'Tuşlu telefon', not: 'Şarjı hâlâ yarım.' },
-  { ad: 'Çay bardağı', not: 'İnce belli, dibinde şeker var.' },
-  { ad: 'Antrenör defteri', not: 'Taktik: "Topu ileri at, gerisine bakarız."' },
-  { ad: 'Bilet koçanı', not: 'Açık tribün, sıra 14. Fiyatı silinmiş.' },
-  { ad: 'Atkı', not: 'Soğuk bir şubat akşamından.' },
-  { ad: 'Altın diş', not: 'Hava topu mücadelesi hatırası.' },
-  { ad: 'Kayıp nikâh yüzüğü', not: 'Golü kutlarken fırlamış.' },
-  { ad: 'Şampiyonluk kupası', not: 'Demek buradaymış.' },
+  { ad: t('Hakem düdüğü'), not: t('Son maçtan beri susuyor.') },
+  { ad: t('Sol krampon'), not: t('Sağını hâlâ arayan bir forvet var.') },
+  { ad: t('Patlak top'), not: t('O golü sayan olmadı.') },
+  { ad: t('Kaleci eldiveni'), not: t('Tek eliyle kurtardığı söylenir.') },
+  { ad: t('Kaptanlık bandı'), not: t('Üstünde küçük bir "K" var.') },
+  { ad: t('Kırmızı kart'), not: t('Hakem cebinden düşürmüş. Maç 11 kişi bitmiş.') },
+  { ad: t('Sarı kart'), not: t('Hafif ısırılmış.') },
+  { ad: t('Soyunma odası anahtarı'), not: t('Kapı yıllardır omuzla açılıyor.') },
+  { ad: t('Tuşlu telefon'), not: t('Şarjı hâlâ yarım.') },
+  { ad: t('Çay bardağı'), not: t('İnce belli, dibinde şeker var.') },
+  { ad: t('Antrenör defteri'), not: t('Taktik: "Topu ileri at, gerisine bakarız."') },
+  { ad: t('Bilet koçanı'), not: t('Açık tribün, sıra 14. Fiyatı silinmiş.') },
+  { ad: t('Atkı'), not: t('Soğuk bir şubat akşamından.') },
+  { ad: t('Altın diş'), not: t('Hava topu mücadelesi hatırası.') },
+  { ad: t('Kayıp nikâh yüzüğü'), not: t('Golü kutlarken fırlamış.') },
+  { ad: t('Şampiyonluk kupası'), not: t('Demek buradaymış.') },
 ];
 /** Eşyaların modelleri: blender/esya.py */
 export const esyaModel = i => modelMesh('esya' + i);

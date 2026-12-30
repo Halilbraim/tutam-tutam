@@ -12,7 +12,7 @@ export class Oyuncu {
   get ileri() { return [-Math.sin(this.yon), -Math.cos(this.yon)]; }
   get govdeIleri() { return [-Math.sin(this.govde), -Math.cos(this.govde)]; }
 
-  otur(k) { this.oturan = { ...k, t: 0, eski: [this.x, this.z] }; this.vx = this.vz = this.hiz = 0; }
+  otur(k) { this.G.basarim.yap('otur'); this.oturan = { ...k, t: 0, eski: [this.x, this.z] }; this.vx = this.vz = this.hiz = 0; }
   kalk() { if (!this.oturan) return; [this.x, this.z] = this.oturan.eski; this.oturan = null; }
 
   guncelle(d) {
@@ -38,10 +38,10 @@ export class Oyuncu {
     for (let i = 0; i < G.makineSay(); i++) itele(this, ...MAKINELER[i], 3.1, 0.75, -0.35); for (const e of ENGEL) if (Math.abs(e[0] - this.x) + Math.abs(e[1] - this.z) < 8) itele(this, ...e);
     if (Math.abs(this.x) > 50 && Math.abs(this.z) < 6) { const s = this.x < 0 ? 0 : 1; if (G.stad.kale[s].userData.y < 1.2) for (const e of KALE_DUVAR[s]) itele(this, ...e); }
     // kamera
-    this.goz += (a.goz - this.goz) * Math.min(1, d * 6); this.adim += this.hiz * d * (arac ? 0.4 : 2.1); this.sars *= Math.exp(-d * 9);
-    const b = arac ? 0.006 : 0.028, az = Math.min(1, this.hiz / 3), y = this.goz + Math.sin(this.adim * 2) * b * az + Math.sin(performance.now() * 0.06) * this.sars * 0.012;
+    this.goz += (a.goz - this.goz) * Math.min(1, d * 6); this.adim += this.hiz * d * (arac ? 0.4 : 2.1); this.sars *= Math.exp(-d * 9); if (!makine && !arac || makine) { const ay = Math.floor(this.adim / Math.PI); if (ay !== this._ay && this.hiz > 0.6) G.ses.adim(Math.abs(this.x) < 57 && Math.abs(this.z) < 36, Math.min(1.3, this.hiz / 3.3)); this._ay = ay; }
+    const sl = G.ayar.sallanma === false ? 0 : 1, b = (arac ? 0.006 : 0.028) * sl, az = Math.min(1, this.hiz / 3), y = this.goz + Math.sin(this.adim * 2) * b * az + Math.sin(performance.now() * 0.06) * this.sars * 0.012 * sl;
     let kx = this.x, kz = this.z; if (a.id === 'traktor') { const [ax, az2] = this.govdeIleri; kx -= ax * 0.32; kz -= az2 * 0.32; }
-    this.k.position.set(kx, y, kz); this.k.rotation.set(this.egim, this.yon, Math.cos(this.adim) * 0.004 * az);
+    this.k.position.set(kx, y, kz); this.k.rotation.set(this.egim - this.sars * 0.006 * sl, this.yon, Math.cos(this.adim) * 0.004 * az * sl);
     // nişan: bakışın yere değdiği nokta, kol boyuyla sınırlı
     const uc = Math.cos(this.egim), asagi = -Math.sin(this.egim), menzil = 2.35; let m = asagi > 0.02 ? (y - 0.08) / asagi * uc : 99; m = Math.max(0.35, Math.min(menzil, m)); const [ix, iz] = this.ileri; this.nisan.set(this.x + ix * m, 0.04, this.z + iz * m);
   }

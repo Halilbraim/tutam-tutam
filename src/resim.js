@@ -4,7 +4,7 @@ import { EL_ALETI } from './el.js';
 import { MAKINE, koyun, robot, dron } from './modeller.js';
 import { ALETLER } from './ekonomi.js';
 
-const EN = 384, BOY = 240, ZEMIN = '#33413a';
+const ZEMIN = '#33413a';
 // Modelin karedeki duruşu (x, y, z dönüşü; önce y). Makinelerin önü -z'dedir.
 const DURUS = {
   tirnak: [0.75, -0.9, 0.25], kagit: [1.25, -1.0, 0], cim: [1.05, -1.0, 0], orak: [1.2, 0.2, 0.5], tirpan: [0.5, -0.75, 0.1], misina: [0.35, -1.15, 0],
@@ -13,8 +13,8 @@ const DURUS = {
 const YAP = { koyun, robot, dron }, l = new Map(); let s, k, dis;
 
 /** Ürünün resmi (data URL). İlk istekte çizilir. Çizim döngüsünün dışında çağrılmalı: ana tuvale yazar, sonraki kare üstünü örter. */
-export function resim(G, ad) {
-  if (l.has(ad)) return l.get(ad);
+export function resim(G, ad, kat = 1) {
+  const an = ad + kat, EN = 384 * kat, BOY = 240 * kat; if (l.has(an)) return l.get(an);
   if (!s) { s = new THREE.Scene(); s.background = new THREE.Color(ZEMIN); const g = new THREE.DirectionalLight(0xfff4e0, 3), h = new THREE.HemisphereLight(0xeaf3ff, 0x5d6b52, 2.1); g.position.set(-0.5, 0.9, 0.8); s.add(g, h); k = new THREE.OrthographicCamera(); dis = new THREE.Group(); s.add(dis); }
   s.environment = G.stad.cevre.texture; s.environmentIntensity = 0.7;
   const a = ALETLER.find(q => q.id === ad), m = a ? a.g ? MAKINE[ad](a.g) : EL_ALETI[ad]() : YAP[ad](); for (const e of m.eller || []) e.g.visible = false;
@@ -25,5 +25,5 @@ export function resim(G, ad) {
   const r = G.r, pr = r.getPixelRatio(), oto = r.autoClear, tuval = document.createElement('canvas'); tuval.width = EN; tuval.height = BOY; const n = Math.min(1, r.domElement.width / EN, r.domElement.height / BOY), w = Math.floor(EN * n), h = Math.floor(BOY * n);
   r.autoClear = true; r.setViewport(0, 0, w / pr, h / pr); r.setScissor(0, 0, w / pr, h / pr); r.setScissorTest(true); r.render(s, k); tuval.getContext('2d').drawImage(r.domElement, 0, r.domElement.height - h, w, h, 0, 0, EN, BOY); r.setScissorTest(false); r.setViewport(0, 0, innerWidth, innerHeight); r.autoClear = oto;
   m.g.removeFromParent(); m.g.traverse(q => { if (q.geometry && !q.geometry.userData.kalici) q.geometry.dispose(); if (q.material?.map) { q.material.map.dispose(); q.material.dispose(); } });
-  const u = tuval.toDataURL('image/webp', 0.88); l.set(ad, u); return u;
+  const u = tuval.toDataURL('image/webp', 0.88); l.set(an, u); return u;
 }

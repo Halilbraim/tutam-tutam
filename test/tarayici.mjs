@@ -10,7 +10,7 @@ export async function ac({ en = 1600, boy = 900, tel = false, adres = ADRES, ek 
 export async function sayfa(b, { en = 1600, boy = 900, tel = false, adres = ADRES } = {}) {
   const p = await b.newPage(), hata = []; await p.setViewport({ width: en, height: boy, deviceScaleFactor: tel ? 2 : 1, isMobile: tel, hasTouch: tel });
   p.on('pageerror', e => hata.push('SAYFA: ' + e.message)); p.on('console', m => { if (['error', 'warn'].includes(m.type())) hata.push(m.type() + ': ' + m.text().slice(0, 1800)); });
-  await p.goto(adres, { waitUntil: 'domcontentloaded' }); if (adres === 'about:blank') return { p, hata }; try { await p.waitForFunction('window.OYUN?.hazir', { timeout: 40000 }); } catch (e) { hata.push('AÇILMADI: ' + e.message); }
+  await p.evaluateOnNewDocument(() => Object.defineProperty(navigator, 'language', { get: () => 'tr-TR' })); await p.goto(adres, { waitUntil: 'domcontentloaded' }); if (adres === 'about:blank') return { p, hata }; try { await p.waitForFunction('window.OYUN?.hazir', { timeout: 40000 }); } catch (e) { hata.push('AÇILMADI: ' + e.message); }
   return { p, hata };
 }
 /** Başlıktan oyuna: takım, zorluk, tünel yürüyüşünü atla */

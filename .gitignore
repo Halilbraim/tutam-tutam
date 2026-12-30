@@ -3,3 +3,11 @@ node_modules/
 test/cikti/
 blender/cikti/
 blender/__pycache__/
+masaustu/indirilen/
+masaustu/cikti/
+masaustu/oyun/
+masaustu/simge.ico
+magaza/video/kareler/
+magaza/ses/
+magaza/video/*.mp4
+magaza/video/ses.wav

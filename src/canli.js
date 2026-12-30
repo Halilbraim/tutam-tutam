@@ -1,3 +1,4 @@
+import { t as cev } from './dil.js';
 // Stadyumun canlılığı: günün akışı, yağmur ve kar, saksağanlar, kedi, kelebekler, fıskiyeler. Seyirci yoktur.
 import * as THREE from 'three';
 import { ortak, ORTAK_KOD } from './cim.js';
@@ -124,7 +125,7 @@ export class Canli {
     this.kurk = new Kurk(this.G.tel, this.G.r.getContextAttributes().antialias); const P = (ad, x = 0, y = 0, z = 0) => { const m = this.kurk.mesh(ad), p = MAFSAL[ad]?.p; m.position.set(x + (p?.[0] || 0), y + (p?.[1] || 0), z + (p?.[2] || 0)); return m; }, g = new THREE.Group(), k = this.kedi = { g, x: 5, z: -38, yon: 2, hal: 'otur', t: 9, v: 0, hedef: null, bx: 0, by: 0, ot: 1 };
     k.govde = P('kedi_govde'); k.otur = P('kedi_otur'); k.bas = P('kedi_bas'); k.kuyruk = P('kedi_kuyruk'); k.bacak = [[-0.048, -0.125], [0.048, -0.125], [-0.050, 0.15], [0.050, 0.15]].map(([x, z]) => P('kedi_bacak', x, 0, z)); const l = new THREE.Mesh(lekeG, lekeM); l.position.y = 0.012; l.renderOrder = -1; l.scale.set(0.13, 1, 0.27); k.govde.scale.set(0.9, 0.86, 1); k.govde.userData.y = 0.036; g.add(k.govde, k.otur, k.bas, k.kuyruk, ...k.bacak, l); g.traverse(m => { m.receiveShadow = true; }); g.scale.setScalar(1.35); this.G.sahne.add(g);
   }
-  sev() { const k = this.kedi; k.hal = 'sev'; k.t = 4; k.v = 0; this.G.ui.bildir('Kedi başını eline sürtüyor', '', false, 2); }
+  sev() { const k = this.kedi; k.hal = 'sev'; k.t = 4; k.v = 0; this.G.basarim.yap('kedi'); this.G.ui.bildir(cev('Kedi başını eline sürtüyor'), '', false, 2); }
   /** Oyuncu kediye yakın mı? */
   kediYakin() { const k = this.kedi, o = this.G.oyuncu, dx = k.x - o.x, dz = k.z - o.z, u = Math.hypot(dx, dz), [fx, fz] = o.ileri; return u < 1.9 && k.hal !== 'sev' && dx * fx + dz * fz > u * 0.5; }
   kediAdim(d) {

@@ -1,3 +1,4 @@
+import { t as cev } from './dil.js';
 // Stadyum. Beton kademeler ve çatı yuvarlatılmış dikdörtgen bir yol boyunca süpürülür; koltuk, makas, loca, kulübe gibi
 // parçalar Blender modelidir (blender/tribun.py, saha.py) ve örneklemeyle çoğaltılır. o: tribün duvarından dışarı uzaklık (m).
 import * as THREE from 'three';
@@ -14,8 +15,8 @@ export const IC = { x: 64, z: 42, r: 16 };           // tribün önündeki duvar
 export const MAKINELER = [[0, -39.2, 0], [0, 39.2, Math.PI], // ilki oyuncu tünelinin yanında
   [-60.8, 0, Math.PI / 2], [60.8, 0, -Math.PI / 2]];
 export const TAKIMLAR = [
-  { ad: 'Sarı-kırmızı', a: '#f5a800', b: '#a90f1d' }, { ad: 'Sarı-lacivert', a: '#f2c313', b: '#16255c' }, { ad: 'Siyah-beyaz', a: '#e9e7e0', b: '#1b1b1d' },
-  { ad: 'Bordo-mavi', a: '#5fb4dc', b: '#6d1230' }, { ad: 'Yeşil-beyaz', a: '#efeee6', b: '#0f6a3a' }, { ad: 'Kırmızı-beyaz', a: '#efeee6', b: '#c11f2a' },
+  { ad: cev('Sarı-kırmızı'), a: '#f5a800', b: '#a90f1d' }, { ad: cev('Sarı-lacivert'), a: '#f2c313', b: '#16255c' }, { ad: cev('Siyah-beyaz'), a: '#e9e7e0', b: '#1b1b1d' },
+  { ad: cev('Bordo-mavi'), a: '#5fb4dc', b: '#6d1230' }, { ad: cev('Yeşil-beyaz'), a: '#efeee6', b: '#0f6a3a' }, { ad: cev('Kırmızı-beyaz'), a: '#efeee6', b: '#c11f2a' },
 ];
 
 const R = (a, b = 1, c = 1) => new THREE.Color(a, b, c);
@@ -232,7 +233,7 @@ export class Stadyum {
     const en = 960, boy = UST * 10, gs = this.takim === 0;
     const yazi = (y, uz) => { const e = document.createElement('canvas'); e.width = en; e.height = boy; const k = e.getContext('2d', { willReadFrequently: true }); k.font = `700 ${boy * 0.86}px ${YAZI}`; k.textAlign = 'center'; k.textBaseline = 'middle'; k.translate(en / 2, boy * 0.53); k.scale(uz, 1); k.fillText(y, 0, 0); return k.getImageData(0, 0, en, boy).data; };
     // yan tribünler 96 m, kale arkaları 52 m; metin tribünün ortasına göre
-    if (this._yt !== this.takim) this.koltukYazi = [[DUGUM[2] + KA, yazi(gs ? '1905' : 'TUTAM', 1.9)], [DUGUM[6] + KA, yazi(gs ? 'SARI KIRMIZI' : 'TUTAM TUTAM', 1.42)], [DUGUM[4] + KB, yazi('TUTAM', 1.15)], [UZUN, yazi('TUTAM', 1.15)]];
+    if (this._yt !== this.takim) this.koltukYazi = [[DUGUM[2] + KA, yazi('TUTAM', 1.9)], [DUGUM[6] + KA, yazi(gs ? 'SARI KIRMIZI' : 'TUTAM TUTAM', 1.42)], [DUGUM[4] + KB, yazi('TUTAM', 1.15)], [UZUN, yazi('TUTAM', 1.15)]];
     this._yt = this.takim; for (let b = 0; b < BLOK_N; b++) this.blokBoya(b);
   }
   /** Bir tribün bloğunun koltukları. Bakımsız kat: rengi solmuş, lekeli, on beşte biri kırılıp gitmiş */
