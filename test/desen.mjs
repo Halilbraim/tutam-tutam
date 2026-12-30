@@ -17,7 +17,7 @@ for (const Z of ['kolay', 'orta', 'zor']) {
   // istenen yönde kesilince tam puan, tek yönde kesilince düşük puan
   for (const tur of Object.keys(DESENLER)) for (const dogru of [true, false]) {
     S.kur(5); const D = { ...E.yeniOyun(), alet: tur === 'serit' ? 7 : 2 }, g = desenKur(D, S, { x: 0, z: 0, yon: 0 }, tur, rs); assert.equal(g.tur, tur); assert.equal(olc(g, S).kes, 0);
-    for (let x = g.x - g.e / 2 + 1e-4; x < g.x + g.e / 2; x += H * 0.6) for (let z = g.z - g.e / 2 + 1e-4; z < g.z + g.e / 2; z += H * 0.6) { const d = istenen(g, x, z); if (d >= 0) S.daire(x, z, H * 0.75, dogru ? d : 0); }
+    for (let x = g.x - g.e / 2 + 1e-4; x < g.x + g.e / 2; x += H * 0.6) for (let z = g.z - g.e / 2 + 1e-4; z < g.z + g.e / 2; z += H * 0.6) { const d = istenen(g, x, z); S.desenYon = (a, b) => istenen(g, a, b); if (d >= 0) S.daire(x, z, H * 0.75, dogru ? d : 0); } S.desenYon = null;
     const t0 = performance.now(), o = olc(g, S); assert.ok(performance.now() - t0 < 25, 'ölçüm yavaş'); assert.ok(o.kes > o.top * 0.985, `${tur} tam kesilmedi ${o.kes}/${o.top}`); if (dogru) assert.ok(o.iyi / o.top > 0.9, `${tur} doğru kesildi, puan ${o.iyi / o.top}`); else assert.ok(o.iyi / o.top < 0.75, `${tur} yanlış kesildi, puan ${o.iyi / o.top}`);
   }
   // biçilmiş sahada yer yok

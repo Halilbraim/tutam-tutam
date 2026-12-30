@@ -15,6 +15,8 @@ export class Toplar {
     this.G = G; const n = yerler.length; this.l = yerler.map(([x, z, d]) => ({ x, z, y: zemin(x, z) + R, vx: 0, vy: 0, vz: 0, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(d, d * 2, 0)), uyan: true, ic: 0, golT: 0 }));
     this.m = new THREE.InstancedMesh(modelGeo('top'), modelMal, n); this.g = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), leke, n); this.g.renderOrder = 1; for (const m of [this.m, this.g]) { m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); G.sahne.add(m); } cokLod(this.m, 6); this.ciz(true);
   }
+  /** Boşta duran `n` topu penaltı noktasının çevresine dizer (gol görevi). s: hangi kale (-1, 1) */
+  diz(s, n) { const o = this.G.oyuncu, X = s * (SAHA.x - SAHA.nokta), l = this.l.filter(b => !b.golT && Math.hypot(b.x - o.x, b.z - o.z) > 2).sort((a, b) => Math.hypot(a.x - X, a.z) - Math.hypot(b.x - X, b.z)).slice(0, n); l.forEach((b, i) => { b.x = b.ox = X - s * Math.abs(i - (n - 1) / 2) * 0.5; b.z = (i - (n - 1) / 2) * 1.7; b.y = 0.6; b.vx = b.vy = b.vz = 0; b.ic = 0; b.uyan = true; }); return l; }
   /** Oyuncunun önündeki en yakın top (şut için) */
   onde(uzak = 1.25) {
     const o = this.G.oyuncu, [fx, fz] = o.ileri; let iyi = null, u0 = uzak;

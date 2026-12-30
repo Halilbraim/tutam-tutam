@@ -127,11 +127,12 @@ export class Goruntu {
   }
   icSil() { for (const t of [this.tS, this.tH, this.tA, this.tB]) t?.dispose(); this.tS = null; }
   sil() { this.icSil(); for (const t of [...(this.tT || []), this.tE, ...(this.tK || []), this.tZ]) t?.dispose(); this.tE = null; }
-  /** El ve aletin ekranda kapladığı yer (sekizde birlik adımlarla, alet değişene dek yalnız büyür): hedef doku o kadar olur */
+  /** El ve aletin ekranda kapladığı yer (sekizde birlik adımlarla; hemen büyür, son 240 karede kullanılmayan kısmı geri verir): hedef doku o kadar olur */
   elYeri() {
-    const A = this.G.alet, k = A.kam, M = this._me ||= M4(); let x0 = 1, y1 = 0; k.updateMatrixWorld(); A.el.updateMatrixWorld(); if (this._ea !== A.i) { this._ea = A.i; this.elX = 8; this.elY = 0; this.tE?.dispose(); this.tE = null; }
+    const A = this.G.alet, k = A.kam, M = this._me ||= M4(); let x0 = 1, y1 = 0; k.updateMatrixWorld(); A.el.updateMatrixWorld(); if (this._ea !== A.i) { this._ea = A.i; this.elX = this.dX = 8; this.elY = this.dY = this.dN = 0; this.tE?.dispose(); this.tE = null; }
     A.kok.traverseVisible(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position, a = p.array, s = Math.max(1, Math.floor(p.count / 260)) * 3; if (p.itemSize !== 3 || p.isInterleavedBufferAttribute) return; M.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse).multiply(o.matrixWorld); const e = M.elements; for (let i = 0; i < a.length; i += s) { const x = a[i], y = a[i + 1], z = a[i + 2], w = e[3] * x + e[7] * y + e[11] * z + e[15]; if (w < 0.03) continue; const X = (e[0] * x + e[4] * y + e[8] * z + e[12]) / w * 0.5 + 0.5, Y = (e[1] * x + e[5] * y + e[9] * z + e[13]) / w * 0.5 + 0.5; if (Y < -0.05 || X > 1.05) continue; if (X < x0) x0 = X; if (Y > y1) y1 = Y; } });
-    const X = Math.max(0, Math.min(7, this.elX, Math.floor(x0 * 8 - 0.25))), Y = Math.max(1, this.elY, Math.min(8, Math.ceil(y1 * 8 + 0.25))); if (this.tE && X === this.elX && Y === this.elY) return; this.elX = X; this.elY = Y; this.tE?.dispose(); const x = Math.floor(this.W * X / 8), y = Math.ceil(this.H * Y / 8);
+    const nx = Math.max(0, Math.min(7, Math.floor(x0 * 8 - 0.25))), ny = Math.max(1, Math.min(8, Math.ceil(y1 * 8 + 0.25))); this.dX = Math.min(this.dX, nx); this.dY = Math.max(this.dY, ny); let X = Math.min(this.elX, nx), Y = Math.max(this.elY, ny); if (++this.dN > 240) { X = this.dX; Y = this.dY; this.dX = 8; this.dY = this.dN = 0; }
+    if (this.tE && X === this.elX && Y === this.elY) return; this.elX = X; this.elY = Y; this.tE?.dispose(); const x = Math.floor(this.W * X / 8), y = Math.ceil(this.H * Y / 8);
     this.tE = new THREE.WebGLRenderTarget(this.W - x, y, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, depthBuffer: true, samples: !this.G.agir && (1 - X / 8) * Y / 8 > 0.45 ? 2 : 4 }); this.elR = [x, y]; this.mSon.uniforms.uElK.value.set(x / this.W, 0, 1 - x / this.W, y / this.H);
   }
   /** fx: 0 düz çizim, 1 biriktirme ve taşma, 2 hepsi. olc: iç çözünürlük / ekran */
@@ -151,7 +152,7 @@ export class Goruntu {
       ciz = (k, t, u) => { r.setRenderTarget(t); r.autoClear = true; G.sahne.overrideMaterial = this.mDer; const b = G.sahne.background, e = G.sahne.fog; G.sahne.fog = null; r.render(G.sahne, k); G.sahne.overrideMaterial = null; G.sahne.background = b; G.sahne.fog = e; u.value.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse); };
     const ka = G.stad.kale.map(g => Math.round(g.position.y * 20)).join(); if (ka !== this._ka) { this._ka = ka; this.golgeKirli = true; }
     if (this.golgeKirli || this._gu !== gu.x + gu.y) { this._gu = gu.x + gu.y; this.golgeKirli = false; bak(this.kA, 0, 0); ciz(this.kA, this.gA, ortak.uMA); }
-    const o = G.oyuncu, [ix, iz] = o.ileri, B = this.govde, mk = G.alet.a?.tur === 'arac', var_ = ['oyun', 'panel', 'menu', 'son'].includes(G.kip) && G.basladi; B.visible = var_;
+    const o = G.oyuncu, [ix, iz] = o.ileri, B = this.govde, mk = G.alet.a?.tur === 'arac', var_ = ['oyun', 'panel', 'menu', 'son'].includes(G.kip) && G.basladi && !G.alet.surucuVar; B.visible = var_;
     if (var_) { const [gx, gz] = o.govdeIleri, ar = mk ? (G.alet.a.id === 'traktor' ? 0.32 : 0) : 0.06; B.position.set(o.x - gx * ar, mk || o.oturan ? o.goz - 1.62 : 0, o.z - gz * ar); B.rotation.y = mk ? o.govde : o.yon; const s = Math.sin(o.adim) * Math.min(1, o.hiz / 3) * 0.55, ot = mk || o.oturan ? 1.35 : 0; this.bacak[0].rotation.x = ot || s; this.bacak[1].rotation.x = ot || -s; const e = G.alet.makine ? 0.9 : 0.45; this.kol[0].rotation.x = G.alet.makine ? e : -s * 0.6; this.kol[1].rotation.x = e; }
     const kx = G.kam.position.x + ix * 8, kz = G.kam.position.z + iz * 8; bak(this.kB, kx, kz, this.gB.width); ciz(this.kB, this.gB, ortak.uMB);
   }
@@ -163,6 +164,9 @@ export class Goruntu {
     if (!G.tel) { renkler.uAynaVar.value = 0; this.aynaT ??= new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); renkler.uAyna.value = null; ortak.uGoz.value.copy(k.position); ortak.uGV.value = 0; const k2 = new THREE.CubeCamera(0.5, 400, this.aynaT), mg = G.alet.m?.g, mv = mg?.visible; k2.position.copy(k.position); if (mg) mg.visible = false; k2.update(r, G.sahne); if (mg) mg.visible = mv; ortak.uGoz.value.copy(gz); ortak.uGV.value = gv; renkler.uAyna.value = this.aynaT.texture; renkler.uAynaVar.value = 1; }
     const pm = new THREE.PMREMGenerator(r), y = pm.fromCubemap(t.texture); st.cevre?.dispose(); st.cevre = y; G.sahne.environment = y.texture; G.sahne.environmentIntensity = 0.85; pm.dispose(); t.dispose(); G.alet.isik(st);
   }
+
+  /** Kamera bir anda başka yere geçince önceki kareler karıştırılmaz */
+  kes() { this.mTop.uniforms.uSifir.value = 1; }
 
   ciz(elVar) {
     const { G, r, o } = this, k = G.kam, P = k.projectionMatrix, y = Math.tan(k.fov * Math.PI / 360), e8 = P.elements[8], e9 = P.elements[9]; const gn = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false; this.kare++; o.kare.value = this.kare % 1024; ortak.uKare.value = this.kare % 64; if (G.stad.cevreIste && (this.fx > 1 || !G.tel)) this.cevre(); G.stad.bulut?.guncelle(G.stad);

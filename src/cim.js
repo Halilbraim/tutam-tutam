@@ -62,8 +62,9 @@ float cizgi(vec2 p) {
   return d;
 }
 // Biçilmiş çim: biçilme yönü bakışla aynıysa açık, karşıysa koyu görünür (gerçek sahalardaki şeritler)
+// Farkın çoğu sabit bir ışık yönünden gelir: şeritler sahanın neresinden bakılırsa bakılsın düz ve seçilir kalır.
 vec3 kisaRenk(vec2 p, vec2 yon, float g) {
-  vec2 b = normalize(p - uGoz.xz + 1e-4);
+  vec2 b = normalize(p - uGoz.xz + 1e-4) * .22 + vec2(.38, .92) * .78;
   vec3 r = mix(uKisaA, uKisaB, gur(p * .9) * .6 + g * .4);
   return r * (1. + .24 * dot(yon, b));
 }
@@ -105,17 +106,20 @@ void main() {
   yan = normalize(mix(yan, vec2(-kam.y, kam.x), .8));
 #endif
   vec2 egim = (r2.yz - .5) * boy * .75;
+  // Tepeden bakılan yapraklar: dik dursalar bakış noktasından dışarı açılan bir yıldız gibi görünürdü. Gözün altında kümeler hâlinde yana yatarlar.
+  float tepe = dik ? smoothstep(.50, .95, uGoz.y / max(u, .01)) * (1. - smoothstep(2.4, 3.6, u)) : 0.;
   if (dik) {
     float dalga = sin(p.x * .55 + p.y * .35 + uZaman * 1.35) * .5 + sin(p.x * 2.1 - p.y * 1.7 + uZaman * 2.7 + r.x * 2.) * .22;
     egim += vec2(.85, .5) * dalga * boy * .22;
     vec2 d = p - uOyuncu.xy; float m = length(d) + 1e-3, it = 1. - smoothstep(uOyuncu.w * .35, uOyuncu.w, m);
-    egim += d / m * it * boy * .8; boy *= 1. - .55 * it;
+    egim += d / m * it * (1. - tepe) * boy * .8; boy *= 1. - .55 * it * (1. - tepe);
+    if (tepe > 0.) { float ya = .7 + (gur(p * .9 + 3.) - .5) * 2.4 + (r2.w - .5) * 3.4; egim = mix(egim, vec2(cos(ya), sin(ya)) * boy * (.45 + .75 * r2.y), tepe); boy *= 1. - (.30 + .3 * r2.z) * tepe; }
   } else egim += yon * .022;
   vec3 w = vec3(p.x, boy * t, p.y); w.xz += egim * t * t + yan * aV.z * en * (1. - t * .15);
   vec3 renk; float gl = golge(p); if (uGV > .5 && u < 60.) gl *= mix(.12, 1., yaprakGolge(w, r.w));
   if (dik) {
     vec3 uc = mix(uUc, uKuru, clamp(n2 * 1.25 - .3 + (r2.w - .5) * .55, 0., 1.));
-    renk = mix(uKok, uc, t * (.45 + .55 * t)) * (.82 + .36 * r.w);
+    renk = mix(uKok, uc, t * (.45 + .55 * t)) * (.82 + .36 * r.w) * (1. - tepe * (.10 + .22 * r2.z));
     if (altin) renk = vec3(0.);
     renk = mix(renk, vec3(.86, .92, .98), uKar * smoothstep(.45, 1., t) * (LOD == 0 ? .8 : .5));
     float ters = pow(max(dot(normalize(w - uGoz), uGunes), 0.), 5.) * t;

@@ -1,8 +1,8 @@
 // Klavye, fare ve dokunmatik. Oyun yalnız bu nesnenin alanlarını okur.
 import { t } from './dil.js';
 /** Yeniden atanabilen işler: [ad, varsayılan tuş, yedek tuş] */
-export const ISLER = { ileri: ['İleri', 'KeyW', 'ArrowUp'], geri: ['Geri', 'KeyS', 'ArrowDown'], sol: ['Sola', 'KeyA', 'ArrowLeft'], sag: ['Sağa', 'KeyD', 'ArrowRight'], kos: ['Koş', 'ShiftLeft', 'ShiftRight'], kes: ['Kes (ek tuş)', ''], dukkan: ['Dükkân', 'KeyE', 'Tab'], etki: ['Otur, şut çek, sev', 'KeyF'], alet: ['Önceki alet', 'KeyQ'], aletIleri: ['Sonraki alet', 'KeyR'], foto: ['Fotoğraf modu', 'KeyP'] };
-const KOL = { yuru: 'L', kos: 'LT', kes: 'RT', dukkan: 'Y', etki: 'A', alet: 'LB', aletIleri: 'RB', menu: '≡', fotoCik: 'B' }, DUZEN = new Map(); try { navigator.keyboard?.getLayoutMap?.().then(m => { for (const [k, v] of m) DUZEN.set(k, v.toLocaleUpperCase()); }).catch(() => {}); } catch { /* desteklenmiyor */ }
+export const ISLER = { ileri: ['İleri', 'KeyW', 'ArrowUp'], geri: ['Geri', 'KeyS', 'ArrowDown'], sol: ['Sola', 'KeyA', 'ArrowLeft'], sag: ['Sağa', 'KeyD', 'ArrowRight'], kos: ['Koş', 'ShiftLeft', 'ShiftRight'], kes: ['Kes (ek tuş)', ''], dukkan: ['Dükkân', 'KeyE', 'Tab'], etki: ['Otur, şut çek, sev', 'KeyF'], alet: ['Önceki alet', 'KeyQ'], aletIleri: ['Sonraki alet', 'KeyR'], kamera: ['Araç kamerası', 'KeyV'], foto: ['Fotoğraf modu', 'KeyP'] };
+const KOL = { yuru: 'L', kos: 'LT', kes: 'RT', dukkan: 'Y', etki: 'A', alet: 'LB', aletIleri: 'RB', kamera: 'R3', menu: '≡', fotoCik: 'B' }, DUZEN = new Map(); try { navigator.keyboard?.getLayoutMap?.().then(m => { for (const [k, v] of m) DUZEN.set(k, v.toLocaleUpperCase()); }).catch(() => {}); } catch { /* desteklenmiyor */ }
 const tusYazisi = k => ({ ShiftLeft: 'Shift', ShiftRight: t('Sağ Shift'), ControlLeft: 'Ctrl', ControlRight: t('Sağ Ctrl'), AltLeft: 'Alt', AltRight: 'AltGr', Space: t('Boşluk'), ArrowUp: t('Yukarı ok'), ArrowDown: t('Aşağı ok'), ArrowLeft: t('Sol ok'), ArrowRight: t('Sağ ok'), '': '—' })[k] ?? DUZEN.get(k) ?? k.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');
 /** Fareyle bakılan kipler */
 const BAKAR = k => k === 'oyun' || k === 'foto';

@@ -43,6 +43,8 @@ const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const TERS = Object.fromEntries([...ABC].map((c, i) => [c, i]));
 const YON = Array.from({ length: 8 }, (_, i) => [Math.round(127.5 + 127.5 * Math.cos(i * Math.PI / 4)), Math.round(127.5 + 127.5 * Math.sin(i * Math.PI / 4))]);
 
+/** Biçilen zeminin düzeni: kale çizgisine paralel, eşit şeritler (ceza sahasında 3, aradaki 72 metrede 12). Kesen nasıl yürürse yürüsün şeritler düz çıkar. */
+export function bantYon(x) { const a = Math.abs(x), n = a < 36 ? Math.floor(a / 6) : 6 + Math.floor((a - 36) / 5.5); return (x < 0 ? n + 1 : n) & 1 ? 2 : 6; }
 export const yonKod = (dx, dz) => (Math.round(Math.atan2(dz, dx) / (Math.PI / 4)) + 8) & 7;
 
 export class Saha {
@@ -57,6 +59,8 @@ export class Saha {
       this.bolge[i] = b; this.bolgeTop[b]++;
     }
     this.kirli = new Uint8Array(PX * PZ);
+    this.bant = Uint8Array.from({ length: GX }, (_, k) => bantYon((k + 0.5) * H - EN / 2));
+    this.desenYon = null; // sipariş varsa: (x, z) -> istenen yön ya da -1 (gorev.js)
     this.satir = new Array(GZ); this.satirKirli = new Uint8Array(GZ);
     this.kalan = 0; this.bolgeKalan = new Array(8).fill(0);
     // son kesimin sonucu; çağıran okur
@@ -65,14 +69,15 @@ export class Saha {
 
   altinMi(k1, tohum) { return karma(k1, tohum) < 1 / 460; }
 
-  /** Çimi baştan uzatır; `veri` verilirse kayıtlı hâline getirir. */
-  kur(tohum, veri) {
+  /** Çimi baştan uzatır; `veri` verilirse kayıtlı hâline getirir. duzle: 2.1 ve öncesinin kaydı, şeritler yürünen yöne göre yamuktu */
+  kur(tohum, veri, duzle = false) {
     const { h, bolge } = this;
     h.fill(DIK);
     for (let b = 0; b < K1Z; b++) for (let a = 0; a < K1X; a++) if (this.altinMi(b * K1X + a, tohum)) {
       for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) h[(b * 3 + j) * GX + a * 3 + i] = DIK | ALTIN;
     }
     if (veri) this._coz(veri);
+    if (veri && duzle) for (let j = 0, i = 0; j < GZ; j++) for (let k = 0; k < GX; k++, i++) if (!(h[i] & DIK) && !(this.desenYon?.((k + 0.5) * H - EN / 2, (j + 0.5) * H - BOY / 2) >= 0)) h[i] = this.bant[k];
     this.kalan = 0; this.bolgeKalan.fill(0);
     this.n1.fill(0); this.n2.fill(0); this.k1.fill(0); this.k2.fill(0);
     for (let j = 0, i = 0; j < GZ; j++) for (let k = 0; k < GX; k++, i++) {
@@ -92,7 +97,10 @@ export class Saha {
 
   sifirla() { const s = this.s; s.n = s.altin = 0; s.bolge.fill(0); return s; }
 
+  /** Siparişin içinde oyuncunun yönü sayılır (bir adım sapma düzeltilir, desen keskin çıksın); dışında zemin kendi şeridini alır */
+  _yon(k, j, yon) { const d = this.desenYon ? this.desenYon((k + 0.5) * H - EN / 2, (j + 0.5) * H - BOY / 2) : -1; if (d < 0) return this.bant[k]; const f = (yon - d) & 7; return f < 2 || f > 6 ? d : yon; }
   _kes(k, j, yon) {
+    yon = this._yon(k, j, yon);
     const i = j * GX + k, v = this.h[i], s = this.s;
     const b = this.bolge[i], a1 = ((j / 3) | 0) * K1X + ((k / 3) | 0), a2 = ((j / 9) | 0) * K2X + ((k / 9) | 0), y = YON[yon];
     this.h[i] = yon; this.kalan--; this.bolgeKalan[b]--; s.n++; s.bolge[b]++;

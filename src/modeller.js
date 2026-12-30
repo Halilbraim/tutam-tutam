@@ -29,13 +29,13 @@ export const MAKINE = {
   },
   traktor(w) {
     const on = tekerler('traktor_tekerA', 0.2, 0.42, -0.85), ar = tekerler('traktor_tekerB', 0.33, 0.52, 0.5), e = direksiyon(0.19), d = grup(modelMesh('direksiyon'), ...e.map(q => q.g)); d.position.set(0, 1.22, -0.2); d.rotation.x = -0.75;
-    const m = grup(parca('traktor'), parca('traktor_tabla', 0, 0, 0, w / 0.4), d);
-    return { eller: e, g: grup(m, ...on, ...ar), oyna(v, dt, t, don) { const k = Math.max(-0.6, Math.min(0.6, don * 0.45)); yuvarla(on, v * dt, k); yuvarla(ar, v * dt); d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 70) * 0.0018; } };
+    const sr = parca('surucu_traktor'), m = grup(parca('traktor'), parca('traktor_tabla', 0, 0, 0, w / 0.4), d, sr); // sürücü yalnız dışarıdan bakınca görünür (alet.js)
+    sr.visible = false; return { surucu: sr, omuz: [0.205, 1.366, 0.392], eller: e, g: grup(m, ...on, ...ar), oyna(v, dt, t, don) { const k = Math.max(-0.6, Math.min(0.6, don * 0.45)); yuvarla(on, v * dt, k); yuvarla(ar, v * dt); d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 70) * 0.0018; } };
   },
   bicer(w) {
     const k = w / 0.85, on = tekerler('bicer_tekerA', 0.72, 0.95, -0.5), ar = tekerler('bicer_tekerB', 0.42, 0.8, 1.9), c = parca('bicer_dolap', 0, 0.68, -3.4, k), h = parca('bicer_helezon', 0, 0.33, -2.95, k), e = direksiyon(0.2), q = modelMesh('direksiyon'), d = grup(q, ...e.map(a => a.g)); q.scale.setScalar(1.03); d.position.set(0, 2.38, -1.02); d.rotation.x = -0.7;
     const yz = tuval(1024, 128, (x, a, b) => { x.clearRect(0, 0, a, b); x.font = '900 92px "Tutam Genis", sans-serif'; x.textBaseline = 'middle'; const bas = (a - x.measureText('TUTAM 9000').width) / 2; x.fillStyle = '#7d0f16'; x.fillText('TUTAM', bas, 70); const u = x.measureText('TUTAM ').width; x.fillStyle = '#1a1d1f'; x.fillText('9000', bas + u, 70); }), ym = new THREE.MeshStandardMaterial({ map: yz, transparent: true, roughness: 0.45 }), yan = [-1, 1].map(s => { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.2125), ym); p.position.set(s * 0.872, 1.80, 1.10); p.rotation.y = s * Math.PI / 2; return p; });
-    const m = grup(parca('bicer'), d, ...yan); return { eller: e, g: grup(m, parca('bicer_tabla', 0, 0, 0, k), c, h, ...on, ...ar), oyna(v, dt, t, don) { yuvarla(on, v * dt); yuvarla(ar, v * dt, Math.max(-0.5, Math.min(0.5, -don * 0.5))); c.rotation.x -= (1.2 + Math.abs(v) * 1.1) * dt; h.rotation.x -= (3 + Math.abs(v) * 2.4) * dt; d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 60) * 0.0022; } };
+    const sr = parca('surucu_bicer'), m = grup(parca('bicer'), d, sr, ...yan); sr.visible = false; return { surucu: sr, omuz: [0.205, 2.588, -0.326], eller: e, g: grup(m, parca('bicer_tabla', 0, 0, 0, k), c, h, ...on, ...ar), oyna(v, dt, t, don) { yuvarla(on, v * dt); yuvarla(ar, v * dt, Math.max(-0.5, Math.min(0.5, -don * 0.5))); c.rotation.x -= (1.2 + Math.abs(v) * 1.1) * dt; h.rotation.x -= (3 + Math.abs(v) * 2.4) * dt; d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 60) * 0.0022; } };
   },
 };
 

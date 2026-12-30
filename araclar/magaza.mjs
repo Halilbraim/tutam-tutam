@@ -5,9 +5,9 @@ const kok = new URL('../', import.meta.url).pathname.replace(/^\/([A-Z]:)/i, '$1
 /** Sayfaya sahne yardımcılarını koyar: en iyi görüntü, elle ilerletilen zaman, yarısı biçilmiş saha */
 export async function hazirla(p) {
   await p.evaluate(() => {
-    const G = OYUN; G.test = { kayitsiz: 1 }; G.ayar.gor = '0'; G.ayar.olcek = 'tam'; if (G.kip === 'baslik') G.yeniBasla('orta'); G.elle = true; if (G.kip === 'giris') G.girisBitir(); G.ayar.bas = {}; G.bas = 0; G.goruntu(); G.D.ipucu = 99; G.D.hedef = 4; for (const q of ['#yukleniyor', '#ok']) document.querySelector(q).style.display = 'none'; const S = G.saha;
+    const G = OYUN; G.test = { kayitsiz: 1 }; G.ayar.gor = '0'; G.ayar.olcek = 'tam'; if (G.kip === 'baslik') G.yeniBasla('orta'); G.elle = true; if (G.kip === 'giris') G.girisBitir(); G.ayar.bas = {}; G.bas = 0; G.goruntu(); G.D.ipucu = 99; G.D.hedef = 4; for (const q of ['#yukleniyor', '#ok']) document.querySelector(q).style.display = 'none'; const S = G.saha; Object.defineProperty(G.girdi, 'duyar', { get: () => 0, set() {} }); // bilgisayarı kullananın faresi çekime karışmasın
     window.ilerle = (n, d = 1 / 60) => { for (let i = 0; i < n; i++) G.adim(d); G.ciz(); };
-    window.yer = (x, z, yon, egim, al) => { if (al !== undefined) { G.D.sahip = Math.max(G.D.sahip, al); G.D.alet = al; } const o = G.oyuncu; o.x = x; o.z = z; o.yon = o.govde = yon; o.egim = egim; o.vx = o.vz = 0; G.alet.eski = null; ilerle(4); };
+    window.yer = (x, z, yon, egim, al) => { if (al !== undefined) { G.D.sahip = Math.max(G.D.sahip, al); G.D.alet = al; } const o = G.oyuncu; o.x = x; o.z = z; o.yon = o.govde = yon; o.egim = egim; o.egimD = Math.min(egim, -0.2); o.vx = o.vz = 0; G.alet.eski = null; ilerle(4); };
     /** Şeritli biçilmiş dikdörtgen (metre) */
     window.bic = (x0, z0, x1, z1, g = 1) => { for (let z = z0, k = 0; z < z1 - 0.01; z += g * 2, k++) { S.sifirla(); S.serit(k % 2 ? x1 : x0, z + g, k % 2 ? x0 : x1, z + g, k % 2 ? Math.PI : 0, g * 1.01, 0.1, k % 2 ? 4 : 0); } S.sifirla(); };
     window.bicDik = (x0, z0, x1, z1, g = 1) => { for (let x = x0, k = 0; x < x1 - 0.01; x += g * 2, k++) { S.sifirla(); S.serit(x + g, k % 2 ? z1 : z0, x + g, k % 2 ? z0 : z1, k % 2 ? Math.PI / 2 : -Math.PI / 2, g * 1.01, 0.1, k % 2 ? 6 : 2); } S.sifirla(); };

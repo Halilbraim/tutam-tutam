@@ -25,7 +25,7 @@ try {
   // geri sayım: yetişirse ödül, süre bitince ceza yok
   await D('OYUN.D.para = 0'); assert.equal(await D('OYUN.gorev.geriSayim()'), true); await D('OYUN.gorev.kesti(OYUN.gorev.sure.n)'); await ad(2); assert.ok(await D('OYUN.D.para > 0 && !OYUN.gorev.sure')); await D('OYUN.D.para = 0; OYUN.gorev.geriSayim(); OYUN.gorev.sure.t = 0.01'); await ad(2); assert.deepEqual(await D('[OYUN.D.para, OYUN.gorev.sure]'), [0, null]);
   // kendiliğinden görev gelir
-  await D('OYUN.test.gorev = 1; OYUN.gorev.bek = 0.1; Object.assign(OYUN.oyuncu, { x: -30, z: -20 })'); await ad(30); assert.ok(await D('!!(OYUN.D.gorev || OYUN.gorev.yuva.length || OYUN.gorev.sure)'), 'görev gelmedi'); await D('OYUN.test.gorev = 0; OYUN.gorev.birak(); OYUN.gorev.yuvaSil(); OYUN.gorev.sure = null');
+  await D('OYUN.test.gorev = 1; OYUN.gorev.bek = 0.1; Object.assign(OYUN.oyuncu, { x: -30, z: -20 })'); await ad(30); assert.ok(await D('!!(OYUN.D.gorev || OYUN.gorev.yuva.length || OYUN.gorev.sure || OYUN.gorev.yaris)'), 'görev gelmedi'); await D('OYUN.test.gorev = 0; OYUN.gorev.birak(); OYUN.gorev.yuvaSil(); OYUN.gorev.yarisSil(); OYUN.gorev.sure = null');
   // kuşlar yaklaşınca kaçar; kedi sevilir
   await D('(() => { const G = OYUN, k = G.canli.kus[0]; for (const q of G.canli.suru) q.t = 999; Object.assign(k, { hal: "yer", x: 0, y: 0, z: 0 }); Object.assign(G.oyuncu, { x: 2, z: 0 }); })()'); await ad(60); assert.notEqual(await D('OYUN.canli.kus[0].hal'), 'yer', 'kuş kaçmadı');
   await D('(() => { const G = OYUN; Object.assign(G.canli.kedi, { x: 0, z: -1.2, hal: "otur", t: 50 }); Object.assign(G.oyuncu, { x: 0, z: 0, yon: 0 }); G.adim(1 / 60); })()'); await p.keyboard.press('f'); assert.equal(await D('OYUN.canli.kedi.hal'), 'sev');

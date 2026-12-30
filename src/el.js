@@ -12,31 +12,33 @@ float elH(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fra
 float elG(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0, 1);
   return mix(mix(mix(elH(i), elH(i + e.yxx), f.x), mix(elH(i + e.xyx), elH(i + e.yyx), f.x), f.y), mix(mix(elH(i + e.xxy), elH(i + e.yxy), f.x), mix(elH(i + e.xyy), elH(i + 1.), f.x), f.y), f.z); }
 `;
-// Eldiven: deri avuç ve parmaklar, kumaş sırt, çift sıra dikiş, cırtlı bilek bandı; ardından lastikli, örgü forma kolu.
-// Köşe kanalları blender/el.py'de: vR.r aşınma, vR.g parmak dikişi, vR.b başparmak yaması, vR.a gömülü gölge, vM.y kat derinliği, vM.z kumaş alanı
+// Eldiven: ince melanj örgü, avuç ve parmak içleri buruşuk lateks (takım renginde), fitilli bilek ve baskı dikişli ağız; ardından lastikli, örgü forma kolu.
+// Köşe kanalları blender/el.py'de: vR.r aşınma, vR.g eklemde buruşma, vR.a gömülü gölge, vM.y kat derinliği, vM.z örgü alanı (.5 sınır, altı lateks)
 const BOYA = `
   float mMetal = 0., mPuruz = .6, elY = 0.; vec3 kq = vNes - uBp; float kS = dot(kq, uEks); float ka = atan(dot(kq - uEks * kS, cross(uEks, vec3(1., 0., 0.))), kq.x);
-  float kat = vM.y - .5, cuk = clamp(-kat * 2., 0., 1.), px = max(length(fwidth(vNes)), 1e-6), yak = 1. - smoothstep(.0005, .0014, px); 
+  float kat = vM.y - .5, cuk = clamp(-kat * 2., 0., 1.), px = max(length(fwidth(vNes)), 1e-6), yak = 1. - smoothstep(.0005, .0014, px), ao = smoothstep(.08, .85, vR.a);
   vec4 d1 = vec4(.5, 0., .5, .5), d2 = d1, d3 = d1; if (uGV > .5) { d1 = ucEksen(vNes * 11., vNn); d2 = ucEksen(vNes * 4.1 + .2, vNn); d3 = ucEksen(vNes * 1.6 + .6, vNn); }
   if (kS < .0700) {
-    float sd = (vR.g - .5) * .012, sy = (vR.b - .5) * .012, sa = (vM.z - .5) * .03, boyu = uEl > .5 ? vNes.z : vNes.y > .046 ? vNes.y : atan(vNes.z, vNes.x + .004) * .031;
-    // deri: ince gözenek, geniş ton oynaması, kıvrımda koyulaşma, uçta parlayan aşınma, çimin yeşil lekesi
-    float gz = elG(vNes * 950.) * yak, dg = elG(vNes * 210.), ton = (d3.b - .5) * .34 + (d2.b - .5) * .26 + (elG(vNes * 46.) - .5) * .22, as = vR.r * smoothstep(.35, .75, d2.b * .5 + d3.b * .3 + dg * .35);
-    vec3 deri = vec3(.500, .292, .118) * (1. + ton) * (.93 + .12 * dg + .10 * (gz - .5)); deri = mix(deri, vec3(.60, .42, .23) * (1. + ton * .5), as * .45);
-    deri = mix(deri, deri * vec3(.42, .56, .22), vR.r * smoothstep(.42, .70, elG(vNes * 58. + 7.) * .7 + dg * .3) * .62); deri *= 1. - .30 * smoothstep(.12, .55, d2.g) * yak; deri *= mix(1., .42, cuk); deri *= mix(vec3(.46, .36, .28), vec3(1.), smoothstep(.10, .80, vR.a));
-    float hd = .00016 * gz + .00022 * (d1.r - .5) - .0004 * d2.g;
-    // kumaş: iki yönlü esnek dokuma
-    float ork = (1. - smoothstep(.5, 1.7, px * 2600.)), dk = ork * sin(vNes.y * 2600. + vNes.x * 900.) * sin(vNes.z * 2600. - vNes.x * 900.); vec3 kumas = vec3(.030, .034, .042) * (1. + .40 * dk) * (.80 + .50 * d3.b) * mix(1., .55, cuk) * (.55 + .45 * smoothstep(.1, .8, vR.a)); float hk = .00016 * dk;
-    float k = smoothstep(-px, px, sa); vec3 c = mix(deri, kumas, k); elY = mix(hd, hk, k); mPuruz = mix(.62 - .10 * as + .16 * (d1.r - .5) + .12 * cuk, .92, k);
-    // dikişler: iz (oluk) ve üstünde kesik kesik iplik
-    float iz = 0., ip = 0.; vec2 y1 = vec2(sd, boyu), y2 = vec2(sy, vNes.x + vNes.y - vNes.z), y3 = vec2(sa + .0026, boyu * .9 + vNes.x * .5);
-    for (int i = 0; i < 3; i++) { vec2 q = i == 0 ? y1 : i == 1 ? y2 : y3; float en = i == 2 ? 1. - .0 * k : 1. - k, v = abs(q.x); iz = max(iz, en * (1. - smoothstep(.0003, .0016, v))); float dl = abs(fract(q.y * 310.) - .5) * 2.; ip = max(ip, en * (1. - smoothstep(.00042 - px * .5, .00042 + px, v)) * (1. - smoothstep(.70 - px * 310., .70 + px * 310., dl))); }
-    float bi = 1. - smoothstep(.0, .0009 + px, abs(sa)); c *= (1. - .42 * iz) * (1. - .55 * bi); elY -= .00035 * iz + .0005 * bi; c = mix(c, vec3(.70, .62, .45) * (.55 + .45 * vR.a), ip * .92); elY += .00055 * ip; mPuruz = mix(mPuruz, .8, ip);
-    // bilek: lastikli kumaş, cırtlı bant, bandın ucundaki takım renkli dil, ağızda biye
-    float bn = smoothstep(.0268, .0268 + px, kS) * (1. - smoothstep(.0467 - px, .0467, kS)), uc = abs(ka - 1.95), dil = bn * (1. - smoothstep(.17, .17 + px * 30., uc)) * step(ka, 2.2);
-    if (kS > .0) { float cz = elG(vNes * 700.); vec3 bant = vec3(.018, .019, .022) * (.75 + .5 * cz); float kn = min(kS - .0268, .0467 - kS), bd = (1. - smoothstep(.0003, .0003 + px, abs(kn - .0022))) * step(.35, fract(ka * 13.)); bant = mix(bant, vec3(.16, .165, .17), bd * .8);
-      vec3 dl = mix(uTakimA * .85, uTakimB * .85, step(.5, fract((kS - .0268) * 50.26))) * (.9 + .15 * cz); bant = mix(bant, dl, dil); c = mix(c, bant, bn); elY = mix(elY, .0003 * cz + .0003 * bd, bn); mPuruz = mix(mPuruz, .88, bn); c *= 1. - .5 * (1. - smoothstep(.0, .0012, abs(kS - .0262))) - .5 * (1. - smoothstep(.0, .0012, abs(kS - .0473))); }
-    float ag = smoothstep(.0612, .0612 + px, kS); c = mix(c, vec3(.022, .024, .030) * (.8 + .4 * sin(ka * 130.) * ork), ag); elY = mix(elY, .0003 * sin(ka * 130.) * ork, ag); mr = c;
+    float bil = smoothstep(-.004, .006, kS), sa = (vM.z - .5) * .03 + ((elG(vNes * 150.) - .5) * .0030 + (elG(vNes * 48.) - .5) * .0060) * (1. - bil), k = smoothstep(-px, px, sa), ho = 0., hl = 0., br = 0., kr = 0., cz = 0.; vec3 orgu = vec3(0.), lat = vec3(0.);
+    if (k > 0.) {
+    // örgü: her ilmek bir "V"; en: parmağın eni, boyu: parmak boyunca yay uzunluğu
+    float boyu = uEl > .5 ? vNes.z : vNes.y > .040 && vNes.z > -.012 ? vNes.y : atan(vNes.z + .008, vNes.x - .006) * .036, en = uEl > .5 ? vNes.x : vNes.y > .040 && vNes.z > -.012 ? vNes.x + vNes.z * .5 : vNes.y;
+    boyu = mix(boyu, kS, bil); float u1 = mix(en * 560., ka * 11., bil), v = abs(fract(u1) - .5), sr = boyu * 760. + v * 1.5, ork = (1. - smoothstep(.00035, .0010, px)), il = mix(.5, .5 + .5 * sin(sr * 6.2832), ork) * mix(1., 1. - .8 * smoothstep(.28, .5, v), ork);
+    float mel = elG(vec3(floor(u1) * 3.1, floor(sr) * 1.7, 4.)) * ork + .5 * (1. - ork); orgu = mix(vec3(.175, .180, .190), vec3(.42, .42, .41), mel * .75 + (d3.b - .5) * .3) * (.55 + .62 * il); orgu *= mix(1., .45, cuk) * mix(vec3(.30, .30, .33), vec3(1.), ao);
+    orgu = mix(orgu, orgu * vec3(.62, .60, .34), .55 * smoothstep(.50, .75, elG(vNes * 34. + 3.) * .7 + d2.b * .3)); ho = .00030 * il;
+    }
+    if (k < 1.) {
+    // lateks: ince buruşuk dökümlü yüzey, eklemlerde derinleşir; uçlarda aşınmış, toprak ve çim lekeli
+    float b1 = 1. - abs(elG(vNes * 420.) * 2. - 1.), b2 = 1. - abs(elG(vNes * 860. + 9.) * 2. - 1.), kur, ton; br = (b1 * b1 * .65 + b2 * b2 * .35 * yak); kur = (.55 + .9 * vR.g) * br; ton = (d3.b - .5) * .30 + (elG(vNes * 60.) - .5) * .20;
+    lat = mix(uTakimB, vec3(dot(uTakimB, vec3(.33))), .08) * .92 * (1. + ton) * (.58 + .62 * br); lat *= mix(1., .34, cuk) * mix(vec3(.26, .22, .22), vec3(1.), ao);
+    kr = vR.r * smoothstep(.44, .62, elG(vNes * 90. + 2.) * .45 + elG(vNes * 260. + 5.) * .30 + d2.b * .25) * (.55 + .45 * (1. - br)); cz = vR.r * smoothstep(.46, .74, elG(vNes * 52. + 7.) * .75 + d1.r * .25); lat = mix(lat, vec3(.115, .082, .050) * (.7 + .6 * br), kr * .52); lat = mix(lat, vec3(.075, .125, .030), cz * .50); lat = mix(lat, lat * 1.5 + .02, vR.r * smoothstep(.72, .95, br) * .4);
+    hl = .00062 * kur + .0002 * (d1.r - .5);
+    }
+    vec3 c = mix(lat, orgu, k); elY = mix(hl + .00040, ho, k); mPuruz = mix(.36 + .20 * (1. - br) + .25 * max(kr, cz) + .10 * cuk, .95, k);
+    c *= 1. - .45 * k * (1. - smoothstep(.0, .0016, sa)); // lateksin kenarı örgünün üstünde ince bir gölge bırakır
+    // bilek: fitilli lastik; ağızda takım renginde baskı dikişi
+    if (kS > -.004) { float ft = .5 + .5 * cos(ka * 34.); c *= mix(1., .52 + .60 * ft, bil * (1. - smoothstep(.0625, .0632, kS))); elY += bil * .0005 * ft; float ag = smoothstep(.0632, .0632 + px, kS), bd = .5 + .5 * sin(ka * 95. + kS * 1500.); c = mix(c, uTakimA * (.45 + .55 * bd) * .85, ag); elY = mix(elY, .0006 * bd, ag); }
+    mr = c;
   } else {
     // forma kolu: 1x1 lastik, sonra düz örgü; her ilmek bir "V"
     float lst = 1. - smoothstep(.1150, .1162, kS), kb = kS + kat * .004, b1 = smoothstep(.148, .1484, kb) - smoothstep(.168, .1684, kb), b2 = smoothstep(.180, .1804, kb) - smoothstep(.200, .2004, kb);

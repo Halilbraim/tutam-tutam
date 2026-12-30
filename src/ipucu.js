@@ -7,6 +7,7 @@ const ADIM = [
   { bak: G => G.D.ist.satis > 0 && G.alinabilir().toplam > 0, bitti: G => G.dukkanAcildi || Object.keys(G.D.yuk).length || G.D.sahip, yaz: G => G.girdi.dokun ? [t('Dükkân'), t('Kazandığınla geliştir')] : [G.girdi.tusAdi('dukkan'), t('Dükkânı aç, kazandığınla geliştir')] },
   { bak: G => G.D.ist.satis > 1, bitti: (G, i) => i.sn > 7 || G.girdi.kos, yaz: G => G.girdi.dokun ? [null, t('Çubuğu sonuna kadar it, koş')] : [G.girdi.tusAdi('kos'), t('Koş')] },
   { bak: G => G.D.sahip > 0, bitti: (G, i) => i.sn > 9, yaz: () => [null, t('Durmadan kestikçe ritim yükselir, her tutam daha çok kazandırır')] },
+  { bak: G => !!G.alet.m?.surucu, bitti: (G, i) => { i.k ??= G.ayar.aracKam; return i.sn > 14 || i.k !== G.ayar.aracKam; }, yaz: G => G.girdi.dokun ? [null, t('Göz düğmesi kamerayı değiştirir')] : [G.girdi.tusAdi('kamera'), t('Kamerayı değiştir')] },
 ];
 export class Ipucu {
   constructor(G) { this.G = G; this.e = document.getElementById('ipucu'); }

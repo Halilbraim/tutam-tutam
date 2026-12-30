@@ -35,7 +35,12 @@ const SU_V = `uniform float uAc, uYan; void main() { vD = position.xy;
   vec3 r = uOrtam * .9 + uGunesRenk * .75 * golge(p.xz); vRenk = vec4(sisle(r, u), ac * .62 * (1. - .40 * yas)); gl_Position = ac > 0. ? projectionMatrix * viewMatrix * vec4(p, 1.) : vec4(2., 2., 2., 1.); }`;
 const lekeG = new THREE.CircleGeometry(1, 16).rotateX(-PI / 2), lekeM = new THREE.MeshBasicMaterial({ color: 0x0a1406, transparent: true, opacity: 0.32, depthWrite: false });
 // Saksağanın siyahı bakış açısına göre yeşilden mora döner
-const kusMal = modelMalzeme({ ad: 'kus', f: 'float kfr = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.); diffuseColor.rgb += smoothstep(.08, .2, vM.x) * mix(vec3(0., .028, .040), vec3(.018, .008, .040), smoothstep(.3, .9, kfr));' });
+// Yem yerken gövde kalçadan eğilir, boyun kıvrılır, bacaklar yerde kalır. Eğilme payı (0-1) örnek matrisinin boş duran köşesinde, binde bir olarak taşınır.
+const YEM = `float ye = instanceMatrix[0][3] * 1000., yF = -position.z, yB = ye * 1.02 * smoothstep(.035, .125, yF) * step(.1, position.y), yG = ye * .50 * smoothstep(.085, .125, position.y);`, DON = (v, a) => `${v}.yz = vec2(${v}.y * cos(${a}) + ${v}.z * sin(${a}), ${v}.z * cos(${a}) - ${v}.y * sin(${a}));`;
+const kusMal = modelMalzeme({ ad: 'kus', n: YEM + DON('objectNormal', 'yB + yG'), v: `if (ye > .001) { vec3 yP = vec3(0., .185, -.060), yK = vec3(0., .135, 0.); transformed -= yP; ${DON('transformed', 'yB')} transformed += yP - yK; ${DON('transformed', 'yG')} transformed += yK; transformed.y -= .020 * ye * smoothstep(0., .12, position.y); }
+  mat4 imD = instanceMatrix; imD[0][3] = 0.;
+#define instanceMatrix imD
+`, f: 'float kfr = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.); diffuseColor.rgb += smoothstep(.08, .2, vM.x) * mix(vec3(0., .028, .040), vec3(.018, .008, .040), smoothstep(.3, .9, kfr));' });
 const KUS = 1.3, FISKIYE = [-1, 1].flatMap(s => [0, 1, 2, 3].map(n => [-39 + n * 26, -0.02, s * 36.95, 0]));
 
 export class Canli {
@@ -98,14 +103,14 @@ export class Canli {
       if (b.hal === 'uc') {
         b.t += d; const t = Math.min(1, b.t / b.T), e = yum(t) * 0.55 + t * 0.45, [ax, az] = b.a, [hx, hz] = b.h, L = Math.hypot(hx - ax, hz - az) || 1, y = Math.sin(PI * e) * b.kay, nx = ax + (hx - ax) * e - (hz - az) / L * y, nz = az + (hz - az) * e + (hx - ax) / L * y, ny = b.tepe * Math.sin(PI * Math.pow(t, 0.8)) ** 0.9;
         const f = sar(Math.atan2(b.x - nx, b.z - nz) - b.yon); if (d) { b.yon += f * Math.min(1, d * 9); b.yat = (b.yat || 0) + (Math.max(-0.7, Math.min(0.7, f * 2.2)) - (b.yat || 0)) * Math.min(1, d * 5); b.egim = Math.max(-0.6, Math.min(0.9, (ny - b.y) / d * 0.10 + yum((t - 0.86) / 0.12) * 0.7)); }
-        b.x = nx; b.y = Math.max(0, ny); b.z = nz; if (t >= 1) { b.hal = 'yer'; b.y = 0; b.egim = 0; b.t = rnd(0.2, 1); b.is = 'bak'; }
+        b.x = nx; b.y = Math.max(0, ny); b.z = nz; if (t >= 1) { b.hal = 'yer'; b.y = 0; b.egim = 0; b.t = rnd(0.2, 1); b.is = 'bak'; b.yem = 0; }
         const cirp = b.t * 21 + b.yas, guc = 0.35 + 0.65 * (Math.sin(b.t * 1.7 + b.yas) > -0.2 || t < 0.2 || t > 0.8 ? 1 : 0.1); b.cg = (b.cg ?? 1) + (guc - (b.cg ?? 1)) * Math.min(1, d * 6); const kan = Math.sin(cirp) * 0.95 * b.cg + 0.18;
         o.position.set(b.x, b.y + 0.2, b.z); o.rotation.set(b.egim, b.yon, b.yat || 0); o.scale.setScalar(KUS); o.updateMatrix(); M.govde.setMatrixAt(b.i, o.matrix); for (const [m, s] of [[M.sag, 1], [M.sol, -1]]) m.setMatrixAt(b.i, this.k.multiplyMatrices(o.matrix, this.k2.makeRotationZ(s * kan).setPosition(s * 0.032, 0.026, -0.02))); M.yer.setMatrixAt(b.i, this.sifir); M.leke.setMatrixAt(b.i, this.sifir); continue;
       }
       // yerde: sekerek yürür, yemlenir, çevreye bakar
       b.t -= d; if (b.hal === 'yer' && b.t <= 0) { const r = Math.random(); if (b.is === 'sek' || r < 0.42) { b.is = 'yem'; b.t = rnd(0.5, 1.6); } else if (r < 0.72) { b.is = 'sek'; b.t = 0.22; b.hy = b.yon + rnd(-1.2, 1.2); if (Math.hypot(b.x - b.s.x, b.z - b.s.z) > 4) b.hy = Math.atan2(b.x - b.s.x, b.z - b.s.z); } else { b.is = 'bak'; b.t = rnd(0.5, 1.8); b.hy = b.yon + rnd(-0.9, 0.9); } }
-      let y = 0, eg = 0; if (b.is === 'sek') { b.yon += sar(b.hy - b.yon) * Math.min(1, d * 14); const nx = b.x - Math.sin(b.yon) * d * 1.25, nz = b.z - Math.cos(b.yon) * d * 1.25; if (G.saha.acik(nx, nz)) { b.x = nx; b.z = nz; } y = Math.sin(PI * Math.max(0, b.t) / 0.22) * 0.05; } else if (b.is === 'yem') eg = -0.55 - 0.38 * Math.max(0, Math.sin(b.t * 17)); else if (b.hy !== undefined) b.yon += sar(b.hy - b.yon) * Math.min(1, d * 7);
-      b.egim += (eg - b.egim) * Math.min(1, d * 16); o.position.set(b.x, y, b.z); o.rotation.set(b.egim, b.yon, 0); o.scale.setScalar(KUS); o.updateMatrix(); M.yer.setMatrixAt(b.i, o.matrix); o.position.y = 0.05; o.rotation.set(0, b.yon, 0); o.scale.set(0.07 * KUS, 1, 0.17 * KUS); o.updateMatrix(); M.leke.setMatrixAt(b.i, o.matrix); for (const m of [M.govde, M.sag, M.sol]) m.setMatrixAt(b.i, this.sifir);
+      let y = 0, eg = 0; if (b.is === 'sek') { b.yon += sar(b.hy - b.yon) * Math.min(1, d * 14); const nx = b.x - Math.sin(b.yon) * d * 1.25, nz = b.z - Math.cos(b.yon) * d * 1.25; if (G.saha.acik(nx, nz)) { b.x = nx; b.z = nz; } y = Math.sin(PI * Math.max(0, b.t) / 0.22) * 0.05; } else if (b.is === 'yem') eg = 0.72 + 0.28 * Math.max(0, Math.sin(b.t * 15)); else if (b.hy !== undefined) b.yon += sar(b.hy - b.yon) * Math.min(1, d * 7);
+      b.yem = (b.yem || 0) + (eg - (b.yem || 0)) * Math.min(1, d * (eg > 0.9 ? 22 : 11)); o.position.set(b.x, y, b.z); o.rotation.set(0, b.yon, 0); o.scale.setScalar(KUS); o.updateMatrix(); o.matrix.elements[3] = b.yem / 1000; M.yer.setMatrixAt(b.i, o.matrix); o.position.y = 0.05; o.rotation.set(0, b.yon, 0); o.scale.set(0.07 * KUS, 1, 0.17 * KUS); o.updateMatrix(); M.leke.setMatrixAt(b.i, o.matrix); for (const m of [M.govde, M.sag, M.sol]) m.setMatrixAt(b.i, this.sifir);
     }
     M.leke.instanceMatrix.needsUpdate = true;
   }

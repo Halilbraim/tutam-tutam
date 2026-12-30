@@ -48,7 +48,7 @@ export function desenKur(D, S, o, tur, rs = Math.random) {
   const O = H * 9, dolu = (x, z) => { const i0 = Math.floor((x - e / 2 + EN / 2) / O), i1 = Math.floor((x + e / 2 + EN / 2) / O), j0 = Math.floor((z - e / 2 + BOY / 2) / O), j1 = Math.floor((z + e / 2 + BOY / 2) / O); if (i0 < 0 || j0 < 0 || i1 >= K2X || j1 >= K2Z) return false; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (S.n2[j * K2X + i] < 81) return false; return true; };
   for (let i = 0; i < 240; i++) {
     const u = e / 2 + 1.2 + (i < 60 ? 4 : i < 140 ? 14 : 60) * rs(), b = o.yon + (rs() - 0.5) * (i < 60 ? 2.2 : 6.3), x = o.x - Math.sin(b) * u, z = o.z - Math.cos(b) * u; if (Math.abs(x) > 56 - e / 2 || Math.abs(z) > 35 - e / 2 || !dolu(x, z)) continue;
-    // ana yön oyuncunun geliş yönü olsun: açık koyu farkı en çok oradan görünür
-    const dx = x - o.x, dz = z - o.z, duz = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 0 : 4) : dz > 0 ? 2 : 6; return { tur, x: +x.toFixed(3), z: +z.toFixed(3), e: +e.toFixed(3), n, a: tur === 'capraz' ? (dx > 0 ? (dz > 0 ? 1 : 7) : dz > 0 ? 3 : 5) : duz };
+    // ana yön, açık koyu farkının en belirgin olduğu doğrultudadır (cim.js kisaRenk)
+    const dx = x - o.x, dz = z - o.z, duz = dz > 0 ? 2 : 6; return { tur, x: +x.toFixed(3), z: +z.toFixed(3), e: +e.toFixed(3), n, a: tur === 'capraz' ? (dx + dz > 0 ? 1 : 5) : duz };
   } return null;
 }
