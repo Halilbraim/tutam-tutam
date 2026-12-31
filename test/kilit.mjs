@@ -19,6 +19,10 @@ try {
   // tarayıcı kilidi bir süre reddederse (Chrome, Esc'ten sonra ~1,3 sn) istek yinelenir ve menü açılmaz
   await D("(() => { const a = document.getElementById('sahne'), e = a.requestPointerLock.bind(a), t = performance.now() + 1500; window.ret = 0; a.requestPointerLock = o => performance.now() < t ? (ret++, Promise.reject(new DOMException('x', 'SecurityError'))) : e(o); })()");
   await esc(); await bekle(300); await D('gec.length = 0'); await p.click('[data-is=devam]'); const y = await D('OYUN.oyuncu.yon'); await p.mouse.move(300, 200); await p.mouse.move(420, 200, { steps: 4 }); await bekle(100); assert.notEqual(await D('OYUN.oyuncu.yon'), y, 'kilit beklerken bakış çalışmadı'); await bekleKi('OYUN.girdi.kilit', 5000); assert.ok(await D('ret') > 1); assert.deepEqual(await D('gec'), ['oyun']);
+  // Esc basılı tutulursa kilit tuş bırakılana kadar istenmez (yinelenen Esc yeni kilidi açıp menüyü ikinci kez getiriyordu)
+  await esc(); await bekle(600); await D('gec.length = 0'); await p.keyboard.down('Escape'); await bekleKi("OYUN.kip === 'oyun'"); await bekle(500); assert.equal(await kilit(), false, 'Esc basılıyken kilit istendi'); await p.keyboard.up('Escape'); await bekleKi('OYUN.girdi.kilit', 1000); assert.deepEqual(await D('gec'), ['oyun']);
+  // menü açılırken kayıt uzun sürse de aynı Esc menüyü kapatmaz
+  await D("(() => { const y = OYUN.yaz; OYUN.yaz = () => { const t = performance.now(); while (performance.now() - t < 800); y(); OYUN.yaz = y; }; gec.length = 0; })()"); p.evaluate('document.exitPointerLock()'); await bekle(60); await p.keyboard.press('Escape'); await bekle(1200); assert.deepEqual(await D('gec'), ['menu'], 'yavaş kayıtta Esc menüyü kapattı'); await p.click('[data-is=devam]'); await bekleKi('OYUN.girdi.kilit');
   // dükkân: E ile açılıp kapanır, kilit geri gelir, menü araya girmez
   await D('gec.length = 0'); await p.keyboard.press('e'); await bekle(300); assert.equal(await kilit(), false); await p.keyboard.press('e'); await bekleKi('OYUN.girdi.kilit'); assert.deepEqual(await D('gec'), ['panel', 'oyun']);
   assert.deepEqual(hata, []); console.log('fare kilidi testi geçti');

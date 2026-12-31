@@ -11,17 +11,18 @@ export class Girdi {
     this.G = G; this.alan = alan; this.x = 0; this.y = 0; this.bx = 0; this.by = 0; this.kes = false; this.kos = false; this.tus = {}; this.dokun = false; this.duyar = 1;
     this.kilit = false; this.cubuk = null; this.bakan = null; this.kesP = null;
     addEventListener('keydown', e => {
+      if (e.code === 'Escape' && !e.repeat) this.escT = performance.now();
       G.kol?.cihaz(false);
       if (this.bekleyen) { e.preventDefault(); e.stopPropagation(); const b = this.bekleyen; this.bekleyen = null; b(e.code); return; } if (e.code === 'Tab' && ['oyun', 'panel'].includes(G.kip)) e.preventDefault(); if (e.code.startsWith('Arrow') && ['baslik', 'panel', 'menu', 'son'].includes(G.kip) && !G.kapali && !(document.activeElement?.type === 'range' && /Left|Right/.test(e.code))) { e.preventDefault(); G.kol.git(...{ ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code]); return; } // dükkân tuşu: odağı düğmelere kaydırmasın
       if (e.repeat) { if (e.code === 'Space') e.preventDefault(); return; }
       this.tus[e.code] = 1; if (this.isi(e.code) === 'kes' && BAKAR(G.kip)) this.kesBas(); if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && BAKAR(G.kip)) e.preventDefault();
-      if (e.code === 'Escape' && performance.now() - this.dustu < 450) return; // bu Esc'i tarayıcı kilidi açmaya kullandı, menü zaten açıldı
+      if (e.code === 'Escape' && e.timeStamp - this.dustu < 450) return; // bu Esc'i tarayıcı kilidi açmaya kullandı, menü zaten açıldı
       G.tusBas(e.code); if (e.code !== 'Escape' && BAKAR(G.kip)) this.kilitle();
     });
-    addEventListener('keyup', e => { this.tus[e.code] = 0; });
-    addEventListener('blur', () => this.birak());
+    addEventListener('keyup', e => { this.tus[e.code] = 0; if (e.code === 'Escape' && this.escT) { this.escT = 0; if (this.istek) this.kilitle(); } });
+    addEventListener('blur', () => { this.birak(); this.escT = 0; });
     // Kilit yalnız burada izlenir. Menü açılırken biz çözdüysek (birakti) bir şey yapılmaz, oyuncu Esc'e bastıysa menü açılır.
-    this.dustu = -1e9; this.istek = 0; this.sonIstek = 0; this.birakti = false;
+    this.escT = 0; this.dustu = -1e9; this.istek = 0; this.sonIstek = 0; this.birakti = false;
     document.addEventListener('pointerlockchange', () => {
       const k = document.pointerLockElement === alan, vardi = this.kilit; this.kilit = k;
       if (k) { this.istek = 0; if (!BAKAR(G.kip) && G.kip !== 'giris') this.coz(); return; }
@@ -50,7 +51,8 @@ export class Girdi {
   birak() { this.tus = {}; this.kesT = false; this.fareD = this.kesD = false; this.cubuk = this.bakan = this.kesP = null; this.cEl?.classList.remove('acik'); document.getElementById('kes')?.classList.remove('basili'); }
   /** Oyuna dönüş: tarayıcı Esc'ten sonra kilidi kısa süre reddeder, o yüzden istek bir süre yinelenir. Bu arada fare kilitsiz de bakışı çevirir. */
   don() { this.birak(); if (this.dokun) return; this.istek = performance.now() + 2500; this.kilitle(); }
-  kilitle() { if (this.dokun || this.kilit || document.pointerLockElement) return; this.sonIstek = performance.now(); try { const s = this.alan.requestPointerLock({ unadjustedMovement: true }); s?.catch?.(() => { try { this.alan.requestPointerLock()?.catch?.(() => {}); } catch { /* fare sürükleyerek de oynanır */ } }); } catch { /* aynı */ } }
+  /** Esc hâlâ basılıyken kilit istenmez: basılı tuşun yinelenmesi yeni kilidi hemen açar, menü ikinci kez gelirdi */
+  kilitle() { if (this.dokun || this.kilit || document.pointerLockElement || (this.escT && performance.now() - this.escT < 3000)) return; this.sonIstek = performance.now(); try { const s = this.alan.requestPointerLock({ unadjustedMovement: true }); s?.catch?.(() => { try { this.alan.requestPointerLock()?.catch?.(() => {}); } catch { /* fare sürükleyerek de oynanır */ } }); } catch { /* aynı */ } }
   coz() { this.istek = 0; if (document.pointerLockElement) { this.birakti = true; document.exitPointerLock(); } this.birak(); }
   dokunAc() { if (!this.dokun) { this.dokun = true; document.body.classList.add('dokun'); } }
   bas(e) {
