@@ -13,7 +13,7 @@ Durum: `[x]` bitti, `[~]` sürüyor, `[ ]` bekliyor. Fotoğraflar `C:\Projeler\t
 - [x] 7. Koyunların ve robotların içinden geçilmesin
 - [x] 8. 7-10. aletlerde 1. şahısta beden (foto 183226, 183309)
 - [x] 9. Aslan pankartı (foto 181422)
-- [ ] 10. Hareketli tabelaların bazıları değişmiyor (foto 184950?)
+- [x] 10. Hareketli tabelaların bazıları değişmiyor (foto 184950?)
 
 ## B) Kaldırılacaklar
 - [ ] 11. Sezonlar kalksın, eski kayıtlar bozulmasın

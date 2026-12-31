@@ -209,11 +209,11 @@ export class Stadyum {
     this.ledC = document.createElement('canvas'); this.ledC.width = this.tel ? 4096 : 8192; this.ledC.height = this.tel ? 96 : 192; this.ledDoku = new THREE.CanvasTexture(this.ledC); Object.assign(this.ledDoku, { ...TEKRAR, colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
     this.ek(supur([[12.93, 10.4], [12.93, 11.5]], { uB: UZUN / 8, vB: 0 }), this.mLed = new THREE.MeshBasicMaterial({ map: this.ledDoku, side: THREE.DoubleSide }), false); for (const y of [10.38, 11.51]) S(cubuk(12.93, y, 0.04), this.mKoyu, {});
     // reklam panoları
-    // Her pano ayrı bir markadır; 48 panoda 24 marka, aynısı stadyumun ancak öteki yakasında görünür. Uzun kenarların ortasındakiler dijitaldir, birlikte döner.
-    const atlas = new THREE.CanvasTexture(panoAtlas(this.tel)); Object.assign(atlas, { ...TEKRAR, colorSpace: THREE.SRGBColorSpace, anisotropy: 16 }); this.dijital = atlas.clone(); this.dijital.needsUpdate = true;
+    // Her pano ayrı bir markadır; 48 panoda 24 marka, aynısı stadyumun ancak öteki yakasında görünür. Hepsi ışıklı ekrandır, birlikte döner: hiçbiri takılıp kalmış görünmez.
+    Object.assign(this.dijital = new THREE.CanvasTexture(panoAtlas(this.tel)), { ...TEKRAR, colorSpace: THREE.SRGBColorSpace, anisotropy: 16 });
     const ps = [[TUNEL_S + 2.6, TUNEL_S - 2.6 + UZUN]], N = 48, e = (UZUN - 5.2) / N, yap = l => { const g = new Agac(); for (const k of l) { const m = (k * 7) % MARKALAR.length, S0 = ps[0][0] + k * e, S1 = ornek(S0 + 0.03, S0 + e - 0.03, 9), u0 = (m % SUTUN) / SUTUN, v1 = 1 - Math.floor(m / SUTUN) / SATIR, n = g.u.length; g.serit(S1, [-0.62, 0.1], [-0.5, 0.98], v1 - 1 / SATIR + 0.0008, v1 - 0.0008); for (let i = n; i < g.u.length; i += 2) g.u[i] = u0 + (0.0008 + 0.9984 * (g.u[i] - S0 - 0.03) / (e - 0.06)) / SUTUN; } return g.geo(); };
-    const orta = k => { const [x, z] = yolda(ps[0][0] + (k + 0.5) * e, 0); return Math.abs(x) < 26 && Math.abs(z) > 30; }, hep = [...Array(N).keys()], mal = (m, g) => dokulu(new (this.tel ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial)({ map: m, emissiveMap: m, emissive: 0xffffff, emissiveIntensity: g, side: THREE.DoubleSide, ...(this.tel ? {} : { roughness: 0.42, metalness: 0, envMapIntensity: 0.7 }) }), 'boya');
-    this.mRek = mal(atlas, 0.25); this.mDij = mal(this.dijital, 0.7); this.ek(yap(hep.filter(k => !orta(k))), this.mRek); this.ek(yap(hep.filter(orta)), this.mDij); this.cok(new Yap().kutu(0.05, 0.95, 0.06, '#15191b').geo(), hep.map(k => yerlestir(ps[0][0] + k * e, -0.55, 0.55)), { mal: cz, golge: false }); S([[-0.5, 0.98], [-0.42, 1.0], [-0.3, 0.98], [-0.3, 0.04], [-0.62, 0.04], [-0.62, 0.1]], this.mKoyu, { ara: ps });
+    const hep = [...Array(N).keys()], mal = (m, g) => dokulu(new (this.tel ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial)({ map: m, emissiveMap: m, emissive: 0xffffff, emissiveIntensity: g, side: THREE.DoubleSide, ...(this.tel ? {} : { roughness: 0.42, metalness: 0, envMapIntensity: 0.7 }) }), 'boya');
+    this.mDij = mal(this.dijital, 0.6); this.ek(yap(hep), this.mDij); this.cok(new Yap().kutu(0.05, 0.95, 0.06, '#15191b').geo(), hep.map(k => yerlestir(ps[0][0] + k * e, -0.55, 0.55)), { mal: cz, golge: false }); S([[-0.5, 0.98], [-0.42, 1.0], [-0.3, 0.98], [-0.3, 0.04], [-0.62, 0.04], [-0.62, 0.1]], this.mKoyu, { ara: ps });
     this.cok('panoayak', modul(0, 2.2).filter(([s]) => Math.abs(s - TUNEL_S) > 3).map(([s]) => yerlestir(s, -0.3, 0, [1, 1, 0.5])), { golge: false });
   }
 
@@ -395,7 +395,7 @@ export class Stadyum {
     const e = 1 - k, c = (m, yeni, eski) => karis(m.color, yeni, eski, e);
     if (id === 'kulube') { this.eski.kulube.value = e; c(this.mCamK, 0xbfe0e8, 0x8d836a); this.mCamK.opacity = 0.16 + 0.4 * e; this.mCamK.roughness = 0.06 + 0.7 * e; }
     else if (id === 'bayrak') this.bayrak.count = 4 + Math.round(BLOK_N * k);
-    else if (id === 'duvar') { this.duvarK = k; c(this.mDuvar, 0xffffff, 0x857c6c); c(this.mRek, 0xffffff, 0x9a917f); c(this.mDij, 0xffffff, 0x9a917f); }
+    else if (id === 'duvar') { this.duvarK = k; c(this.mDuvar, 0xffffff, 0x857c6c); c(this.mDij, 0xffffff, 0x9a917f); }
     else if (id === 'alt' || id === 'ust') { const kat = this.kolt[id === 'alt' ? 0 : 1], n = Math.round(BLOK_N * k), l = []; for (let i = 0; i < BLOK_N; i++) { const b = (TUNEL + (i % 2 ? -1 : 1) * Math.ceil(i / 2) + BLOK_N) % BLOK_N, v = +(i < n); if (kat[b] !== v) { kat[b] = v; l.push(b); } } if (this.koltukYazi) for (const b of l) this.blokBoya(b); }
     else if (id === 'isik') { this.isikK = k; renkler.uSaglam.value = 0.3 + 0.71 * k; }
     else if (id === 'led') { this.ledK = k; c(this.mLed, 0xffffff, 0x0d0e0f); }
@@ -428,7 +428,7 @@ export class Stadyum {
   /** Lambalar ve kendi ışığı olan yüzeyler */
   lambala() {
     const p = PARLAK[this.ad], { sira } = this.hal, dene = this.deneT < 9, ac = dene ? Math.min(1, this.deneT / 5) : Math.min(1, this.yakT / 9); renkler.uLamba.value = dene ? 1 : Math.max(p, sira > 0 ? 1 : 0); renkler.uSira.value = (dene || p ? 1 : sira) * ac;
-    const k = Math.max(p * ac, sira), dv = this.duvarK ?? 1; this.mOda.emissiveIntensity = 0.35 + 0.6 * k; this.mArka.emissiveIntensity = 0.1 + 0.5 * k; this.mRek.emissiveIntensity = (0.2 + 0.45 * k) * (0.06 + 0.94 * dv); this.mDij.emissiveIntensity = (0.65 + 0.2 * k) * (0.06 + 0.94 * dv); this.mPoli.emissiveIntensity = 0.28 * (1 - k * 0.8); this.mLeke.opacity = (0.35 + ortak.uGolgeK.value * 0.4) * (ortak.uGV.value ? 0.45 : 1);
+    const k = Math.max(p * ac, sira), dv = this.duvarK ?? 1; this.mOda.emissiveIntensity = 0.35 + 0.6 * k; this.mArka.emissiveIntensity = 0.1 + 0.5 * k; this.mDij.emissiveIntensity = (0.5 + 0.3 * k) * (0.06 + 0.94 * dv); this.mPoli.emissiveIntensity = 0.28 * (1 - k * 0.8); this.mLeke.opacity = (0.35 + ortak.uGolgeK.value * 0.4) * (ortak.uGV.value ? 0.45 : 1);
   }
   /** Metal ve camda gökyüzü yansısın */
   cevreKur() {
