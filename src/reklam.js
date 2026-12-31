@@ -1,3 +1,4 @@
+import { t } from './dil.js';
 // Saha kenarı panoları: uydurma markalar, her birinin kendi yazı tipi, amblemi ve zemini. Hepsi tuvale kodla çizilir.
 // DOM'a yalnız çizerken dokunur; araclar/yazitipi.mjs marka listesini Node'da okur.
 export const DAR = '"Tutam Dar", sans-serif', GENIS = '"Tutam Genis", sans-serif';
@@ -80,16 +81,17 @@ export const MARKALAR = [
   { ad: 'SARI HALKA', f: GENIS, k: 900, alt: 'Torban dolunca buradayız', a: '#133d24', b: '#184a2c', y: '#ffcf33', v: '#8fd14f', z: 'bicme', s: 'cim' },
 ];
 const yaz = m => `${m.f === 'DM Serif Display' ? 'italic ' : ''}${m.k || 400} `, aile = m => m.f.startsWith('"') ? m.f : `"${m.f}", sans-serif`;
-export const reklamYazilari = () => MARKALAR.map(m => [`${yaz(m)}20px ${aile(m)}`, m.ad]);
+export const reklamYazilari = () => MARKALAR.map(m => [`${yaz(m)}20px ${aile(m)}`, t(m.ad)]);
 
 /** Tek pano: amblem, marka, slogan. (0, 0)-(W, H) alanına çizer */
 function pano(c, m) {
+  m = { ...m, ad: t(m.ad), alt: t(m.alt) };
   c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); c.fillStyle = m.a; c.fillRect(0, 0, W, H); Z[m.z](c, m.a, m.b);
   const yan = m.z === 'dama' ? 0.62 : 0.86; c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.letterSpacing = (m.ek || 0) + 'px';
   let b = 74 * yan; c.font = `${yaz(m)}${b}px ${aile(m)}`; const q = c.measureText(m.ad), boyH = q.actualBoundingBoxAscent, altH = q.actualBoundingBoxDescent; let en = q.width, k = Math.min(1.08, 520 / en); if (boyH * k > 56 * (yan / 0.86)) k = 56 * (yan / 0.86) / boyH;
-  c.letterSpacing = '1.5px'; c.font = `700 23px ${DAR}`; const sl = c.measureText(m.alt).width, amb = 118, ara = 34, tek = en * k + sl + ara + amb < 850, top_ = amb + en * k + (tek ? ara + sl : 0), x0 = Math.max(26, (W - top_) / 2);
+  c.letterSpacing = '1.5px'; c.font = `700 23px ${DAR}`; const sl = c.measureText(m.alt).width, amb = 118, ara = 34, tek = en * k + sl + ara + amb < 850; if (!tek && altH * k > 7) k *= 0.88; /* kuyruklu harfler slogana değmesin */ const top_ = amb + en * k + (tek ? ara + sl : 0), x0 = Math.max(26, (W - top_) / 2);
   c.save(); c.translate(x0 + 45, H / 2); c.scale(0.92 * yan / 0.86, 0.92 * yan / 0.86); AMB[m.s](c, m.v, m.y, m.a); c.restore();
-  const yb = tek ? H / 2 + (boyH * k - Math.min(altH * k, 6)) / 2 : H / 2 + boyH * k / 2 - 13; c.save(); c.translate(x0 + amb, yb); c.scale(k, k); c.font = `${yaz(m)}${b}px ${aile(m)}`; c.letterSpacing = (m.ek || 0) + 'px'; c.fillStyle = m.y; c.fillText(m.ad, 0, 0); c.restore();
+  const yb = tek ? H / 2 + (boyH * k - Math.min(altH * k, 6)) / 2 : H / 2 + boyH * k / 2 - (altH * k > 7 ? 17 : 13); c.save(); c.translate(x0 + amb, yb); c.scale(k, k); c.font = `${yaz(m)}${b}px ${aile(m)}`; c.letterSpacing = (m.ek || 0) + 'px'; c.fillStyle = m.y; c.fillText(m.ad, 0, 0); c.restore();
   c.letterSpacing = '1.5px'; c.font = `700 23px ${DAR}`; c.fillStyle = m.v; if (tek) { const x = x0 + amb + en * k + ara / 2; c.globalAlpha = 0.5; c.fillRect(x - 1, H / 2 - 24, 2.5, 48); c.globalAlpha = 1; const ky = m.z === 'egik' && x > W * 0.6 ? m.y : m.v; c.fillStyle = ky; c.fillText(m.alt, x + ara / 2, H / 2 + 8); } else c.fillText(m.alt, x0 + amb + 3, H - 15);
   c.restore();
 }
@@ -117,7 +119,7 @@ export function duvarCiz(c, w, h, a, b, koyu) {
 }
 /** Katlar arasındaki ışıklı bant */
 export function ledCiz(c, w, h, a, b) {
-  c.fillStyle = '#05070a'; c.fillRect(0, 0, w, h); const e = w / 6, Y = ['STADIUM SNIP SIMULATOR', 'HER TUTAM SAYILIR', 'KES · SAT · GELİŞTİR', 'BU ÇİM BİTECEK', 'MAKASINA KUVVET', 'STADYUM SENİNLE GÜZEL'];
+  c.fillStyle = '#05070a'; c.fillRect(0, 0, w, h); const e = w / 6, Y = ['STADIUM SNIP SIMULATOR', 'HER TUTAM SAYILIR', 'KES · SAT · GELİŞTİR', 'BU ÇİM BİTECEK', 'MAKASINA KUVVET', 'STADYUM SENİNLE GÜZEL'].map(y => t(y));
   Y.forEach((t, i) => { const x = i * e, d = i % 3; if (d === 0) { const g = c.createLinearGradient(x, 0, x + e, 0); g.addColorStop(0, b); g.addColorStop(0.5, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(x, 0, e, h); } else if (d === 1) { c.fillStyle = b; c.fillRect(x, 0, e, h * 0.1); c.fillRect(x, h * 0.9, e, h * 0.1); for (let k = 0; k < 9; k++) { c.fillStyle = k % 2 ? a : b; c.beginPath(); c.moveTo(x + k * 15, 0); c.lineTo(x + k * 15 + 15, 0); c.lineTo(x + k * 15 - 15, h); c.lineTo(x + k * 15 - 30, h); c.fill(); } } else { c.fillStyle = a; c.fillRect(x, 0, e, h); }
     c.font = `900 ${h * 0.62}px ${GENIS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const g = c.measureText(t).width, s = Math.min(1, e * 0.74 / g); c.save(); c.translate(x + e * 0.53, h * 0.53); c.scale(s, 1); c.fillStyle = d === 2 ? '#14060a' : '#fff'; c.fillText(t, 0, 0); c.restore(); });
   c.fillStyle = '#0005'; for (let i = 0; i < w; i += 4) c.fillRect(i, 0, 1, h); for (let i = 0; i < h; i += 4) c.fillRect(0, i, w, 1);

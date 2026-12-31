@@ -15,7 +15,7 @@ export class SatisMakineleri {
   constructor(ust, yerler) {
     const yazi = tuval(1024, 240, (c, w, h) => {
       const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ffd75a'); g.addColorStop(1, '#eeb02a'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.strokeStyle = '#17301f'; c.lineWidth = 7; c.strokeRect(16, 16, w - 32, h - 32);
-      c.fillStyle = '#17301f'; c.font = `900 138px ${GENIS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ÇİM ALIM', w / 2, h / 2 + 8, 690);
+      c.fillStyle = '#17301f'; c.font = `900 138px ${GENIS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(cev('ÇİM ALIM'), w / 2, h / 2 + 8, 690);
       for (const s of [-1, 1]) { c.save(); c.translate(w / 2 + s * 410, h / 2 + 4); c.fillStyle = '#2f7d3d'; for (let i = -2; i < 3; i++) { c.save(); c.rotate(i * 0.3); c.beginPath(); c.moveTo(-13, 62); c.quadraticCurveTo(-10, -20, i * 7, -72 + Math.abs(i) * 12); c.quadraticCurveTo(12, -10, 13, 62); c.fill(); c.restore(); } c.restore(); }
     });
     this.ek = document.createElement('canvas'); this.ek.width = 512; this.ek.height = 320; this.ekT = new THREE.CanvasTexture(this.ek); this.ekT.colorSpace = THREE.SRGBColorSpace; this.ekT.anisotropy = 8;

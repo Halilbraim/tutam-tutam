@@ -4,10 +4,10 @@ Halil'in 36 maddelik listesi. Başlangıçtaki sağlam hâl `f64edff`. Her madde
 Durum: `[x]` bitti, `[~]` sürüyor, `[ ]` bekliyor. Fotoğraflar `C:\Projeler\tutam-foto`, eşleştirme aynı klasörde `ESLESTIRME.txt`.
 
 ## A) Hatalar
-- [ ] 1. Yükleme çubuğu dolmadan oyun açılıyor
-- [ ] 2. Esc'ye basınca ayarlar bazen 2 defa açılıyor
-- [ ] 3. Masaüstü ve görev çubuğu simgesi (foto 180640)
-- [ ] 4. İngilizcede stadyumdaki yazılar değişmiyor (foto 181116)
+- [x] 1. Yükleme çubuğu dolmadan oyun açılıyor
+- [x] 2. Esc'ye basınca ayarlar bazen 2 defa açılıyor
+- [x] 3. Masaüstü ve görev çubuğu simgesi (foto 180640)
+- [x] 4. İngilizcede stadyumdaki yazılar değişmiyor (foto 181116)
 - [ ] 5. 3D modeller uzaktan bozuluyor (foto 181337)
 - [ ] 6. Çim çizimi bozuk (foto 181604, 184507)
 - [ ] 7. Koyunların ve robotların içinden geçilmesin
