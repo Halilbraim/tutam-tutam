@@ -6,8 +6,6 @@ Tarayıcıda çalışan birinci şahıs çim biçme oyunu. Koca stadyumda milyon
 
 Türkçe ve İngilizce. Playable in English: the language follows your browser and can be changed in the menu.
 
-**Hemen oyna:** https://halilbraim.github.io/tutam-tutam/ (bilgisayar, telefon ve tablet)
-
 **İnternetsiz oynamak için:** projeyi indir, `OYUNU_BASLAT.bat` dosyasına çift tıkla (ya da `docs/index.html` dosyasını tarayıcıda aç). Kurulum gerekmez, oyun tek bir HTML dosyasıdır.
 
 | | |
