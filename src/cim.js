@@ -1,6 +1,8 @@
 // Çimin çizimi. Saha haritası ekran kartında doku olarak durur; her yaprak köşe gölgelendiricisinde
-// kendi hücresine bakıp dik mi biçilmiş mi olduğunu öğrenir. Yakında bir küme = bir hücre (sayılan tutam),
-// uzakta bir küme 3×3, daha uzakta 9×9 hücreyi temsil eder.
+// kendi hücresine bakıp dik mi biçilmiş mi olduğunu öğrenir.
+// Uzaklaştıkça yaprak azalır. Üç düzey de AYNI yaprakları çizer: her yaprağın bir eşiği (yaprak/m²) vardır, sıklık onun altına inince
+// incelip kaybolur, kalanlar o oranda genişler. Düzey 1, düzey 0'ın eşiği küçük olanlarıdır (3×3 hücrede birkaç yaprak), düzey 2 onun
+// (9×9 hücrede). Hangi karonun hangi düzeyle çizildiği bu yüzden ekranda belli olmaz. Yaprağın kimliği `kim()` ile bulunur.
 import * as THREE from 'three';
 import { KAT, GX, GZ, K1X, K1Z, K2X, K2Z, PARCA, PX, PZ, EN, BOY, H } from './saha.js';
 
@@ -10,6 +12,7 @@ export const ortak = {
   uKul: { value: 0 }, uGunes: { value: new THREE.Vector3(0.45, 0.62, 0.35).normalize() }, uGunesRenk: { value: new THREE.Color(1, 1, 1) }, uOrtam: { value: new THREE.Color(1, 1, 1) },
   uSis: { value: new THREE.Color(0xbfd8e6) }, uSisYog: { value: 0.0022 }, uGolgeK: { value: 0.5 },
   uKok: { value: new THREE.Color() }, uUc: { value: new THREE.Color() }, uKuru: { value: new THREE.Color() }, uKisaA: { value: new THREE.Color() }, uKisaB: { value: new THREE.Color() },
+  uSik: { value: new THREE.Vector4(2000, 6, 0.0066, 12) }, uYak: { value: 1 },
   uBoy: { value: 0.36 }, uKar: { value: 0 }, uIz: { value: 0 }, uBulut: { value: 0 }, uIslak: { value: 0 },
   // yakın gölge haritaları (goruntu.js): A duran eşyalar, B hareket edenler; uGV 0 ise kapalı
   uGA: { value: null }, uGB: { value: null }, uMA: { value: new THREE.Matrix4() }, uMB: { value: new THREE.Matrix4() }, uGV: { value: 0 }, uKare: { value: 0 }, uDetay: { value: null },
@@ -93,33 +96,49 @@ bool nisanda(vec2 p) {
 `;
 
 const YAPRAK_V = /* glsl */`${ORTAK_KOD}
-in vec4 aV; in vec2 aO; out vec3 vRenk;
-uniform float uMenzil;
-void main() {
-  vec2 h = aO + vec2(mod(aV.x, 32.), floor(aV.x / 32.)) * ADIM;
-  if (h.x >= uBoyut.x || h.y >= uBoyut.y) { gl_Position = vec4(2., 2., 2., 1.); return; }
-  vec4 r = rast(h + aV.y * 71.7), r2 = rast(h * 1.37 + aV.y * 13.1 + 5.);
-  bool dik, altin; vec2 yon; float kal = 1.; // kal: kesilmeden kalan katların payı
+in vec4 aV; in vec2 aO; centroid out vec3 vRenk;
+uniform vec4 uSik; // yakındaki sıklık (yaprak/m²), bu sıklığın sürdüğü uzaklık (m), yaprağın yarı eni, biçilmiş çimin menzili
+uniform float uYak; // yakınlaştırınca (fotoğraf modu) uzaklık kısalmış sayılır
+int sapma(ivec2 b, int y) { return int(rast1(vec2(b) + float(y) * 3.7 + .5) * 8.999); }
+// Yaprağın hücresi, hücredeki sırası ve kaybolacağı sıklık
+float kim(ivec2 k, int y, out ivec2 h, out int sira) {
+  ivec2 b, B; int n, m; vec2 al = vec2(uHc * uHc * 9., uHc * uHc * 81.);
 #if LOD == 0
-  uint v = texelFetch(uH, ivec2(h), 0).r; dik = (v & 128u) != 0u; altin = (v & 64u) != 0u; if (dik) kal = 1. - float(v & 63u) / uKat;
-  float y = float(v & 7u) * .7853982; yon = dik ? kal < .995 ? texelFetch(uK1, ivec2(h / 3.), 0).gb * 2. - 1. : vec2(0.) : vec2(cos(y), sin(y));
-#else
-  vec4 k = texelFetch(DOKU, ivec2(h / ADIM), 0); dik = r.z * .98 + .01 < k.r; altin = LOD == 1 && k.a > .5; kal = min(1., (LOD == 1 && k.a > .5 ? k.a * 255. - 128. : k.a * 255.) / 126.5);
-  yon = k.gb * 2. - 1.;
-  if (!dik) { gl_Position = vec4(2., 2., 2., 1.); return; }
+  h = k; sira = y; b = h / 3; ivec2 s = h - b * 3; n = y * 9 + ((s.x + s.y * 3) * 4 + sapma(b, y)) % 9;
+  if (n >= YAP1) return (float(n) + rast1(vec2(b) + .7)) / al.x;
 #endif
-  vec2 p = (h + ADIM * r.xy) * uHc - vec2(57.6, 36.);
-  float t = aV.w, u = distance(uGoz, vec3(p.x, 0., p.y));
+#if LOD < 2
+  #if LOD == 1
+  b = k; n = y;
+  #endif
+  B = b / 3; ivec2 t = b - B * 3; m = n * 9 + ((t.x + t.y * 3) * 4 + sapma(B, n + 40)) % 9;
+#else
+  B = k; m = y; n = m / 9; int q = ((m % 9 - sapma(B, n + 40) + 9) * 7) % 9; b = B * 3 + ivec2(q % 3, q / 3);
+#endif
+#if LOD > 0
+  sira = n / 9; int w = ((n % 9 - sapma(b, sira) + 9) * 7) % 9; h = b * 3 + ivec2(w % 3, w / 3);
+#endif
+  return (float(m) + rast1(vec2(B) + .3)) / al.y;
+}
+void yok() { gl_Position = vec4(2., 2., 2., 1.); vRenk = vec3(0.); }
+void main() {
+  int kn = int(aV.x + .5), sr; ivec2 hi; float esik = kim(ivec2(aO + .5) / ADIM + ivec2(kn % 32, kn / 32), int(aV.y + .5), hi, sr); vec2 h = vec2(hi);
+  if (h.x >= uBoyut.x || h.y >= uBoyut.y) { yok(); return; }
+  vec2 yk = h * uHc - vec2(57.6, 36.); float us = distance(uGoz, vec3(yk.x, 0., yk.y)) * uYak, uk = max(1., us / uSik.y), var_ = 1.2 * uSik.x / (uk * uk) / esik - 1.; if (var_ <= 0.) { yok(); return; }
+  uint v = texelFetch(uH, hi, 0).r; bool dik = (v & 128u) != 0u, altin = (v & 64u) != 0u; float kal = 1.; // kal: kesilmeden kalan katların payı
+  if (dik) kal = 1. - float(v & 63u) / uKat; else if (us > uSik.w) { yok(); return; }
+  float y = float(v & 7u) * .7853982; vec2 yon = dik ? kal < .995 ? texelFetch(uK1, hi / 3, 0).gb * 2. - 1. : vec2(0.) : vec2(cos(y), sin(y));
+  vec4 r = rast(h + float(sr) * 71.7), r2 = rast(h * 1.37 + float(sr) * 13.1 + 5.);
+  vec2 p = (h + r.xy) * uHc - vec2(57.6, 36.);
+  float t = aV.w, u = distance(uGoz, vec3(p.x, 0., p.y)), duz = smoothstep(uSik.w * .55, uSik.w * .95, us); // duz: uzakta yaprak tek üçgene döner
   float n = gur(p * .55), n2 = gur(p * .09 + 7.);
-  float boy = dik ? uBoy * (.55 + .6 * r2.x) * (.62 + .7 * n) : (.032 + .014 * r2.x) * (1. - smoothstep(uMenzil * .55, uMenzil * .95, u));
+  float boy = dik ? uBoy * (.55 + .6 * r2.x) * (.62 + .7 * n) : (.032 + .014 * r2.x) * (1. - smoothstep(uSik.w * .6, uSik.w * .97, us));
   if (altin) boy = uBoy * (1.05 + .3 * r2.x);
   if (dik && kal < .995) boy *= mix(.26, .90, kal);
-  float en = dik ? GENIS : .0085;
+  float en = uSik.z * uk * smoothstep(0., .2, var_); if (!dik) en = min(en * 1.15, .02);
   float a = r.w * 6.2832; vec2 yan = vec2(cos(a), sin(a));
   vec2 kam = normalize(uGoz.xz - p + 1e-4);
-#if LOD > 0
-  yan = normalize(mix(yan, vec2(-kam.y, kam.x), .8));
-#endif
+  float don = .8 * smoothstep(1., 2., uk); if (dot(yan, vec2(-kam.y, kam.x)) < 0.) yan = -yan; yan = normalize(mix(yan, vec2(-kam.y, kam.x), don)); // uzaktaki yaprak yüzünü döner: ince kenarından görünüp titremez
   vec2 egim = (r2.yz - .5) * boy * .75;
   // Tepeden bakılan yapraklar: dik dursalar bakış noktasından dışarı açılan bir yıldız gibi görünürdü. Gözün altında kümeler hâlinde yana yatarlar.
   float tepe = dik ? smoothstep(.50, .95, uGoz.y / max(u, .01)) * (1. - smoothstep(2.4, 3.6, u)) : 0.;
@@ -130,21 +149,23 @@ void main() {
     egim += d / m * it * (1. - tepe) * boy * .8; boy *= 1. - .55 * it * (1. - tepe);
     if (tepe > 0.) { float ya = .7 + (gur(p * .9 + 3.) - .5) * 2.4 + (r2.w - .5) * 3.4; egim = mix(egim, vec2(cos(ya), sin(ya)) * boy * (.45 + .75 * r2.y), tepe); boy *= 1. - (.30 + .3 * r2.z) * tepe; }
   } else egim += yon * .022;
-  vec3 w = vec3(p.x, boy * t, p.y); w.xz += egim * t * t + yan * aV.z * en * (1. - t * .15);
+#if LOD == 0
+  float ky = sign(aV.z) * mix(abs(aV.z) * (1. - t * .15), 1. - t, duz), kv = mix(t * t, t, duz), ren = mix(t * (.45 + .55 * t), t, duz);
+#else
+  float ky = aV.z, kv = t, ren = t;
+#endif
+  vec3 w = vec3(p.x, boy * t, p.y); w.xz += egim * kv + yan * ky * en;
   vec3 renk; float gl = golge(p); if (uGV > .5 && u < 60.) gl *= mix(.12, 1., yaprakGolge(w, r.w));
   if (dik) {
     vec3 uc = mix(uUc, uKuru, clamp(n2 * 1.25 - .3 + (r2.w - .5) * .55, 0., 1.));
-    renk = mix(uKok, uc, t * (.45 + .55 * t)) * (.82 + .36 * r.w) * (1. - tepe * (.10 + .22 * r2.z));
+    renk = mix(uKok, uc, ren) * (.82 + .36 * r.w) * (1. - tepe * (.10 + .22 * r2.z));
     renk = mix(renk, uKisaA * (.55 + .6 * t) * (.86 + .28 * r.w), kal < .995 ? .16 + .42 * (1. - kal) : 0.); // taze kesik uçlar açık renktir
     if (kal < .995) renk *= 1. + .20 * dot(yon, normalize(p - uGoz.xz + 1e-4) * .22 + vec2(.38, .92) * .78); // yarım kesilmişte de şerit seçilir
-    if (altin) renk = vec3(0.);
-    renk = mix(renk, vec3(.86, .92, .98), uKar * smoothstep(.45, 1., t) * (LOD == 0 ? .8 : .5));
+    renk = mix(renk, vec3(.86, .92, .98), uKar * smoothstep(.45, 1., t) * .7);
     float ters = pow(max(dot(normalize(w - uGoz), uGunes), 0.), 5.) * t;
     renk = isik(renk, gl, .5 + .6 * t + ters * 1.4);
     if (altin) renk = mix(vec3(.5, .2, .0), vec3(1., .67, .02), t) * (.95 + .25 * sin(uZaman * 3.2 + h.x));
-#if LOD == 0
     if (nisanda((h + .5) * uHc - vec2(57.6, 36.))) renk = mix(renk, vec3(1., .93, .45), .3 + .4 * t);
-#endif
     if (uIz > 0.) renk = mix(renk, vec3(1., .55, .1), uIz * (.55 + .35 * sin(uZaman * 5.)) * t);
   } else {
     renk = kisaRenk(p, yon, r.w) * (.74 + .42 * t);
@@ -154,7 +175,7 @@ void main() {
   vRenk = sisle(renk, u);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
 }`;
-const RENK_F = /* glsl */`precision highp float; in vec3 vRenk; out vec4 pc_fragColor;
+const RENK_F = /* glsl */`precision highp float; centroid in vec3 vRenk; out vec4 pc_fragColor;
 #define gl_FragColor pc_fragColor
 void main() { gl_FragColor = vec4(vRenk, 1.);
 #include <tonemapping_fragment>
@@ -163,7 +184,7 @@ void main() { gl_FragColor = vec4(vRenk, 1.);
 
 const YER_V = /* glsl */`out vec2 vP; void main() { vP = position.xz; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
 const YER_F = /* glsl */`${ORTAK_KOD}
-in vec2 vP; out vec4 pc_fragColor;
+in vec2 vP; out vec4 pc_fragColor; uniform vec4 uSik; uniform float uYak;
 #define gl_FragColor pc_fragColor
 void main() {
   vec2 p = vP; float u = distance(uGoz, vec3(p.x, 0., p.y));
@@ -179,8 +200,9 @@ void main() {
   vec3 kisa = kisaRenk(p, yon, g) * mix(1., .72 + .5 * g, ince);
   kisa = mix(kisa, vec3(.93), cizgiPay(p, fwidth(p)) * .92);
   kisa *= 1. - .4 * k1.r;
-  vec3 dip = mix(uKok * .8, mix(uKok, mix(uUc, uKuru, .3), .5), smoothstep(5., 26., u));
-  dip = mix(dip, vec3(.7, .76, .82), uKar * .5);
+  float us = u * uYak, sey = smoothstep(uSik.y, uSik.y * 5., us), n2 = gur(p * .09 + 7.); // sey: yapraklar ne kadar seyrek
+  vec3 dip = mix(uKok * .8, mix(uKok, mix(uUc, uKuru, clamp(n2 * 1.25 - .3, 0., 1.)), .62) * (.80 + .40 * mix(gur(p * 7.) * .6 + gur(p * 19.) * .4, .5, smoothstep(30., 90., us))), sey);
+  dip = mix(dip, vec3(.7, .76, .82), uKar * mix(.5, .62, sey));
   float gl = golge(p); if (uGV > .5 && u < 60.) gl *= mix(.12, 1., yakinGolge(vec3(p.x, .01, p.y), rast1(gl_FragCoord.xy + uKare * 7.)));
   vec3 renk = isik(mix(kisa, dip, smoothstep(.25, .75, dik)), gl, 1.);
   if (uN.w > .5 && uN.w < 1.5) { float h = abs(distance(p, uN.xy) - uN.z); renk = mix(renk, vec3(1., .95, .6), (1. - smoothstep(.004, .012, h)) * .7); }
@@ -193,7 +215,7 @@ function karoGeo(yaprak, dilim, enCok) {
   // dilim 2: beş köşeli kıvrık yaprak, dilim 1: tek üçgen
   const kose = dilim === 2 ? [[-1, 0], [1, 0], [-0.72, 0.55], [0.72, 0.55], [0, 1]] : [[-1, 0], [1, 0], [0, 1]];
   const uc = dilim === 2 ? [0, 1, 2, 2, 1, 3, 2, 3, 4] : [0, 1, 2];
-  const v = new Float32Array(1024 * yaprak * kose.length * 4), ix = new Uint16Array(1024 * yaprak * uc.length);
+  const v = new Float32Array(1024 * yaprak * kose.length * 4), ix = new (1024 * yaprak * kose.length > 65535 ? Uint32Array : Uint16Array)(1024 * yaprak * uc.length); // kolay sahada hücre büyük, yaprak çoktur: 16 bit yetmez
   let a = 0, b = 0, n = 0;
   for (let t = 0; t < 1024; t++) for (let y = 0; y < yaprak; y++) {
     for (const [s, h] of kose) { v[a++] = t; v[a++] = y; v[a++] = s; v[a++] = h; }
@@ -229,24 +251,20 @@ export class Cim {
     this.nitelik(n);
   }
 
-  /** 0 telefon, 1 orta, 2 yüksek: yaprak sayısı ve yakın çimin menzili. Hücre küçülünce hücre başına yaprak azalır: metrekaredeki yaprak hep aynıdır. */
+  /** 0 telefon, 1 orta, 2 yüksek, 3 en yüksek. Metrekaredeki yaprak zorluğa (hücre boyuna) bağlı değildir. */
   nitelik(n) {
     const sahne = this.sahne, q = (H / 0.05) ** 2; this.n = n;
     for (const l of this.lod) { sahne.remove(l.m); l.g.dispose(); l.m.material.dispose(); }
-    const Y = [[2, 1, 3, 5], [3, 1, 4, 7], [4, 2, 5, 8], [5, 2, 6, 10]][n];
-    this.R0 = [2.6, 3.8, 5.2, 7][n]; this.R1 = [9, 14, 21, 30][n];
-    const tanim = [
-      { ad: 1, yap: Y[0], dil: Y[1], en: [0.012, 0.0095, 0.0075, 0.0066][n], max: n > 2 ? 340 : 220, doku: 'uK1' },
-      { ad: 3, yap: Y[2], dil: 1, en: [0.03, 0.024, 0.019, 0.017][n], max: n > 2 ? 420 : 260, doku: 'uK1' },
-      { ad: 9, yap: Y[3], dil: 1, en: [0.085, 0.068, 0.058, 0.050][n], max: 40, doku: 'uK2' },
-    ];
-    this.lod = tanim.map((t, i) => {
-      const y = Math.max(1, Math.round(t.yap * q)); t.en *= Math.max(0.6, Math.min(1.3, t.yap * q / y)); t.yap = y; t.max = Math.ceil(t.max * Math.max(1, 1.15 / q));
-      const g = karoGeo(t.yap, t.dil, t.max);
-      const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, vertexShader: YAPRAK_V, fragmentShader: RENK_F, uniforms: { ...ortak, uMenzil: { value: this.R0 + 1.2 } },
-        defines: { LOD: i, ADIM: t.ad.toFixed(1), GENIS: t.en.toFixed(4), DOKU: t.doku } });
+    // hücre, 3×3 ve 9×9 hücre başına yaprak; yaprağın biçimi (2 = kıvrık, 1 = üçgen); en sık çimin bittiği uzaklık; yaprağın yarı eni
+    const [y0, y1, y2, dil, u0, en] = [[2, 5, 7, 1, 2.3, 0.0115], [3, 7, 10, 1, 3.2, 0.0092], [4, 10, 14, 2, 4.4, 0.0076], [5, 12, 18, 2, 5.6, 0.0066]][n];
+    const Y = [y0, y1, y2].map((y, i) => Math.max(i ? 3 : 1, Math.round(y * q))), M = Y.map((y, i) => y / (H * H * 9 ** i)), D = Math.min(M[0], y0 / 0.0025 * 1.25);
+    this.R0 = u0 * Math.sqrt(1.2 * D / M[1]); this.R1 = u0 * Math.sqrt(1.2 * D / M[2]); ortak.uSik.value.set(D, u0, en, this.R0);
+    this.lod = Y.map((yap, i) => {
+      const ad = 3 ** i, kenar = 32 * ad * H, R = [this.R0, this.R1, 0][i] + kenar * 1.5, max = i === 2 ? Math.ceil(GX / 288) * Math.ceil(GZ / 288) : Math.ceil(2 * Math.PI * R * R / (kenar * kenar)) + 40; // en kötü hâl: bütün çember görünüyor ya da fotoğrafta uzağa yakınlaştırılmış
+      const g = karoGeo(yap, i ? 1 : dil, max);
+      const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, vertexShader: YAPRAK_V, fragmentShader: RENK_F, uniforms: ortak, defines: { LOD: i, ADIM: ad, YAP1: Y[1] } });
       const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = -1; sahne.add(mesh);
-      return { g, m: mesh, o: g.attributes.aO, max: t.max, n: 0 };
+      return { g, m: mesh, o: g.attributes.aO, max, n: 0 };
     });
   }
 
@@ -275,8 +293,8 @@ export class Cim {
     ortak.uGoz.value.setFromMatrixPosition(kamera.matrixWorld);
     const F = this._f || (this._f = new THREE.Frustum()), M = this._m || (this._m = new THREE.Matrix4()), B = this._b || (this._b = new THREE.Box3());
     F.setFromProjectionMatrix(M.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse));
-    const c = ortak.uGoz.value, gor = (x, z, b) => { B.min.set(x - 0.3, 0, z - 0.3); B.max.set(x + b + 0.3, 0.55, z + b + 0.3); return F.intersectsBox(B); };
-    const uz = (x, z, b) => Math.hypot(Math.max(x - c.x, 0, c.x - x - b), Math.max(z - c.z, 0, c.z - z - b), c.y * 0.6);
+    const yk = ortak.uYak.value = Math.min(1, Math.tan(kamera.fov * Math.PI / 360) / 0.7), c = ortak.uGoz.value, gor = (x, z, b) => { B.min.set(x - 0.3, 0, z - 0.3); B.max.set(x + b + 0.3, 0.55, z + b + 0.3); return F.intersectsBox(B); };
+    const uz = (x, z, b) => Math.hypot(Math.max(x - c.x, 0, c.x - x - b), Math.max(z - c.z, 0, c.z - z - b), c.y) * yk;
     const L = this.lod; for (const l of L) l.n = 0;
     const ek = (l, hx, hz) => { if (l.n < l.max) { l.o.array[l.n * 2] = hx; l.o.array[l.n * 2 + 1] = hz; l.n++; } };
     const k0 = 32 * H, k1 = 96 * H, k2 = 288 * H; // küme karolarının kenarı (m)
