@@ -1,4 +1,4 @@
-# TUTAM TUTAM - bütün modeller. Çalıştırma: blender -b -P modeller.py -- <grup ya da model adı> [--onizle]
+# Stadium Snip Simulator - bütün modeller. Çalıştırma: blender -b -P modeller.py -- <grup ya da model adı> [--onizle]
 import sys, os, math, random, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, bmesh

@@ -96,7 +96,7 @@ KAPALI = [[(.0085, -.0405), (-.0190, -.0315), (-.0300, -.0120)], [(.0035, -.0350
 bogum = lambda i: (.0350 - .0010 * (i == 0) - .0025 * (i == 3), Y4[i], -.0040 + .0050 * (i == 3) + .0015 * (i == 2) - .0020 * (i == 1))
 
 
-def yumruk(Q, P4, bas):
+def yumruk(Q, P4, bas, rb=(.0155, .0128, .0114, .0102), et=None):
     """dikey sapı (y ekseni) saran ya da kapanmış yumruk"""
     bog = [bogum(i) for i in range(4)]; d = avuc(Q, [bilekte(.002, y * .62, .024) for y in Y4], bog, .0132, .013)
     d = smin(d, elips(Q, (.0115, .015, .049), (.0155, .0215, .028)), .010); d = smin(d, elips(Q, (.013, -.019, .046), (.0145, .0180, .028)), .010)  # başparmak ve serçe yastıkları
@@ -104,7 +104,9 @@ def yumruk(Q, P4, bas):
     d = d + .0011 * tepe(np.min(np.stack([np.abs(Q[:, 1] - (a + b) / 2) for a, b in zip(Y4, Y4[1:])], 1), 1), .0030) * gecis(.030, .040, Q[:, 0]) * gecis(.030, .000, Q[:, 2])  # kemiklerin arası
     p = np.full(len(Q), 1e9, dtype=np.float32)
     for i, y in enumerate(Y4): p = smin(p, parmak(Q, [bog[i]] + [(x, y + e, z) for (x, z), e in zip(P4[i], (0, (.0018, .0005, -.0004, -.0012)[i] * -1, (.0030, .0008, -.0008, -.0022)[i] * -1))], [R4[i] * 1.12, R4[i] * 1.03, R4[i] * .94, R4[i] * .84], (0, 1, 0)), .0009)
-    d = smin(d, p, .0050); d = smin(d, parmak(Q, bas, [.0150, .0122, .0111, .0094], (1, .2, 0), .006, .84), .0060)
+    d = smin(d, p, .0050)
+    if et: d = smin(d, et(Q), .010)
+    d = smin(d, parmak(Q, bas, list(rb), (1, .2, 0), .006, .80), .0060 if et is None else .0090)
     d = deri(Q, d, gecis(.050, .020, np.linalg.norm(Q - V(.004, .032, .040), axis=1)) * .8 + .22)
     return smin(d, kol(cerceve(Q, MERKEZ, EGIK), .034), .006)
 
@@ -149,7 +151,7 @@ def yakini(Q, l, ic, dis):  # noktalara yakınlık (0-1)
 def yumruk_alan(bas):  # el sırtı ve parmak sırtları örgü; avuç, parmak içleri ve bütün uçlar lateks
     def f(Q, N):
         r = Q[:, [0, 2]] - V(.006, -.008); r = r / np.maximum(np.linalg.norm(r, axis=1), 1e-5)[:, None]; dis = N[:, 0] * r[:, 0] + N[:, 2] * r[:, 1]; sirt = np.minimum((Q[:, 0] - .034) / .03, (Q[:, 2] + .004) / .03)
-        prm = np.minimum((dis - .62) * .5, np.minimum((Q[:, 0] + .002) / .03, (.004 - Q[:, 2]) / .03)); b = [V(*q) for q in bas]; bp = gecis(.030, .012, cizgi3(Q, bas)) * (Q[:, 1] > .030); bpd = np.minimum((N @ N_(V(.45, .55, .70)) - .55) * .5, (np.linalg.norm(Q - b[3], axis=1) - .026) / .03)
+        prm = np.minimum((dis - .62) * .5, np.minimum((Q[:, 0] + .002) / .03, (.004 - Q[:, 2]) / .03)); b = [V(*q) for q in bas]; bp = gecis(.030, .012, cizgi3(Q, bas)) * (Q[:, 1] > .040); bpd = np.minimum((N @ N_(V(.45, .55, .70)) - .55) * .5, (np.linalg.norm(Q - b[3], axis=1) - .026) / .03)
         return .5 + np.where(bp > .5, bpd, np.maximum(sirt, prm))
     return f
 def cizgi3(Q, l): return np.min(np.stack([kapsul(Q, a, b, 0, 0) for a, b in zip(l, l[1:])], 1), 1)
@@ -158,7 +160,22 @@ def yumruk_eklem(P4, bas): return lambda Q: np.maximum(yakini(Q, [(p[k][0], y, p
 
 
 BASY = [(.0135, .0235, .056), (-.0105, .0445, .034), (-.0275, .0525, .006), (-.0245, .0525, -.0200)]
-BAST = [(.0130, .0260, .058), (.0045, .0570, .047), (-.0020, .0900, .0260), (-.0040, .1010, -.0070)]
+# gerçek ölçüler: tarak kemiği avucun içinde kalır, dışarıda yalnız ilk boğum (28 mm) ve uç boğum (22 mm + uç) görünür
+BAST = [(.0135, .0260, .0560), (.0115, .0500, .0325), (.0035, .0700, .0145), (-.0030, .0682, -.0065)]
+BASTR = [.0165, .0142, .0126, .0114]
+
+
+def perde(Q):
+    """başparmağın etli kökü ve işaret parmağına giden perde: parmak bilekten değil, avuçtan çıkar"""
+    d = elips(Q, (.0135, .0330, .0430), (.0165, .0220, .0250)); d = smin(d, kapsul(Q, (.0130, .0440, .0330), (.0290, .0300, .0080), .0115, .0085), .012)
+    return smin(d, kapsul(Q, (.0130, .0420, .0400), (.0230, .0200, .0560), .0130, .0120), .012)
+
+
+def basili(Q, d):
+    """tırnak makasının kolu (src/el.js tirnak, açık duruş: mil (-.004, .0694, -.1012), eğim -.155): başparmak kolun üstünde durur, değdiği yerde ezilip düzleşir"""
+    s = Q[:, 2] + .1012; ust = .07375 - .1563 * s; y = Q[:, 1]
+    k = np.maximum(np.maximum(y - ust, ust - .012 - y), np.maximum(np.abs(Q[:, 0] + .004) - .0116, s - .1102))  # kolun kendisi, altı biraz kalın
+    return -smin(-d, k, .0016)
 
 
 @model('el')
@@ -166,7 +183,7 @@ def el_yumruk(m): yap(m, lambda Q: yumruk(Q, SAP, BASY), (-.060, -.345, -.065), 
 
 
 @model('el')
-def el_tirnak(m): yap(m, lambda Q: yumruk(Q, KAPALI, BAST), (-.060, -.345, -.065), (.100, .125, .735), koloy, yumruk_alan(BAST), SIFIR, lambda Q: gecis(.056, .088, Q[:, 1]) * (Q[:, 2] < .075), 22000, yumruk_eklem(KAPALI, BAST), yumruk_uc(KAPALI, BAST))
+def el_tirnak(m): yap(m, lambda Q: basili(Q, yumruk(Q, KAPALI, BAST, BASTR, perde)), (-.060, -.345, -.065), (.100, .125, .735), koloy, yumruk_alan(BAST), SIFIR, lambda Q: gecis(.043, .061, Q[:, 1]) * (Q[:, 2] < .066), 22000, yumruk_eklem(KAPALI, BAST), yumruk_uc(KAPALI, BAST))
 
 
 def makas_kol(Q): return cerceve(Q, (.040, .029, .205), 0)

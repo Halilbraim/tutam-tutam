@@ -1,10 +1,13 @@
-// TUTAM TUTAM masaüstü penceresi. Oyun, web sürümüyle aynı tek HTML dosyasıdır; burada pencere, kayıt dosyası ve Steam bağlantısı var.
+// Stadium Snip Simulator masaüstü penceresi. Oyun, web sürümüyle aynı tek HTML dosyasıdır; burada pencere, kayıt dosyası ve Steam bağlantısı var.
 const { app, BrowserWindow, ipcMain, protocol, net, shell, powerSaveBlocker } = require('electron');
 const { join, normalize, sep } = require('node:path'), { pathToFileURL } = require('node:url'), fs = require('node:fs');
 
 /** Steam uygulama numarası Steamworks'te alınınca buraya yazılır. 0 iken oyun Steam'siz de aynen çalışır. */
 const STEAM_NO = 0;
 const DENEME = !app.isPackaged, VERI = process.env.TUTAM_VERI; if (VERI) app.setPath('userData', VERI);
+else try { // oyunun eski adıyla tutulan kayıt bir kez yeni klasöre kopyalanır
+  const y = app.getPath('userData'), e = join(app.getPath('appData'), 'TUTAM TUTAM'); if (!fs.existsSync(join(y, 'kayit.json')) && fs.existsSync(join(e, 'kayit.json'))) { fs.mkdirSync(y, { recursive: true }); for (const d of ['kayit.json', 'pencere.json']) if (fs.existsSync(join(e, d))) fs.copyFileSync(join(e, d), join(y, d)); }
+} catch (e) { console.log('eski kayıt taşınamadı:', e.message); }
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 
 const anahtar = app.commandLine; anahtar.appendSwitch('force_high_performance_gpu'); anahtar.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -24,7 +27,7 @@ const yaz = (ad, v) => { try { fs.mkdirSync(app.getPath('userData'), { recursive
 let pencere = null, uyku = null;
 function ac() {
   const p = oku('pencere.json', {}); pencere = new BrowserWindow({
-    width: p.en || 1280, height: p.boy || 720, minWidth: 800, minHeight: 500, fullscreen: VERI ? false : p.tam !== false, show: false, backgroundColor: '#111614', title: 'TUTAM TUTAM', icon: join(__dirname, 'simge.ico'), autoHideMenuBar: true,
+    width: p.en || 1280, height: p.boy || 720, minWidth: 800, minHeight: 500, fullscreen: VERI ? false : p.tam !== false, show: false, backgroundColor: '#111614', title: 'Stadium Snip Simulator', icon: join(__dirname, 'simge.ico'), autoHideMenuBar: true,
     webPreferences: { preload: join(__dirname, 'kopru.cjs'), devTools: DENEME, spellcheck: false, backgroundThrottling: true },
   }); pencere.removeMenu();
   const w = pencere.webContents, tam = () => pencere.setFullScreen(!pencere.isFullScreen()); w.on('before-input-event', (e, t) => { if (t.type !== 'keyDown') return; if (t.key === 'F11' || (t.key === 'Enter' && t.alt)) { e.preventDefault(); if (!t.isAutoRepeat) tam(); } else if (t.control && /^([-+=0rwRW]|F5)$/.test(t.key)) e.preventDefault(); });
@@ -39,8 +42,8 @@ function ac() {
 ipcMain.on('kayit-oku', e => { e.returnValue = oku('kayit.json', null); });
 ipcMain.on('kayit-yaz', (e, v) => { yaz('kayit.json', v); e.returnValue = true; });
 ipcMain.on('tam', () => pencere?.setFullScreen(!pencere.isFullScreen())); ipcMain.on('cik', () => app.quit());
-/** Fotoğraf modu: Resimler/TUTAM TUTAM klasörüne yazar */
-ipcMain.on('foto', (_, m) => { try { const b = Buffer.from(m); if (b.length > 6e7 || b.readUInt32BE(0) !== 0x89504e47) return; const k = join(process.env.TUTAM_RESIM || app.getPath('pictures'), 'TUTAM TUTAM'); fs.mkdirSync(k, { recursive: true }); fs.writeFileSync(join(k, `tutam-tutam-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.png`), b); } catch (e) { console.log('foto:', e.message); } });
+/** Fotoğraf modu: Resimler/Stadium Snip Simulator klasörüne yazar */
+ipcMain.on('foto', (_, m) => { try { const b = Buffer.from(m); if (b.length > 6e7 || b.readUInt32BE(0) !== 0x89504e47) return; const k = join(process.env.TUTAM_RESIM || app.getPath('pictures'), 'Stadium Snip Simulator'); fs.mkdirSync(k, { recursive: true }); fs.writeFileSync(join(k, `tutam-tutam-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.png`), b); } catch (e) { console.log('foto:', e.message); } });
 ipcMain.on('basarim', (_, id) => { try { if (steam && /^[A-Z_]{2,40}$/.test(id) && !steam.achievement.isActivated(id)) steam.achievement.activate(id); } catch (e) { console.log('başarım:', e.message); } });
 
 app.on('second-instance', () => { if (pencere) { if (pencere.isMinimized()) pencere.restore(); pencere.focus(); } });

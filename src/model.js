@@ -36,12 +36,18 @@ export function seyrelt(g, h) {
   t.forEach((q, i) => { const s = q[10], u = Math.hypot(q[3], q[4], q[5]) || 1; for (let j = 0; j < 3; j++) { p[i * 3 + j] = q[j] / s; nr[i * 3 + j] = q[3 + j] / u; } for (let j = 0; j < 4; j++) { rk[i * 4 + j] = q[6 + j] / s; mt[i * 4 + j] = M.array[q[11] * 4 + j]; } });
   const y = new THREE.BufferGeometry(); y.setAttribute('position', new THREE.BufferAttribute(p, 3)); y.setAttribute('normal', new THREE.BufferAttribute(nr, 3)); y.setAttribute('aRenk', new THREE.BufferAttribute(rk, 4, true)); y.setAttribute('aMat', new THREE.BufferAttribute(mt, 4, true)); y.setIndex(ix); y.userData.kalici = true; return sak[h] = y;
 }
+/** Topun uzak hâli: yuvarlaklığı bozulmayan küre, renkleri ayrıntılı topun en yakın köşesinden */
+export function kureLod(g, ayrinti = 3) {
+  if (g.userData.kure) return g.userData.kure; g.computeBoundingSphere(); const P = g.attributes.position, m = g.boundingSphere.center, r = g.boundingSphere.radius * 0.995, y = new THREE.IcosahedronGeometry(1, ayrinti * 2), a = y.attributes.position, n = a.count, rk = new Uint8Array(n * 4), mt = new Uint8Array(n * 4), nr = new Float32Array(n * 3), sak = new Map();
+  for (let i = 0; i < n; i++) { const x = a.getX(i), b = a.getY(i), z = a.getZ(i), an = x.toFixed(3) + b.toFixed(3) + z.toFixed(3); let e = sak.get(an); if (e === undefined) { let iyi = -9; for (let j = 0; j < P.count; j++) { const px = P.getX(j) - m.x, py = P.getY(j) - m.y, pz = P.getZ(j) - m.z, c = (px * x + py * b + pz * z) / (Math.hypot(px, py, pz) || 1); if (c > iyi) { iyi = c; e = j; } } sak.set(an, e); } nr.set([x, b, z], i * 3); a.setXYZ(i, m.x + x * r, m.y + b * r, m.z + z * r); for (let k = 0; k < 4; k++) { rk[i * 4 + k] = g.attributes.aRenk.array[e * 4 + k]; mt[i * 4 + k] = g.attributes.aMat.array[e * 4 + k]; } }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', a); o.setAttribute('normal', new THREE.BufferAttribute(nr, 3)); o.setAttribute('aRenk', new THREE.BufferAttribute(rk, 4, true)); o.setAttribute('aMat', new THREE.BufferAttribute(mt, 4, true)); o.setIndex([...Array(n).keys()]); o.userData.kalici = true; return g.userData.kure = o;
+}
 const LOD = [], _k = new THREE.Vector3(), _q = new THREE.Vector3(), _F = new THREE.Frustum(), _M = new THREE.Matrix4(), _S = new THREE.Sphere();
 /** Bu uzaklıkta iki piksele denk gelen ızgara: geçiş göze çarpmaz */
 const izgara = s => s * 0.0028;
 /** Çok kopyalı model: yakındakiler ayrıntılı, uzaktakiler hafif çizilir. sabit değilse görüş dışında kalan uzaktakiler hiç çizilmez. */
-export function cokLod(m, sinir, { sabit = false, h = izgara(sinir) } = {}) {
-  const hafif = seyrelt(m.geometry, h); if (hafif === m.geometry && sabit) return m; const N = m.count, ana = m.instanceMatrix.array.slice(), u = new THREE.InstancedMesh(hafif, m.material, N); m.geometry.computeBoundingSphere(); u.castShadow = m.castShadow; u.receiveShadow = m.receiveShadow; u.instanceMatrix.setUsage(THREE.DynamicDrawUsage); u.renderOrder = m.renderOrder; if (sabit) u.boundingSphere = m.boundingSphere?.clone() || null; u.frustumCulled = m.frustumCulled; m.add(u);
+export function cokLod(m, sinir, { sabit = false, h = izgara(sinir), hafif = seyrelt(m.geometry, h) } = {}) {
+  if (hafif === m.geometry && sabit) return m; const N = m.count, ana = m.instanceMatrix.array.slice(), u = new THREE.InstancedMesh(hafif, m.material, N); m.geometry.computeBoundingSphere(); u.castShadow = m.castShadow; u.receiveShadow = m.receiveShadow; u.instanceMatrix.setUsage(THREE.DynamicDrawUsage); u.renderOrder = m.renderOrder; if (sabit) u.boundingSphere = m.boundingSphere?.clone() || null; u.frustumCulled = m.frustumCulled; m.add(u);
   m.setMatrixAt = (i, M) => M.toArray(ana, i * 16); m.getMatrixAt = (i, M) => M.fromArray(ana, i * 16); LOD.push({ m, u, N, ana, s2: sinir * sinir, sabit, r: m.geometry.boundingSphere.radius, iz: '' }); return m;
 }
 /** Tek model: uzaklaşınca hafif geometriye geçer */

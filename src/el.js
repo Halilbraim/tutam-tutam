@@ -6,7 +6,7 @@ import { modelGeo, modelMalzeme, modelMesh, ESKI } from './model.js';
 const V = (...a) => new THREE.Vector3(...a), EGIK = 22 * Math.PI / 180;
 const YUMRUK = { p: V(0.022, -0.002 - 0.034 * Math.sin(EGIK), 0.046 + 0.034 * Math.cos(EGIK)), e: V(0, -Math.sin(EGIK), Math.cos(EGIK)) }, BILEK = { el_yumruk: YUMRUK, el_tirnak: YUMRUK, el_makas: { p: V(0.04, 0.029, 0.205), e: V(0, 0, 1) } };
 
-const KOSE = 'uniform mat4 uKA, uKB; uniform mat3 uBil; uniform float uUz; uniform vec3 uBp, uEks;\n';
+const KOSE = 'uniform mat4 uKA, uKB; uniform mat3 uBil; uniform float uUz, uKes; uniform vec3 uBp, uEks;\n';
 const DOKU = `uniform vec3 uBp, uEks; uniform float uEl;
 float elH(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float elG(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0, 1);
@@ -53,14 +53,16 @@ const _q = new THREE.Quaternion(), _q0 = new THREE.Quaternion(), _m = new THREE.
 /** Bir el. Sağ el olarak modellenir; `sol` aynalar. */
 export class El {
   constructor(ad = 'el_yumruk', sol = false) {
-    const b = this.b = BILEK[ad], u = this.u = { uKA: { value: new THREE.Matrix4() }, uKB: { value: new THREE.Matrix4() }, uBil: { value: new THREE.Matrix3() }, uBp: { value: b.p }, uEks: { value: b.e }, uUz: { value: 1 }, uEl: { value: ad === 'el_makas' ? 1 : 0 } };
+    const b = this.b = BILEK[ad], u = this.u = { uKA: { value: new THREE.Matrix4() }, uKB: { value: new THREE.Matrix4() }, uBil: { value: new THREE.Matrix3() }, uBp: { value: b.p }, uEks: { value: b.e }, uUz: { value: 1 }, uKes: { value: 9 }, uEl: { value: ad === 'el_makas' ? 1 : 0 } };
     this.g = new THREE.Mesh(modelGeo(ad), modelMalzeme({ ad: 'el', u, vt: KOSE, ft: DOKU, boya: BOYA, f: KABART,
       n: 'float kolW = smoothstep(-.014, .052, dot(position - uBp, uEks)); objectNormal = normalize(mix(objectNormal, uBil * objectNormal, kolW));',
-      v: 'transformed += aMat.x * ((uKA * vec4(position, 1.)).xyz - position) + aMat.w * ((uKB * vec4(position, 1.)).xyz - position) + uEks * max(dot(position - uBp, uEks) - .22, 0.) * (uUz - 1.); transformed = mix(transformed, uBil * (transformed - uBp) + uBp, kolW);' }));
+      v: 'float kSs = dot(position - uBp, uEks); transformed += aMat.x * ((uKA * vec4(position, 1.)).xyz - position) + aMat.w * ((uKB * vec4(position, 1.)).xyz - position) + uEks * max(dot(position - uBp, uEks) - .22, 0.) * (uUz - 1.); if (kSs > uKes) transformed = uBp + uEks * uKes; transformed = mix(transformed, uBil * (transformed - uBp) + uBp, kolW);' }));
     this.g.frustumCulled = false; this.sol = sol; if (sol) this.g.scale.x = -1;
   }
   /** Sapı kavrar. p: sapın üstünde bir nokta, eksen: sapın başparmak yönü, kol: kolun geldiği yön */
   tut(p, eksen, kol) { const y = V(...eksen).normalize(), z = V(...kol); z.addScaledVector(y, -z.dot(y)).normalize(); this.g.position.set(...p); this.g.quaternion.setFromRotationMatrix(_m.makeBasis(V().crossVectors(y, z), y, z)); return this; }
+  /** Eldivenin ağzından (s metre) sonrasını gizler: sürücünün kendi kolu vardır */
+  kes(s) { this.u.uKes.value = s; }
   /** Kolu `ref` uzayındaki omuza çevirir */
   uy(omuz, ref, sinir = 0.92) {
     this.g.updateWorldMatrix(true, false); _v.set(omuz[0] * (this.solda ?? this.sol ? -1 : 1), omuz[1], omuz[2]).applyMatrix4(ref.matrixWorld).applyMatrix4(_m.copy(this.g.matrixWorld).invert());
@@ -97,9 +99,9 @@ function aletMesh(ad) { if (!sakli.has(ad)) sakli.set(ad, modelMalzeme({ ad: 'al
 // Kamera uzayı: -z ileri. oyna(p, t, calis): p kesme anından beri geçen pay (0-1, 0 = bekliyor)
 export const EL_ALETI = {
   tirnak() {
-    const el = new El('el_tirnak'), alt = aletMesh('tirnak_alt'), ust = aletMesh('tirnak_ust'), kol = aletMesh('tirnak_kol'), alet = grup(alt, ust, kol); alet.position.set(-0.004, 0.052, -0.002); kol.position.set(0, 0.0125, -0.095);
-    const mil = V(-0.004, 0.0645, -0.097), T = new THREE.Matrix4().makeTranslation(mil), G = new THREE.Matrix4().makeTranslation(mil.clone().negate()), g = grup(alet, el.g);
-    return { g, eller: [el], oyna(p) { const k = kirp(p), r = uzan(p), s = silk(p), a = -0.05 - 0.21 * k; kol.rotation.x = a; ust.rotation.x = 0.03 * (1 - k); alt.rotation.x = -0.02 * (1 - k); el.u.uKB.value.copy(T).multiply(_m.makeRotationX((a + 0.26) * 0.92)).multiply(G); g.position.set(0.118 - 0.05 * r, -0.142 - 0.03 * r + 0.012 * s, -0.385 - 0.115 * r + 0.03 * s); g.rotation.set(-0.16 - 0.16 * r + 0.10 * s, 0.34 + 0.05 * r, 0.10 + 0.05 * s); } };
+    const el = new El('el_tirnak'), alt = aletMesh('tirnak_alt'), ust = aletMesh('tirnak_ust'), kol = aletMesh('tirnak_kol'), alet = grup(alt, ust, kol); alet.position.set(-0.004, 0.0402, -0.0102); alet.rotation.x = 0.2; kol.position.set(0, 0.0105, -0.095); // makasın arkası avuca doğru yatık durur: başparmak kısa ve doğal kalır
+    const mil = V(-0.004, 0.0694, -0.1012), T = new THREE.Matrix4().makeTranslation(mil), G = new THREE.Matrix4().makeTranslation(mil.clone().negate()), g = grup(alet, el.g);
+    return { g, eller: [el], oyna(p) { const k = kirp(p), r = uzan(p), s = silk(p), a = 0.02 - 0.065 * k; kol.rotation.x = a; /* açık duruş -0.045: başparmak ona göre modellendi (blender/el.py basili) */ ust.rotation.x = 0.03 * (1 - k); alt.rotation.x = -0.02 * (1 - k); el.u.uKB.value.copy(T).multiply(_m.makeRotationX(a + 0.045)).multiply(G); g.position.set(0.118 - 0.05 * r, -0.142 - 0.03 * r + 0.012 * s, -0.385 - 0.115 * r + 0.03 * s); g.rotation.set(-0.30 - 0.16 * r + 0.10 * s, 0.34 + 0.05 * r, 0.58 + 0.05 * s); } };
   },
   kagit() {
     const el = new El('el_makas'), a = aletMesh('makas_a'), b = aletMesh('makas_a'), g = grup(a, b, aletMesh('makas_pim'), el.g); b.scale.set(-1, -1, 1);

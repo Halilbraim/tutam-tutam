@@ -1,7 +1,7 @@
 // Eldeki alet: modeli, hareketi ve ne zaman nereyi kestiği.
 import * as THREE from 'three';
 import { aletBilgi, deger, kesHizi, Z } from './ekonomi.js';
-import { yonKod } from './saha.js';
+import { yonKod, KAT, YAMA } from './saha.js';
 import { MAKINE } from './modeller.js';
 import { EL_ALETI, OMUZ } from './el.js';
 import { ortak } from './cim.js';
@@ -29,7 +29,7 @@ export class Alet {
   isik(st) { this.gun.position.copy(st.gunes.position).normalize().multiplyScalar(3); this.gun.position.z = Math.abs(this.gun.position.z); this.gun.color.copy(st.gunes.color); this.gunG = st.gunes.intensity; this.hem.intensity = st.hem.intensity; this.el.environment = st.cevre.texture; this.el.environmentIntensity = 0.6; }
 
   /** Aracın sürücüsü: 3. şahıs kamerada ve fotoğraf modunda görünür, sürücü gözünden bakarken gizlidir */
-  surucuGoster() { const { G, m } = this, v = !!m?.surucu && !!(G.dis || G.kamUzak); if (v === this.surucuVar && (!m?.surucu || m.surucu.visible === v)) return; this.surucuVar = v; if (m?.surucu) { m.surucu.visible = v; for (const e of m.eller) e.uy(v ? m.omuz : [0.3, this.a.goz - 0.5, 0.34], m.g); } }
+  surucuGoster(d = 0) { const { G, m } = this, v = !!m?.surucu && !!(G.dis || G.kamUzak); if (v !== this.surucuVar && m?.surucu) m.surucu.goster(v); this.surucuVar = v; if (v) m.surucu.guncelle(d, G.oyuncu.don || 0); }
 
   guncelle(d) {
     { const o = this.G.oyuncu, h = 1 - ortak.uGolgeK.value * 1.35 * catiGolge(o.x, o.z); this.isk = (this.isk ?? h) + (h - (this.isk ?? h)) * Math.min(1, d * 5); this.gun.intensity = (this.gunG || 0) * this.isk; }
@@ -40,7 +40,7 @@ export class Alet {
       // nişan alınan yer zaten biçilmişse alet hemen yanındaki çime kayar
       if (!S.dikVar(n.x, n.z, r)) { const y = S.enYakin(n.x, n.z, 1); if (y && y.d < r + 0.17) n.set(y.x, n.y, y.z); }
       N.set(n.x, n.z, o.oturan ? 0 : r, o.oturan ? 0 : 1);
-      if (bas && this.bek <= 0) { if (yer < 1) { G.torbaDolu(); this.bek = 0.3; } else { S.sifirla(); G.kesildi(S.daire(o.nisan.x, o.nisan.z, r, yonKod(fx, fz), yer), o.nisan.x, o.nisan.z, true); this.bek = a.sure / h; this.p = 0.0001; G.ses.kes(a.id, G.ritimOran()); } }
+      if (bas && this.bek <= 0) { if (yer < 1) { G.torbaDolu(); this.bek = 0.3; } else { S.sifirla(a.derin); G.kesildi(S.daire(o.nisan.x, o.nisan.z, r, yonKod(fx, fz), yer), o.nisan.x, o.nisan.z, true); this.bek = a.sure / h; this.p = 0.0001; G.ses.kes(a.id, G.ritimOran()); } }
       if (this.p > 0) { this.p += d * h / a.sure * 1.05; if (this.p >= 1) this.p = 0; }
     } else if (a.tur === 'yay') {
       const r1 = a.r0 + (a.r1 - a.r0) * g, ac = a.aci * g; N.set(o.x, o.z, 0, 2); N2.set(a.r0, r1, aci, ac);
@@ -48,7 +48,7 @@ export class Alet {
       if (this.p > 0) {
         const e = Math.min(1, this.p / 0.62); this.p += d * h / a.sure; const s = Math.min(1, this.p / 0.62), f = x => x * x * (3 - 2 * x);
         if (e < 1) { // bıçak sağdan sola giderken geçtiği dilimi biçer
-          const a1 = ac - 2 * ac * f(e), a0 = ac - 2 * ac * f(s), c = aci + (a0 + a1) / 2; S.sifirla(); S.yay(o.x, o.z, aci, s >= 1 ? -ac : a0, a1 + 0.02, a.r0, r1, yonKod(fx, fz), yer);
+          const a1 = ac - 2 * ac * f(e), a0 = ac - 2 * ac * f(s), c = aci + (a0 + a1) / 2, uz = KAT > 1; S.sifirla(uz ? 1 : undefined); S.yay(o.x, o.z, aci, s >= 1 ? -ac : a0, a1 + (uz ? 0 : 0.02), a.r0, r1, yonKod(fx, fz), yer);
           if (S.s.n) G.kesildi(S.s, o.x + Math.cos(c) * (a.r0 + r1) / 2, o.z + Math.sin(c) * (a.r0 + r1) / 2, true);
         }
         if (this.p >= 1) this.p = 0;
@@ -56,12 +56,12 @@ export class Alet {
     } else if (a.tur === 'misina') {
       const r = a.r * g; N.set(o.nisan.x, o.nisan.z, r, 1); calis = bas;
       this.butce = Math.min(this.butce + a.hiz * h * g * d, a.hiz * 0.25);
-      if (bas) { if (yer < 1) G.torbaDolu(); else if (this.butce >= 1) { S.sifirla(); S.daire(o.nisan.x, o.nisan.z, r, yonKod(fx, fz), Math.min(yer, Math.floor(this.butce))); this.butce -= S.s.n; if (S.s.n) G.kesildi(S.s, o.nisan.x, o.nisan.z, true); } }
+      if (bas) { if (yer < 1) G.torbaDolu(); else if (this.butce >= Math.min(yer, YAMA * YAMA)) { const n = Math.min(yer, Math.floor(this.butce)), y = yonKod(fx, fz); if (KAT > 1) { S.sifirla(1); S.serp(o.nisan.x, o.nisan.z, r, y, Math.floor(n)); } else { S.sifirla(); S.daire(o.nisan.x, o.nisan.z, r, y, n); } this.butce -= S.s.n; if (S.s.n) G.kesildi(S.s, o.nisan.x, o.nisan.z, true); } }
     } else {
       N.set(0, 0, 0, 0); const [gx, gz] = o.govdeIleri, x = o.x + gx * a.on, z = o.z + gz * a.on, w = a.g * g; calis = o.hiz > 0.15;
-      if (!this.eski || Math.hypot(x - this.eski[0], z - this.eski[1]) > 3) this.eski = [x, z];
-      if (calis && G.kip === 'oyun') { S.sifirla(); S.serit(this.eski[0], this.eski[1], x, z, Math.atan2(gz, gx), w, 0.12, yonKod(gx, gz), yer); if (S.s.n) G.kesildi(S.s, x, z, false, w); if (yer < 1 && !S.acik(x + gx * 0.4, z + gz * 0.4)) G.torbaDolu(); }
-      this.eski = [x, z];
+      if (!this.eski || Math.hypot(x - this.eski[0], z - this.eski[1]) > 3) this.eski = [x, z, gx, gz];
+      if (calis && G.kip === 'oyun') { if (KAT > 1) { S.sifirla(1); S.gecis(this.eski, x, z, gx, gz, w, yonKod(gx, gz), yer); } else { S.sifirla(); S.serit(this.eski[0], this.eski[1], x, z, Math.atan2(gz, gx), w, 0.12, yonKod(gx, gz), yer); } if (S.s.n) G.kesildi(S.s, x, z, false, w); if (yer < 1 && !S.acik(x + gx * 0.4, z + gz * 0.4)) G.torbaDolu(); }
+      this.eski = [x, z, gx, gz];
       const mo = a.tur === 'arac' ? 0 : a.on; m.g.position.set(o.x + gx * mo, 0, o.z + gz * mo); m.g.rotation.y = o.govde; m.oyna((o.vx * gx + o.vz * gz), d, this.t, o.don);
     }
     if (!this.makine) { m.oyna(this.p, this.t, calis); const s = Math.min(1, o.hiz / 3.3), c = 1 - this.cek, k = o.k.rotation, sn = v => Math.max(-0.09, Math.min(0.09, v)), y = Math.min(1, d * 10);
@@ -69,8 +69,8 @@ export class Alet {
       let dy = k.y - (this.ky ?? k.y); if (dy > Math.PI) dy -= 2 * Math.PI; else if (dy < -Math.PI) dy += 2 * Math.PI; const dx = k.x - (this.kx ?? k.x); this.ky = k.y; this.kx = k.x; const dd = Math.max(d, 0.004);
       this.sy = (this.sy || 0) + (sn(-dy / dd * 0.022) - (this.sy || 0)) * y; this.sx = (this.sx || 0) + (sn(-dx / dd * 0.022) - (this.sx || 0)) * y; const nf = Math.sin(this.t * 1.7) * 0.0022 * (1 - s);
       this.kok.position.set(Math.sin(o.adim) * 0.009 * s, Math.abs(Math.cos(o.adim)) * 0.010 * s - c * c * (o.oturan ? 0.6 : 0.35) + nf, 0); this.kok.visible = !(o.oturan && this.cek <= 0); this.kok.rotation.set(this.sx - c * c * 0.5 + nf * 1.5, this.sy, this.sy * 0.7 + Math.sin(o.adim) * 0.012 * s); }
-    this.surucuGoster();
-    const omuz = this.surucuVar ? m.omuz : !this.makine ? OMUZ : a.tur === 'arac' ? [0.3, a.goz - 0.5, 0.34] : [0.2, a.goz - 0.33, a.on + 0.06]; for (const e of m.eller) e.uy(omuz, this.makine ? m.g : this.kok);
+    this.surucuGoster(d); if (this.surucuVar) { this.calis = calis; G.ses.motor(a.id, calis, o.hiz, true); return; }
+    const omuz = !this.makine ? OMUZ : a.tur === 'arac' ? [0.3, a.goz - 0.5, 0.34] : [0.2, a.goz - 0.33, a.on + 0.06]; for (const e of m.eller) e.uy(omuz, this.makine ? m.g : this.kok);
     this.calis = calis; G.ses.motor(a.id, calis && !(yer < 1 && a.tur === 'misina'), o.hiz, this.makine);
   }
 }

@@ -38,14 +38,14 @@ function kopyala(G, EN, BOY, ciz) {
 
 // Stadyum sayfası: her yerin o anki hâlinden bir fotoğraf. [kameranın yeri, baktığı yer, görüş açısı]
 const BAK = {
-  kulube: [[-9.5, 2.4, -32.5], [-19, 1.2, -41], 42], bayrak: [[20, 8, 6], [44, 24, -48], 32], duvar: [[24, 1.8, -33], [6, 1.3, -43], 34], alt: [[-24, 4.5, 28], [-32, 5.4, 52], 46], fiskiye: [[13.75, 0.5, 35.7], [13, 0.12, 36.95], 38],
+  kulube: [[-9.5, 2.4, -32.5], [-19, 1.2, -41], 42], bayrak: [[20, 8, 6], [44, 24, -48], 32], duvar: [[24, 1.8, -33], [6, 1.3, -43], 34], alt: [[-24, 4.5, 28], [-32, 5.4, 52], 46], fiskiye: [[13.32, 0.3, 36.28], [13, 0.1, 36.95], 34],
   isik: [[0, 5, 8], [-45, 23, -31], 22], ust: [[2, 11, 4], [0, 16, 56], 34], led: [[14, 9, 30], [2, 11, 54], 22], skor: [[26, 8, 0], [66, 17.5, 0], 34], cati: [[-14, 5, -22], [12, 24, -52], 50],
 };
 const yl = new Map();
 export function yapiResim(G, id) {
   const an = [id, JSON.stringify(G.stad.yapi), G.D.sezon, G.stad.takim].join(); if (yl.has(an)) return yl.get(an); if (yl.size > 60) yl.clear();
   // Oyunun kendi çizimi kullanılır: ayrı bir çizim yolu bütün malzemeleri yeniden derletip ekranı 3 saniye dondurur
-  const { kam } = G, [p, h, f] = BAK[id], yer = kam.position.clone(), don = kam.rotation.clone(), fov = kam.fov, uz = G.kamUzak, n = ortak.uN.value.clone(); kam.position.set(...p); kam.lookAt(...h); kam.fov = f; kam.updateProjectionMatrix(); ortak.uN.value.set(0, 0, 0, 0); G.kamUzak = true; G.ciz();
+  const { kam } = G, [p, h, f] = BAK[id], yer = kam.position.clone(), don = kam.rotation.clone(), fov = kam.fov, uz = G.kamUzak, n = ortak.uN.value.clone(); kam.position.set(...p); kam.lookAt(...h); kam.fov = f; kam.updateProjectionMatrix(); ortak.uN.value.set(0, 0, 0, 0); G.kamUzak = true; const su = id === 'fiskiye' ? G.canli.poz() : null; G.ciz(); su?.();
   const d = G.r.domElement, w = Math.min(d.width, d.height * 1.6), y = w / 1.6, c = document.createElement('canvas'); c.width = 416; c.height = 260; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(d, (d.width - w) / 2, (d.height - y) / 2, w, y, 0, 0, 416, 260);
   kam.position.copy(yer); kam.rotation.copy(don); kam.fov = fov; kam.updateProjectionMatrix(); kam.updateMatrixWorld(); G.kamUzak = uz; ortak.uN.value.copy(n); const u = c.toDataURL('image/webp', 0.86); yl.set(an, u); return u;
 }

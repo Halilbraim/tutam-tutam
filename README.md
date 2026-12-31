@@ -1,4 +1,4 @@
-# TUTAM TUTAM
+# Stadium Snip Simulator
 
 Tarayıcıda çalışan birinci şahıs çim biçme oyunu. Koca stadyumda milyonlarca tutam çim, elinde bir tırnak makası var. Takımını ve zorluğunu seç, tünelden sahaya çık; kes, sat, geliştir, bütün sahayı bitir.
 
@@ -21,7 +21,7 @@ Türkçe ve İngilizce. Playable in English: the language follows your browser a
 
 Çime bak ve basılı tut. Torba dolunca sarı halkaya gir, çimi makinenin teknesine boşalt, dükkândan yenisini al.
 
-- **Üç zorluk.** Kolay 1.296.000, Orta 3.317.760, Zor 13.271.040 tutam. Saha aynı büyüklükte, tutamlar sıklaşır.
+- **Üç zorluk.** Kolay 3.888.000, Orta 26.542.080, Zor 199.065.600 tutam. Saha aynı büyüklükte, tutamlar sıklaşır.
 - **10 alet.** Tırnak makasından kâğıt makasına, orağa, tırpana, traktöre ve biçerdövere.
 - **Geliştirmeler ve yardımcılar.** El çabukluğu, torba, bıçak genişliği, koyun sürüsü, robotlar, torbayı satışa taşıyan dron.
 - **Sahanın bölgeleri.** Orta yuvarlak, ceza sahaları ve çeyrekler ayrı ayrı biter, her biri ödül ve satış bonusu verir.
@@ -33,7 +33,7 @@ Türkçe ve İngilizce. Playable in English: the language follows your browser a
 - **Araç kamerası.** Traktör ve biçerdöveri dışarıdan görerek sürersin, `V` ile sürücü gözüne geçersin.
 - **Mola.** Kenardaki topu sür ya da şut çek, gol atarsan küçük bir harçlık gelir. Yedek kulübesine ve taburelere oturabilirsin.
 - **Bulunacaklar.** Altın tutamlar ve çimin altında kaybolmuş 16 eşya.
-- **30 başarım.** Sezon ya da kayıt silinse de kalır.
+- **31 başarım.** Sezon ya da kayıt silinse de kalır.
 - **Alet ustalığı.** Bir aletle ne kadar çok kesersen o kadar hızlanır, beş basamak. Sezon bitince de silinmez.
 - **Fotoğraf modu.** `P` ile oyun durur, kamera sahanın üstünde serbestçe uçar, kare PNG olarak kaydedilir.
 - **Takım renginde arayüz.** Seçtiğin renkler menülere, formana ve stadyuma işler.
@@ -62,7 +62,7 @@ Telefonda "Ana ekrana ekle" dersen uygulama gibi tam ekran açılır.
 
 ## Arkasındaki matematik
 
-Hazır model, doku ya da ses dosyası yoktur; hepsi kodla üretilir. Stadyum parçaları, traktör, biçerdöver, koyunlar, aletler ve eller `blender/` klasöründeki Python betiklerinden çıkar.
+Kapak resmi dışında hazır model, doku ya da ses dosyası yoktur; hepsi kodla üretilir. Stadyum parçaları, traktör, biçerdöver, koyunlar, aletler ve eller `blender/` klasöründeki Python betiklerinden çıkar.
 
 - **Saha bir matristir.** Orta zorlukta 1440 × 2304 hücre, her hücre 5 cm ve 1 bayt (Kolay 8 cm, Zor 2,5 cm): dik mi, altın mı, hangi yönde biçildi. Ekrandaki yüzde, bu matristeki dik hücrelerin sayımıdır; hiçbir tutam göz kararı sayılmaz.
 - **İki kaba katman.** Hücreler 3 × 3 ve 9 × 9 öbeklerde toplanır. Uzaktaki çim kaba katmandan çizilir, en yakın çim de önce öbeklerde aranır.
@@ -86,4 +86,4 @@ npm run yazi       # yazı tiplerini oyunun kullandığı harflere indirger (pan
 npm test           # saha, ekonomi, akış, telefon ve bot testleri (sunucu açık olmalı, Chrome gerekir)
 ```
 
-Kullanılanlar: [three.js](https://threejs.org) (MIT), Archivo ve panolarda Alfa Slab One, DM Serif Display, Kaushan Script, Lobster, Racing Sans One, Righteous, Russo One, Saira Extra Condensed yazı tipleri (hepsi SIL OFL 1.1). Panolardaki markalar uydurmadır.
+Kullanılanlar: [three.js](https://threejs.org) (MIT), Archivo ve panolarda Alfa Slab One, DM Serif Display, Kaushan Script, Lobster, Racing Sans One, Righteous, Russo One, Saira Extra Condensed yazı tipleri (hepsi SIL OFL 1.1). Panolardaki markalar uydurmadır. Açılış ve kapak resimleri Google Antigravity ile üretildi.

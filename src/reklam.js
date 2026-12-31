@@ -105,7 +105,7 @@ export function duvarCiz(c, w, h, a, b, koyu) {
   const n = 8, e = w / n, alt = h * 0.87; c.fillStyle = b; c.fillRect(0, 0, w, h); const bol = (i, f) => { c.save(); c.beginPath(); c.rect(i * e, 0, e, alt); c.clip(); c.translate(i * e, 0); f(); c.restore(); };
   const yazi = (t, x, y, px, renk, f = GENIS, k = 900, en = e * 0.86, hiza = 'center') => { c.font = `${k} ${px}px ${f}`; c.textAlign = hiza; c.textBaseline = 'middle'; const g = c.measureText(t).width, s = Math.min(1, en / g); c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = renk; c.fillText(t, 0, 0); c.restore(); };
   const egik = (adim, kalin, renk) => { c.fillStyle = renk; for (let x = -h; x < e + h; x += adim) { c.beginPath(); c.moveTo(x, alt); c.lineTo(x + h * 0.7, 0); c.lineTo(x + h * 0.7 + kalin, 0); c.lineTo(x + kalin, alt); c.fill(); } }, m = alt / 2;
-  bol(0, () => { egik(e / 6, e / 12, koyu); yazi('TUTAM', e / 2, m, h * 0.52, a); });
+  bol(0, () => { egik(e / 6, e / 12, koyu); yazi('STADIUM', e / 2, m - h * 0.19, h * 0.27, a); yazi('SNIP', e / 2, m + h * 0.14, h * 0.4, a); });
   bol(1, () => { c.fillStyle = a; c.fillRect(0, 0, e, alt); c.fillStyle = b; for (let i = 0; i < 5; i++) c.fillRect(0, alt * (0.12 + i * 0.17), e, alt * 0.075); });
   bol(2, () => { yazi('HER TUTAM', e / 2, m - h * 0.16, h * 0.27, '#fff'); yazi('SAYILIR', e / 2, m + h * 0.16, h * 0.31, a); });
   bol(3, () => { c.fillStyle = koyu; c.fillRect(0, 0, e, alt); for (let i = 0; i < 90; i++) { const x = i / 90 * e, s = h * (0.24 + 0.36 * Math.abs(Math.sin(i * 12.9898) * 0.6 + Math.sin(i * 4.1) * 0.4)); c.fillStyle = i % 3 ? a : b; c.beginPath(); c.moveTo(x, alt); c.quadraticCurveTo(x + 3, alt - s * 0.6, x + Math.sin(i * 7) * 16, alt - s); c.quadraticCurveTo(x + 10, alt - s * 0.5, x + e / 70, alt); c.fill(); } });
@@ -117,7 +117,7 @@ export function duvarCiz(c, w, h, a, b, koyu) {
 }
 /** Katlar arasındaki ışıklı bant */
 export function ledCiz(c, w, h, a, b) {
-  c.fillStyle = '#05070a'; c.fillRect(0, 0, w, h); const e = w / 6, Y = ['TUTAM TUTAM', 'HER TUTAM SAYILIR', 'KES · SAT · GELİŞTİR', 'BU ÇİM BİTECEK', 'MAKASINA KUVVET', 'STADYUM SENİNLE GÜZEL'];
+  c.fillStyle = '#05070a'; c.fillRect(0, 0, w, h); const e = w / 6, Y = ['STADIUM SNIP SIMULATOR', 'HER TUTAM SAYILIR', 'KES · SAT · GELİŞTİR', 'BU ÇİM BİTECEK', 'MAKASINA KUVVET', 'STADYUM SENİNLE GÜZEL'];
   Y.forEach((t, i) => { const x = i * e, d = i % 3; if (d === 0) { const g = c.createLinearGradient(x, 0, x + e, 0); g.addColorStop(0, b); g.addColorStop(0.5, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(x, 0, e, h); } else if (d === 1) { c.fillStyle = b; c.fillRect(x, 0, e, h * 0.1); c.fillRect(x, h * 0.9, e, h * 0.1); for (let k = 0; k < 9; k++) { c.fillStyle = k % 2 ? a : b; c.beginPath(); c.moveTo(x + k * 15, 0); c.lineTo(x + k * 15 + 15, 0); c.lineTo(x + k * 15 - 15, h); c.lineTo(x + k * 15 - 30, h); c.fill(); } } else { c.fillStyle = a; c.fillRect(x, 0, e, h); }
     c.font = `900 ${h * 0.62}px ${GENIS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; const g = c.measureText(t).width, s = Math.min(1, e * 0.74 / g); c.save(); c.translate(x + e * 0.53, h * 0.53); c.scale(s, 1); c.fillStyle = d === 2 ? '#14060a' : '#fff'; c.fillText(t, 0, 0); c.restore(); });
   c.fillStyle = '#0005'; for (let i = 0; i < w; i += 4) c.fillRect(i, 0, 1, h); for (let i = 0; i < h; i += 4) c.fillRect(0, i, w, 1);

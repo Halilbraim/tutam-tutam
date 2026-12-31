@@ -1,4 +1,4 @@
-# TUTAM TUTAM - yontma aracı: şekil bir işaretli uzaklık fonksiyonu (SDF) olarak tarif edilir.
+# Stadium Snip Simulator - yontma aracı: şekil bir işaretli uzaklık fonksiyonu (SDF) olarak tarif edilir.
 #   f(p) < 0 içeride, f(p) > 0 dışarıda, yüzey f(p) = 0.  Yüzey normali ∇f'dir.
 # Akış: seyrek ızgarada örnekle -> OpenVDB ile ağa çevir -> sadeleştir -> köşeleri Newton adımıyla yüzeye geri oturt
 #       -> normalleri sadeleşmiş ağdan değil ∇f'den al (az üçgenle ince ayrıntı).

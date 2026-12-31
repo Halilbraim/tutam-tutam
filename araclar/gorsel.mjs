@@ -1,10 +1,10 @@
-// Simgeleri, paylaşım kapağını ve README karelerini üretir: `node araclar/gorsel.mjs`
+// Simgeleri ve README karelerini üretir: `node araclar/gorsel.mjs` (paylaşım kapağı: araclar/acilis.mjs)
 import { mkdirSync, readFileSync } from 'node:fs';
 import { ac, bekle } from '../test/tarayici.mjs';
 const kok = new URL('../', import.meta.url).pathname.replace(/^\/([A-Z]:)/i, '$1'); mkdirSync(kok + 'belge', { recursive: true });
 const { b, p } = await ac({ en: 1280, boy: 720 }); const cek = (ad, k = 86) => p.screenshot({ path: kok + ad, type: 'jpeg', quality: k });
 await p.evaluate('OYUN.test = { kayitsiz: 1 }'); await bekle(2600); await cek('belge/baslik.jpg');
-await p.evaluate("document.querySelector('#hud').style.visibility = 'hidden'; document.querySelector('#bildirim').style.display = 'none'"); await p.evaluate("for (const s of ['#takim-sec', '#zorluk', '.dugmeler']) { const e = document.querySelector('#baslik ' + s); if (e) e.style.display = 'none'; }"); await bekle(200); await cek('public/kapak.jpg', 80); await p.evaluate("document.querySelector('#hud').style.visibility = ''; OYUN.stad.yapiKur(['kulube', 'bayrak', 'duvar', 'alt', 'fiskiye', 'isik', 'ust', 'led', 'skor', 'cati'])");
+await p.evaluate("document.querySelector('#hud').style.visibility = 'hidden'; document.querySelector('#bildirim').style.display = 'none'"); await p.evaluate("document.querySelector('#hud').style.visibility = ''; OYUN.stad.yapiKur(['kulube', 'bayrak', 'duvar', 'alt', 'fiskiye', 'isik', 'ust', 'led', 'skor', 'cati'])");
 // alet, saha hazırlığı, yer, bakış
 const sahne = async (ad, alet, oran, x, z, yon, egim, sezon = 1, yrd = 0) => {
   await p.evaluate(`(() => { const G = OYUN, D = G.D, S = G.saha; if (G.kip !== 'oyun') G.basla(); D.sezon = ${sezon}; G.stad.donem(['gunduz', 'aksam', 'gece', 'kis'][${sezon - 1}]); G.stad.yak?.(); D.ist.sezonSure = 60; G.alet.isik(G.stad); D.sahip = D.alet = ${alet}; D.hedef = 12; D.para = 184250; D.yuk = { torba: 6, koyun: ${yrd}, robot: ${yrd ? 2 : 0} };

@@ -110,7 +110,7 @@ def tunel(m):  # oyuncu tüneli; y=0 tribün duvarı, körük sahaya (-Y) uzar
         m.kutu((.03, d - .5, 1.98), (ic(.015), d / 2 + .02, 1.11), mat='beyaz', pah=.008); m.kutu((.05, d - .46, .12), (ic(.025), d / 2 + .02, .12), mat='koyu', pah=.008); m.kutu((.045, d - .46, .05), (ic(.022), d / 2 + .02, 2.12), mat='celik2', pah=.008)
         for z, a, h in ((.62, 'takimA', .34), (.83, 'takimB', .06), (.41, 'takimB', .06)): m.kutu((.012, d - .5, h), (ic(.034), d / 2 + .02, z), mat=a)
         for y in (1.62, 3.24): m.kutu((.008, .012, 1.98), (ic(.031), y, 1.11), mat='koyu')
-        yazi(m, 'TUTAM', .60, (ic(.036), 2.43, 1.50), dn, 'takimB', .008, .022); yazi(m, 'HER TUTAM SAYILIR', .165, (ic(.043), 2.43, .625), dn, 'beyaz', .003, .005)
+        yazi(m, 'STADIUM', .30, (ic(.036), 2.43, 1.82), dn, 'takimB', .008, .011); yazi(m, 'SNIP', .52, (ic(.036), 2.43, 1.43), dn, 'takimB', .008, .019); yazi(m, 'HER TUTAM SAYILIR', .165, (ic(.043), 2.43, .625), dn, 'beyaz', .003, .005)
         m.boru([(ic(.02), .42, .98), (ic(.10), .48, .98), (ic(.10), d - .42, .98), (ic(.02), d - .36, .98)], .021, 'krom', 12)
         for y in (.75, 1.9, 3.0, 4.1): m.boru([(ic(.02), y, .93), (ic(.075), y, .93), (ic(.10), y, .965)], .009, 'celik', 8); m.silindir(.030, .012, (ic(.036), y, .93), (0, 90, 0), 'celik', 16)
         for y in (.85, 4.0):  # kafesli gemici armatürü
@@ -122,7 +122,7 @@ def tunel(m):  # oyuncu tüneli; y=0 tribün duvarı, körük sahaya (-Y) uzar
         m.kutu((.08, 4, 2.7), (s * 1.68, d + 2, 1.35), mat='beyaz')
         for z, a in ((1.0, 'takimB'), (1.22, 'takimA')): m.kutu((.03, 4, .16), (s * 1.63, d + 2, z), mat=a)
     m.kutu((3.4, 4, .08), (0, d + 2, 2.68), mat='beyaz'); m.kutu((3.4, .08, 2.7), (0, d + 4, 1.35), mat='koyu')
-    for s in (-1, 1): yazi(m, 'TUTAM TUTAM', .30, (s * 1.632, d + 2, 1.72), (90, 0, -90 * s), 'takimB', .006, .010); m.kutu((.04, 4, .11), (s * 1.62, d + 2, .10), mat='koyu', pah=.008)
+    for s in (-1, 1): yazi(m, 'STADIUM SNIP', .28, (s * 1.632, d + 2, 1.72), (90, 0, -90 * s), 'takimB', .006, .010); m.kutu((.04, 4, .11), (s * 1.62, d + 2, .10), mat='koyu', pah=.008)
     for y in (.6, 1.7, 2.8): m.kutu((1.7, .22, .05), (0, d + y, 2.63), mat='celik2', pah=.012); m.kutu((1.6, .14, .04), (0, d + y, 2.61), mat='isikS')
     for x in (-.55, .55): m.kutu((1.0, .06, 2.2), (x, d + 3.94, 1.1), mat='celik2', pah=.02); m.kutu((.05, .1, .4), (x * .25, d + 3.88, 1.1), mat='krom')
     # körüklü tente

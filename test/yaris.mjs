@@ -23,7 +23,7 @@ try {
     console.log('hız denemesi', JSON.stringify(r)); assert.ok(r && r.para >= r.odul && r.torba === r.boy, 'yetişmedi');
   }
   // araç kamerası: dışarıdan başlar, V ile sürücü gözüne geçer, sürücü yalnız dışarıdan görünür
-  await D(() => { OYUN.D.sahip = OYUN.D.alet = 8; Object.assign(OYUN.oyuncu, { x: 0, z: 0, yon: 0, govde: 0 }); adim(3); }); const kam = () => D(() => { const G = OYUN, k = G.kam.position, o = G.oyuncu; return [G.dis, G.alet.m.surucu.visible, +Math.hypot(k.x - o.x, k.z - o.z).toFixed(1)]; });
+  await D(() => { OYUN.D.sahip = OYUN.D.alet = 8; Object.assign(OYUN.oyuncu, { x: 0, z: 0, yon: 0, govde: 0 }); adim(3); }); const kam = () => D(() => { const G = OYUN, k = G.kam.position, o = G.oyuncu; return [G.dis, G.alet.m.surucu.g.visible, +Math.hypot(k.x - o.x, k.z - o.z).toFixed(1)]; });
   r = await kam(); assert.ok(r[0] && r[1] && r[2] > 4, 'dış kamera ' + r); await D(() => { OYUN.tusBas('KeyV'); adim(2); }); r = await kam(); assert.ok(!r[0] && !r[1] && r[2] < 0.5, 'iç kamera ' + r); await D(() => { OYUN.tusBas('KeyV'); adim(2); }); assert.ok((await kam())[0]);
   r = await D(() => { let kotu = 0, enAz = 9; const G = OYUN; for (const alet of [8, 9]) { G.D.sahip = 9; G.D.alet = alet; for (let i = 0; i < 260; i++) { const a = i * 2.4; Object.assign(G.oyuncu, { x: Math.cos(i * 0.7) * 62, z: Math.sin(i * 1.3) * 40, yon: a, govde: a, vx: 0, vz: 0 }); G.adim(1 / 60); G.oyuncu.uz = 0; G.adim(1 / 60); const k = G.kam.position; enAz = Math.min(enAz, k.y); if (Math.abs(k.x) > 63.4 || Math.abs(k.z) > 41.4 || !Number.isFinite(k.x)) kotu++; } } return [kotu, enAz]; }); assert.ok(r[0] === 0 && r[1] > 0.4, 'kamera duvardan geçti ' + r);
   await D(() => { OYUN.D.alet = 0; adim(2); }); assert.equal(await D(() => OYUN.dis), false);

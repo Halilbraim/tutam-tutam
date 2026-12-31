@@ -2,10 +2,10 @@
 // kendi hücresine bakıp dik mi biçilmiş mi olduğunu öğrenir. Yakında bir küme = bir hücre (sayılan tutam),
 // uzakta bir küme 3×3, daha uzakta 9×9 hücreyi temsil eder.
 import * as THREE from 'three';
-import { GX, GZ, K1X, K1Z, K2X, K2Z, PARCA, PX, PZ, EN, BOY, H } from './saha.js';
+import { KAT, GX, GZ, K1X, K1Z, K2X, K2Z, PARCA, PX, PZ, EN, BOY, H } from './saha.js';
 
 export const ortak = {
-  uH: { value: null }, uHc: { value: 0.05 }, uBoyut: { value: new THREE.Vector2(2304, 1440) }, uK1: { value: null }, uK2: { value: null },
+  uH: { value: null }, uKat: { value: 1 }, uHc: { value: 0.05 }, uBoyut: { value: new THREE.Vector2(2304, 1440) }, uK1: { value: null }, uK2: { value: null },
   uZaman: { value: 0 }, uGoz: { value: new THREE.Vector3() }, uOyuncu: { value: new THREE.Vector4(0, 0, 0, 0.7) },
   uKul: { value: 0 }, uGunes: { value: new THREE.Vector3(0.45, 0.62, 0.35).normalize() }, uGunesRenk: { value: new THREE.Color(1, 1, 1) }, uOrtam: { value: new THREE.Color(1, 1, 1) },
   uSis: { value: new THREE.Color(0xbfd8e6) }, uSisYog: { value: 0.0022 }, uGolgeK: { value: 0.5 },
@@ -40,7 +40,7 @@ precision highp float; precision highp int; precision highp usampler2D;
 uniform usampler2D uH; uniform sampler2D uK1, uK2;
 ${YAKIN_GOLGE}
 uniform float uZaman, uSisYog, uGolgeK, uBoy, uKar, uIz, uBulut, uIslak; uniform vec3 uGoz, uGunes, uGunesRenk, uOrtam, uSis, uKok, uUc, uKuru, uKisaA, uKisaB;
-uniform vec4 uOyuncu, uN, uN2; uniform float uHc; uniform vec2 uBoyut;
+uniform vec4 uOyuncu, uN, uN2; uniform float uHc, uKat; uniform vec2 uBoyut;
 vec4 rast(vec2 p) { vec4 q = fract(vec4(p.xyxy) * vec4(.1031, .1030, .0973, .1099)); q += dot(q, q.wzxy + 33.33); return fract((q.xxyz + q.yzzw) * q.zywx); }
 float rast1(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float gur(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(rast1(i), rast1(i + vec2(1, 0)), f.x), mix(rast1(i + vec2(0, 1)), rast1(i + vec2(1, 1)), f.x), f.y); }
@@ -60,6 +60,20 @@ float cizgi(vec2 p) {
   if (q.x < 36.) d = min(d, abs(length(n) - 9.15));
   if (q.x < 52.5 && q.y < 34.) d = min(d, abs(length(q - vec2(52.5, 34.)) - 1.));
   return d;
+}
+// Çizginin, noktanın ekranda kapladığı alandaki payı. Her çizgi kendi yönünde ölçülür: uzakta, yatık bakışta bile genişlemez, incelip solar.
+float pay(float d, float w) { return clamp((min(d + w * .5, .078) - max(d - w * .5, -.078)) / w, 0., 1.); }
+float cizgiPay(vec2 p, vec2 f) {
+  vec2 q = abs(p), w = max(f, vec2(.045)); if (q.x > 52.7 + w.x || q.y > 34.2 + w.y) return 0.;
+  #define ICTE(v, a, b, e) (smoothstep(-.5, .5, ((v) - (a)) / (e)) * smoothstep(-.5, .5, ((b) - (v)) / (e)))
+  #define CEMBER(m, r) pay(length(m) - (r), max(.045, dot(abs(normalize((m) + 1e-5)), f)))
+  float k = max(pay(q.x - 52.5, w.x) * ICTE(q.y, -99., 34.075, w.y), pay(q.y - 34., w.y) * ICTE(q.x, -99., 52.575, w.x));
+  k = max(k, max(pay(q.x, w.x) * step(q.y, 34.), CEMBER(q, 9.15)));
+  k = max(k, max(pay(q.x - 36., w.x) * ICTE(q.y, -99., 20.235, w.y), pay(q.y - 20.16, w.y) * ICTE(q.x, 35.925, 52.5, w.x)));
+  k = max(k, max(pay(q.x - 47., w.x) * ICTE(q.y, -99., 9.235, w.y), pay(q.y - 9.16, w.y) * ICTE(q.x, 46.925, 52.5, w.x)));
+  vec2 n = q - vec2(41.5, 0.); k = max(k, CEMBER(n, 9.15) * smoothstep(.5, -.5, (q.x - 36.) / w.x)); k = max(k, CEMBER(q - vec2(52.5, 34.), 1.) * step(q.x, 52.5) * step(q.y, 34.));
+  float b = length(f), a = min(1., .04 / (b * b + 1e-4)); k = max(k, max(smoothstep(.215 + b, .185 - .1 * b, length(n)), smoothstep(.215 + b, .185 - .1 * b, length(q))) * a);
+  return k;
 }
 // Biçilmiş çim: biçilme yönü bakışla aynıysa açık, karşıysa koyu görünür (gerçek sahalardaki şeritler)
 // Farkın çoğu sabit bir ışık yönünden gelir: şeritler sahanın neresinden bakılırsa bakılsın düz ve seçilir kalır.
@@ -85,13 +99,13 @@ void main() {
   vec2 h = aO + vec2(mod(aV.x, 32.), floor(aV.x / 32.)) * ADIM;
   if (h.x >= uBoyut.x || h.y >= uBoyut.y) { gl_Position = vec4(2., 2., 2., 1.); return; }
   vec4 r = rast(h + aV.y * 71.7), r2 = rast(h * 1.37 + aV.y * 13.1 + 5.);
-  bool dik, altin; vec2 yon;
+  bool dik, altin; vec2 yon; float kal = 1.; // kal: kesilmeden kalan katların payı
 #if LOD == 0
-  uint v = texelFetch(uH, ivec2(h), 0).r; dik = (v & 128u) != 0u; altin = (v & 64u) != 0u;
-  float y = float(v & 7u) * .7853982; yon = vec2(cos(y), sin(y));
+  uint v = texelFetch(uH, ivec2(h), 0).r; dik = (v & 128u) != 0u; altin = (v & 64u) != 0u; if (dik) kal = 1. - float(v & 63u) / uKat;
+  float y = float(v & 7u) * .7853982; yon = dik ? kal < .995 ? texelFetch(uK1, ivec2(h / 3.), 0).gb * 2. - 1. : vec2(0.) : vec2(cos(y), sin(y));
 #else
-  vec4 k = texelFetch(DOKU, ivec2(h / ADIM), 0); dik = r.z * .98 + .01 < k.r; altin = LOD == 1 && k.a > .5;
-  yon = vec2(0.);
+  vec4 k = texelFetch(DOKU, ivec2(h / ADIM), 0); dik = r.z * .98 + .01 < k.r; altin = LOD == 1 && k.a > .5; kal = min(1., (LOD == 1 && k.a > .5 ? k.a * 255. - 128. : k.a * 255.) / 126.5);
+  yon = k.gb * 2. - 1.;
   if (!dik) { gl_Position = vec4(2., 2., 2., 1.); return; }
 #endif
   vec2 p = (h + ADIM * r.xy) * uHc - vec2(57.6, 36.);
@@ -99,6 +113,7 @@ void main() {
   float n = gur(p * .55), n2 = gur(p * .09 + 7.);
   float boy = dik ? uBoy * (.55 + .6 * r2.x) * (.62 + .7 * n) : (.032 + .014 * r2.x) * (1. - smoothstep(uMenzil * .55, uMenzil * .95, u));
   if (altin) boy = uBoy * (1.05 + .3 * r2.x);
+  if (dik && kal < .995) boy *= mix(.26, .90, kal);
   float en = dik ? GENIS : .0085;
   float a = r.w * 6.2832; vec2 yan = vec2(cos(a), sin(a));
   vec2 kam = normalize(uGoz.xz - p + 1e-4);
@@ -120,6 +135,8 @@ void main() {
   if (dik) {
     vec3 uc = mix(uUc, uKuru, clamp(n2 * 1.25 - .3 + (r2.w - .5) * .55, 0., 1.));
     renk = mix(uKok, uc, t * (.45 + .55 * t)) * (.82 + .36 * r.w) * (1. - tepe * (.10 + .22 * r2.z));
+    renk = mix(renk, uKisaA * (.55 + .6 * t) * (.86 + .28 * r.w), kal < .995 ? .16 + .42 * (1. - kal) : 0.); // taze kesik uçlar açık renktir
+    if (kal < .995) renk *= 1. + .20 * dot(yon, normalize(p - uGoz.xz + 1e-4) * .22 + vec2(.38, .92) * .78); // yarım kesilmişte de şerit seçilir
     if (altin) renk = vec3(0.);
     renk = mix(renk, vec3(.86, .92, .98), uKar * smoothstep(.45, 1., t) * (LOD == 0 ? .8 : .5));
     float ters = pow(max(dot(normalize(w - uGoz), uGunes), 0.), 5.) * t;
@@ -160,8 +177,7 @@ void main() {
   float ince = 1. - smoothstep(6., 22., u);
   float g = mix(.5, gur(p * 46.) * .6 + rast1(floor(p * 130.)) * .4, ince);
   vec3 kisa = kisaRenk(p, yon, g) * mix(1., .72 + .5 * g, ince);
-  float kal = max(.075, fwidth(p.x) * .5 + fwidth(p.y) * .5);
-  kisa = mix(kisa, vec3(.93), (1. - smoothstep(kal * .75, kal * 1.35, cizgi(p))) * min(1., .075 / kal * 1.25) * .92);
+  kisa = mix(kisa, vec3(.93), cizgiPay(p, fwidth(p)) * .92);
   kisa *= 1. - .4 * k1.r;
   vec3 dip = mix(uKok * .8, mix(uKok, mix(uUc, uKuru, .3), .5), smoothstep(5., 26., u));
   dip = mix(dip, vec3(.7, .76, .82), uKar * .5);
@@ -202,7 +218,7 @@ export class Cim {
   /** Saha değişince (zorluk seçimi, kayıt yükleme) dokuları ve yaprak kümelerini yeniden kurar */
   sahaKur(saha, n = this.n) {
     this.saha = saha; const renderer = this.r; for (const t of this.dokular) t.dispose();
-    ortak.uHc.value = H; ortak.uBoyut.value.set(GX, GZ);
+    ortak.uHc.value = H; ortak.uKat.value = KAT; ortak.uBoyut.value.set(GX, GZ);
     const doku = (veri, x, z, tamsayi) => {
       const t = new THREE.DataTexture(veri, x, z, tamsayi ? THREE.RedIntegerFormat : THREE.RGBAFormat, THREE.UnsignedByteType);
       if (tamsayi) { t.internalFormat = 'R8UI'; t.unpackAlignment = 1; } else { t.minFilter = t.magFilter = THREE.LinearFilter; }

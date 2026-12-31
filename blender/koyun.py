@@ -1,9 +1,12 @@
-# Koyun: gövde, baş ve bacak ayrı yontulur (sdf.py), oyunda ayrı ayrı oynar. İleri = +Y, zemin z = 0.
+# Koyun (Akkaraman): gövde, boyun, baş ve iki parçalı bacaklar ayrı yontulur (sdf.py), oyunda ayrı ayrı oynar (src/yuru.js).
+# İleri = +Y, zemin z = 0. Gözü, ağzı ve ayağı kara, gerisi krem; geniş yağlı kuyruk.
 from araclar import *
 import numpy as np
 import sdf as S
 
-YUN, GOLGE, YUZ, YUZ2 = (np.array(c, dtype=np.float32) for c in ((.93, .90, .82), (.66, .59, .47), (.20, .165, .14), (.36, .29, .24)))
+A = lambda *c: np.array(c, dtype=np.float32)
+YUN, GOLGE, KIL, KARA, PEMBE = A(.96, .93, .86), A(.80, .73, .62), A(.90, .86, .78), A(.085, .070, .065), A(.78, .56, .50)
+MALZEME['kyGoz'] = ((.42, .25, .08), 0, .10, 0, 0); MALZEME['kyBebek'] = ((.012, .010, .010), 0, .06, 0, 0); MALZEME['kyIsik'] = ((1, 1, 1), 0, .2, .32, 0)
 
 
 def kivir(P, s, k=0.):  # yün bukleleri: her hücrede yuvarlak bir tutam. 0 aradaki çukur, 1 tepe
@@ -16,51 +19,93 @@ def kivir(P, s, k=0.):  # yün bukleleri: her hücrede yuvarlak bir tutam. 0 ara
     return np.sqrt(np.clip(1 - en / .62, 0, 1))
 
 
-def yun_renk(P, s, k=0.):
-    t = np.clip(kivir(P, s, k) * 1.05 + .02 + .30 * S.gur(P, 5, 3.1), 0, 1)[:, None]; return GOLGE + (YUN - GOLGE) * t
+def yun_renk(P, s=24.):
+    t = np.clip(kivir(P, s) * .95 + .16 + .18 * S.gur(P, 4, 3.1), 0, 1)[:, None]; return GOLGE + (YUN - GOLGE) * t
 
 
-def yun(d, P, s=11., g=.040):
-    return d - g * (kivir(P, s) - .6)
+def yun(d, P, g=1.):  # iri lüle kümelerinin üstünde küçük bukleler: siluet de kıvır kıvır görünür
+    return d - g * (.011 * (kivir(P, 24.) - .55) + .008 * (kivir(P, 11., .37) - .6))
+
+
+def karis(a, b, t): return a * (1 - t[:, None]) + b * t[:, None]
 
 
 @model('koyun')
 def koyun_govde(m):
     def ham(P):
-        d = S.elips(P, (0, -.03, .53), (.235, .36, .225)); d = S.smin(d, S.elips(P, (0, .23, .58), (.185, .20, .20)), .10); d = S.smin(d, S.kapsul(P, (0, .28, .60), (0, .36, .66), .13, .095), .07)
-        d = S.smin(d, S.elips(P, (0, -.27, .53), (.20, .17, .195)), .08); M = S.ayna(P)
-        for y in (.20, -.25): d = S.smin(d, S.elips(M, (.105, y, .40), (.068, .088, .115)), .075)  # omuz ve but: bacağa doğru incelen yün
-        return S.smin(d, S.kapsul(P, (0, -.40, .60), (0, -.455, .47), .045, .034), .03)
-    f = lambda P: yun(yun(ham(P), P, 15., .0085), P, 7., .006)  # iri kıvrımın üstünde küçük bukleler
-    S.yont(m, f, (-.36, -.58, .22), (.36, .52, .90), .0075, 7000, lambda P, N: ((yun_renk(P, 15.) * .7 + yun_renk(P, 7.) * .3) * (.80 + .20 * S.gecis(.28, .55, P[:, 2]))[:, None], 0, 1., 0, 0), False)
+        M = S.ayna(P); d = S.elips(P, (0, -.01, .555), (.205, .33, .195)); d = S.smin(d, S.elips(P, (0, .20, .555), (.175, .17, .205)), .09)     # göğüs kafesi, omuz
+        d = S.smin(d, S.elips(P, (0, -.25, .575), (.190, .165, .175)), .09); d = S.smin(d, S.elips(P, (0, .30, .47), (.095, .080, .110)), .07)  # sağrı, döş
+        d = S.smin(d, S.elips(M, (.105, .215, .425), (.066, .088, .115)), .06); d = S.smin(d, S.elips(M, (.110, -.245, .435), (.074, .112, .125)), .06)  # kol ve but
+        k = S.elips(P, (0, -.415, .525), (.098, .052, .130)); k = S.smin(k, S.elips(M, (.045, -.425, .455), (.058, .046, .075)), .03); d = S.smin(d, k, .035); return S.smin(d, S.elips(P, (0, -.455, .375), (.022, .020, .045)), .03)  # yağlı kuyruk
+    kir = lambda P: 1 - .16 * S.gecis(.46, .30, P[:, 2])
+    S.yont(m, lambda P: yun(ham(P), P), (-.34, -.56, .22), (.34, .48, .86), .0070, 9500, lambda P, N: (yun_renk(P) * kir(P)[:, None], 0, 1., 0, 0), False)
+
+
+@model('koyun')
+def koyun_boyun(m):
+    m.mafsal = (0, .24, .60)
+    f = lambda P: yun(S.smin(S.kapsul(P, (0, .20, .58), (0, .345, .70), .148, .112), S.kapsul(P, (0, .345, .70), (0, .455, .800), .110, .080), .06), P, .9)
+    S.yont(m, f, (-.22, .0, .36), (.22, .60, .95), .0070, 3000, lambda P, N: (yun_renk(P), 0, 1., 0, 0), False)
 
 
 @model('koyun')
 def koyun_bas(m):
-    m.mafsal = (0, .36, .62); c = np.array(m.mafsal, dtype=np.float32)
+    m.mafsal = (0, .46, .80); c = A(0, .47, .83); GZ = (.0535, .078, .012)
     def yuz(P):
-        Q = S.ayna(P - c); d = S.kapsul(Q, (0, .02, .035), (0, .10, .015), .072, .066); d = S.smin(d, S.kapsul(Q, (0, .10, .0), (0, .205, -.075), .058, .040), .045); d = S.smin(d, S.kapsul(Q, (0, -.03, -.01), (0, .03, .02), .085, .075), .05)
-        d = S.smin(d, S.elips(Q, (.045, .115, .035), (.028, .034, .022)), .018); d = S.oy(d, S.elips(Q, (.056, .125, .022), (.018, .020, .014)), .008)  # kaş ve göz çukuru
-        d = S.oy(d, S.kapsul(Q, (.014, .243, -.075), (.022, .232, -.066), .006, .005), .006); d = S.oy(d, S.kapsul(Q, (0, .236, -.098), (.034, .185, -.092), .0035, .003), .005)  # burun deliği, ağız
-        kulak = S.zincir(Q, [(.060, .03, .055), (.105, .035, .052), (.150, .045, .030), (.180, .05, .008)], [.018, .030, .026, .010], 4, (1, .8, .42)); return S.smin(d, kulak, .02)
-    def tepe(P):
-        Q = P - c; d = S.elips(Q, (0, .035, .085), (.072, .080, .055)); d = S.smin(d, S.elips(Q, (0, -.045, .0), (.105, .075, .115)), .04); return yun(d, P, 15., .012)
-    goz = lambda P: S.kure(S.ayna(P - c), (.054, .124, .021), .0165)
-    f = lambda P: np.minimum(S.smin(yuz(P), tepe(P), .008), goz(P))
+        Q = P - c; M = S.ayna(Q); d = S.kapsul(Q, (0, -.02, .008), (0, .06, -.008), .068, .062); d = S.smin(d, S.kapsul(Q, (0, .06, -.015), (0, .200, -.105), .054, .037), .05); d = S.smin(d, S.kapsul(Q, (0, .0, -.052), (0, .165, -.122), .038, .025), .035)
+        d = S.smin(d, S.elips(Q, (0, .130, -.030), (.028, .066, .030)), .03); d = S.smin(d, S.elips(M, (.047, .080, .032), (.024, .032, .015)), .016); d = S.smin(d, S.elips(M, (.036, .070, -.045), (.028, .050, .034)), .03)  # koç burnu, kaş, yanak
+        d = S.smin(d, S.elips(M, (.013, .226, -.108), (.020, .020, .020)), .014); e = M - A(*GZ); r = np.linalg.norm(e, axis=1)
+        d = S.oy(d, S.elips(M, (.060, .080, .012), (.018, .021, .013)), .008); kapak = np.minimum(np.maximum(r - .0172, .0050 - e[:, 2] + .10 * e[:, 1]), np.maximum(r - .0168, e[:, 2] + .0065)); d = S.smin(d, kapak, .004)
+        d = S.oy(d, S.zincir(M, [(.009, .247, -.100), (.018, .241, -.093), (.0245, .228, -.092)], [.0030, .0048, .0024], 3), .004); d = S.oy(d, S.zincir(M, [(0, .243, -.116), (0, .2425, -.124), (.014, .236, -.130), (.034, .180, -.118)], [.0018, .0022, .0026, .0016], 4), .004)
+        return S.smin(d, kulak(M), .014)
+    def kulak(M):
+        d = S.zincir(M, [(.058, .012, .032), (.098, .008, .030), (.140, .006, .006), (.166, .012, -.030)], [.016, .031, .028, .008], 5, (1, .55, 1)); return S.oy(d, S.zincir(M, [(.082, .026, .024), (.112, .024, .018), (.146, .024, -.008)], [.010, .018, .010], 4, (1, .5, 1)), .006)
+    def tepe(P):  # alın perçemi ve ense yünü
+        Q = P - c; d = S.elips(Q, (0, .018, .058), (.056, .060, .038)); d = S.smin(d, S.elips(Q, (0, -.045, .000), (.086, .058, .084)), .04); return yun(d, P, .8)
+    f = lambda P: S.smin(yuz(P), tepe(P), .006)
     def boya(P, N):
-        a, b, g = yuz(P), tepe(P), goz(P); Q = S.ayna(P - c); r = YUZ + (YUZ2 - YUZ) * np.clip(S.gecis(.17, .24, Q[:, 1]) * .8 + .5 * S.gur(P, 30) + .2, 0, 1)[:, None]
-        ic = (S.gecis(.10, .16, Q[:, 0]) * (N[:, 1] > .2))[:, None]; r = r * (1 - ic * .5) + np.array((.62, .42, .38), dtype=np.float32) * ic * .5
-        y = (b < a)[:, None]; r = np.where(y, yun_renk(P, 17.), r); gz = g < np.minimum(a, b) + .0008; q = Q - np.array((.054, .124, .021), dtype=np.float32); bebek = np.abs(q[:, 2]) < .0048
-        r = np.where(gz[:, None], np.where(bebek[:, None], np.array((.02, .02, .02)), np.array((.78, .52, .16))), r); return r, 0, np.where(gz, .12, np.where(b < a, .965, .72)), 0, 0
-    S.yont(m, f, (-.24, .18, .42), (.24, .66, .80), .006, 1700, boya, False)
+        Q = P - c; M = S.ayna(Q); n = S.gur(P, 34) * .5 + S.gur(P, 90) * .3; r = np.broadcast_to(KIL, P.shape) * (1 + .10 * n[:, None]); e = np.linalg.norm((M - A(*GZ)) * A(1, .85, 1.1), axis=1)
+        kara = np.clip(S.gecis(.036, .026, e + .012 * n) + S.gecis(.165, .195, Q[:, 1] + .03 * n) + S.gecis(.128, .150, M[:, 0] + .02 * n), 0, 1); r = karis(r, KARA, kara)
+        ic = S.gecis(.004, -.003, S.zincir(M, [(.082, .026, .024), (.112, .024, .018), (.146, .024, -.008)], [.010, .018, .010], 4, (1, .5, 1))) * S.gecis(.10, .4, N[:, 1]); r = karis(r, PEMBE * .8, ic * .8)
+        b = tepe(P) < yuz(P); r = np.where(b[:, None], yun_renk(P), r); isl = S.gecis(.215, .235, Q[:, 1]); return r, 0, np.where(b, .965, np.where(isl > .5, .42, .78)), 0, 0
+    S.yont(m, f, (-.20, .28, .62), (.20, .76, .97), .0036, 7000, boya, False)
+    for s in (-1, 1):
+        g = tuple(c + A(s * GZ[0], GZ[1], GZ[2])); m.kure(.0160, g, 'kyGoz', bol=3); m.kure(.0135, (g[0] + s * .0036, g[1] + .0009, g[2]), 'kyBebek', (.98, 1.0, .40), 3); m.kure(.0022, (g[0] + s * .0142, g[1] + .0042, g[2] + .0048), 'kyIsik', bol=1)
+
+
+# ---- bacaklar: üst parça yünün içinden çıkar, alt parça diz / topuk ekleminden döner. Eklemler src/modeller.js KOYUN_BACAK ile aynı.
+def bacak_boya(P, N, yunlu):
+    z = P[:, 2]; n = S.gur(P, 40) * .5; r = karis(np.broadcast_to(KIL * .97, P.shape) * (1 + .12 * n[:, None]), KARA * 1.6, S.gecis(.10, .075, z + .03 * n)); r = karis(r, A(.055, .050, .048), S.gecis(.036, .031, z))
+    y = S.gecis(.29, .315, z) if yunlu else np.zeros(len(P)); return karis(r, yun_renk(P), y), 0, np.where(z < .034, .45, .85 + .11 * y), 0, 0
+
+
+def ust(m, kalca, diz, r):
+    m.mafsal = (0, *kalca)
+    def f(P): d = S.kapsul(P, (0, *kalca), (0, *diz), r[0], r[1]); d = S.smin(d, S.elips(P, (0, *diz), (r[2], r[2] * 1.1, .034)), .02); t = np.array(kalca) * .60 + np.array(diz) * .40; return S.smin(d, yun(S.kapsul(P, (0, *kalca), (0, *t), .070, .036), P, .7), .02)
+    S.yont(m, f, (-.10, min(kalca[0], diz[0]) - .11, .12), (.10, max(kalca[0], diz[0]) + .11, .54), .0048, 900, lambda P, N: bacak_boya(P, N, True), False)
+
+
+def alt(m, diz, uc, on):
+    m.mafsal = (0, *diz); y = uc[0]
+    def f(P):
+        M = S.ayna(P); d = S.kapsul(P, (0, *diz), (0, y - .006, .075), .0245 if on else .0230, .0165); d = S.smin(d, S.elips(P, (0, *diz), (.0255, .028, .034)), .018)
+        if not on: d = S.smin(d, S.kapsul(P, (0, diz[0] - .022, diz[1] + .012), (0, diz[0] - .012, diz[1] - .040), .010, .008), .014)  # topuk çıkıntısı
+        d = S.smin(d, S.elips(P, (0, y - .004, .062), (.0215, .0235, .021)), .014); d = S.smin(d, S.kapsul(P, (0, y, .055), (0, y + .012, .032), .0175, .0195), .012); d = S.smin(d, S.elips(M, (.010, y - .027, .056), (.006, .007, .009)), .005)
+        tir = S.kapsul(M, (.0115, y + .008, .026), (.0125, y + .024, .008), .0125, .0125); tir = np.maximum(tir, .001 - P[:, 2]); return S.smin(np.maximum(d, .020 - P[:, 2]), tir, .003)
+    S.yont(m, f, (-.06, min(y, diz[0]) - .07, -.01), (.06, max(y, diz[0]) + .08, diz[1] + .06), .0036, 1300, lambda P, N: bacak_boya(P, N, False), False)
 
 
 @model('koyun')
-def koyun_bacak(m):
-    m.mafsal = (0, 0, .35)
-    def f(P):
-        d = S.zincir(P, [(0, 0, .37), (0, .012, .26), (0, .004, .185), (0, -.004, .10), (0, .004, .045)], [.046, .034, .029, .021, .025], 4); d = S.smin(d, S.kapsul(P, (0, .006, .035), (0, .016, .014), .025, .029), .014)
-        d = S.oy(d, S.kapsul(P, (0, .055, .0), (0, .012, .03), .0045, .003), .004); d = np.maximum(d, .001 - P[:, 2]); return S.smin(d, yun(S.kapsul(P, (0, 0, .37), (0, .006, .285), .058, .036), P, 18., .006), .016)
-    def boya(P, N):
-        z = P[:, 2]; y = S.gecis(.262, .285, z)[:, None]; t = S.gecis(.030, .040, z)[:, None]; r = np.array((.07, .06, .055)) * (1 - t) + (YUZ + (YUZ2 - YUZ) * .3) * t; return r * (1 - y) + yun_renk(P, 17.) * y, 0, np.where(z < .035, .45, .85 + .10 * S.gecis(.262, .30, z)), 0, 0
-    S.yont(m, f, (-.10, -.10, -.02), (.10, .11, .44), .0048, 520, boya, False)
+def koyun_on_ust(m): ust(m, (.215, .440), (.238, .205), (.050, .0255, .0265))
+
+
+@model('koyun')
+def koyun_on_alt(m): alt(m, (.238, .205), (.232, 0), True)
+
+
+@model('koyun')
+def koyun_ar_ust(m): ust(m, (-.215, .450), (-.290, .225), (.060, .0250, .0255))
+
+
+@model('koyun')
+def koyun_ar_alt(m): alt(m, (-.290, .225), (-.262, 0), False)

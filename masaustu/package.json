@@ -1,9 +1,9 @@
 {
     "name": "tutam-tutam-masaustu",
-    "productName": "TUTAM TUTAM",
+    "productName": "Stadium Snip Simulator",
     "private": true,
-    "version": "2.2.0",
-    "description": "TUTAM TUTAM Windows paketi",
+    "version": "2.3.0",
+    "description": "Stadium Snip Simulator Windows paketi",
     "main": "ana.cjs",
     "scripts": {
         "dene": "electron .",

@@ -41,8 +41,8 @@ export class Girdi {
   isi(kod) { for (const i in ISLER) if (this.tuslar(i).includes(kod)) return i; return null; }
   basili(is) { return this.tuslar(is).some(k => this.tus[k]); }
   /** Atar; tuş başka bir işteyse iki iş tuşlarını değiştirir */
-  ata(is, kod) { const { ayar } = this.G, a = ayar.tus = { ...ayar.tus }, eski = a[is] ?? ISLER[is][1], cakisan = this.isi(kod); if (cakisan && cakisan !== is) a[cakisan] = is === 'kes' || cakisan === 'kes' ? '' : eski; a[is] = kod; this.G.ayarYaz(); }
-  tusAdi(is) { if (this.G.kol?.var) return KOL[is] || ''; if (is === 'yuru') return ['ileri', 'sol', 'geri', 'sag'].map(k => tusYazisi(this.tuslar(k)[0])).join(' '); if (is === 'kes') return t('Sol tık'); if (is === 'menu' || is === 'fotoCik') return 'Esc'; return tusYazisi(this.tuslar(is)[0] || ''); }
+  ata(is, kod) { const { ayar } = this.G, a = ayar.tus = { ...ayar.tus }, eski = a[is] ?? ISLER[is][1], cakisan = this.isi(kod); if (cakisan && cakisan !== is && (a[cakisan] ?? ISLER[cakisan][1]) === kod) a[cakisan] = is === 'kes' || cakisan === 'kes' ? '' : eski; a[is] = kod; /* yedek tuşsa öteki işin ana tuşuna dokunulmaz */ this.G.ayarYaz(); }
+  tusAdi(is) { if (this.G.kol?.var) return KOL[is] || ''; if (is === 'yuru') return ['ileri', 'sol', 'geri', 'sag'].map(k => tusYazisi(this.tuslar(k)[0])).join(' '); if (is === 'kes') return t('Sol tık'); if (is === 'menu') return 'Esc'; if (is === 'fotoCik') return ['Esc', tusYazisi(this.tuslar('foto')[0] || '')].filter(Boolean).join(' / '); return tusYazisi(this.tuslar(is)[0] || ''); }
   atanan(is) { return tusYazisi((this.G.ayar.tus || {})[is] ?? ISLER[is][1]); }
   /** "Basılı tutmadan kes" açıkken her basış kesmeyi açar ya da kapatır */
   kesBas() { if (this.G.ayar.kesAc) this.kesT = !this.kesT; }

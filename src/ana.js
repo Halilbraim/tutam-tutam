@@ -3,7 +3,7 @@ import './yazi/yazi.css';
 import './stil.css';
 import * as THREE from 'three';
 import * as E from './ekonomi.js';
-import { Saha, karma, BOLGELER, EN, BOY, TOPLAM, boyutKur } from './saha.js';
+import { Saha, karma, BOLGELER, EN, BOY, TOPLAM, KAT, boyutKur } from './saha.js';
 import { Cim, ortak } from './cim.js';
 import { Stadyum, OTURAK, TUNEL_X } from './stadyum.js';
 import { reklamYazilari } from './reklam.js';
@@ -18,10 +18,10 @@ import { Toplar } from './top.js';
 import { Canli } from './canli.js';
 import { Gorev } from './gorev.js';
 import { Ses } from './ses.js';
-import { Arayuz } from './arayuz.js';
+import { Arayuz, DIL_DONUS } from './arayuz.js';
 import { ESYALAR, esyaModel } from './modeller.js';
 import { modelAc, lodGuncelle } from './model.js';
-import { HEDEFLER } from './hedefler.js';
+import { hedefler } from './hedefler.js';
 import { kayit, ac as kayitAc } from './kayit.js';
 import { t as T } from './dil.js';
 import { Kol } from './kol.js';
@@ -45,7 +45,7 @@ G.kesildi = (s, x, z, elle, g = 0.3) => {
   if (G.gorev.torbasiz) { const p = degerle(s) * G.ritim * E.carpan(D); D.torba -= s.n; D.torbaDeger -= degerle(s) * G.ritim; D.para += p; D.ist.kazanc += p; } // hız denemesinde çim doğrudan satılır
   { const z = ortak.uZaman.value, i = D.alet, u = D.usta ||= {}, l = E.ustalik(D, i); u[i] = +((u[i] || 0) + Math.max(0, Math.min(1.3, z - (G._uz ?? z)))).toFixed(2); G._uz = z; const y = E.ustalik(D, i); if (y > l) { G.ui.bildir(T('{} ustalığın {} oldu', E.ALETLER[i].ad, y), T('Bu aletle artık hep %{} daha hızlı kesersin', Math.round(y * E.USTA_PAY * 100)), true, 4); G.ses.buldun(); } }
   if (s.altin) { D.ist.altin += s.altin; D.ist.sezonAltin = (D.ist.sezonAltin || 0) + s.altin; G.ses.altin(); }
-  G.efekt.kirpinti(x, z, elle ? 6 + s.n * E.Z.alan * 0.75 : Math.min(14, 2 + s.n * E.Z.alan * 0.05), Math.max(0.05, elle ? Math.min(0.4, Math.sqrt(s.n * E.Z.alan) * 0.025) : g), s.altin > 0); if (!elle) G.ses.bic(s.n); G.ui.arti(s.n, s.altin);
+  const hc = s.n * E.Z.alan * (KAT > 1 ? KAT / 2 : 1); G.efekt.kirpinti(x, z, elle ? 6 + hc * 0.75 : Math.min(14, 2 + hc * 0.05), Math.max(0.05, elle ? Math.min(0.4, Math.sqrt(hc) * 0.025) : g), s.altin > 0); if (!elle) G.ses.bic(s.n); G.ui.arti(s.n, s.altin);
   if (elle && E.ALETLER[D.alet].tur !== 'misina') { G.oyuncu.sars = Math.min(1.6, G.oyuncu.sars + (E.ALETLER[D.alet].tur === 'yay' ? 0.35 : 0.75)); G.kol.titre(0.22, 28); }
   const e = Math.floor(Math.log10(Math.max(1, D.ist.kesilen))); if (D.esik === undefined || D.ist.kesilen - s.n < 1) D.esik = e; else if (e > D.esik) { D.esik = e; if (e > 2) { G.ui.bildir(T('{} tutam oldu!', E.tamSayi(10 ** e)), T('İlk günden beri kestiğin her tutam sayılıyor'), true, 3.5); G.ses.buldun(); G.efekt.konfeti(x, 0.5, z, 60, 3.5); } }
 };
@@ -55,10 +55,10 @@ G.yardimKesti = (s, x, z, robot) => {
 };
 G.torbaDolu = () => { const t = performance.now(); if (t - (G._td || 0) < 2200) return; G._td = t; G.ses.olmaz(); G.kol.titre(0.5, 90); G.ui.bildir(T('Torba dolu'), T(E.deger(G.D, 'kurye') ? 'Dron yolda, ya da kendin sat.' : 'Çim alımdaki tekneye boşalt.')); };
 G.sat = dron => {
-  const D = G.D; if (D.torba < 1) return; const p = Math.round(D.torbaDeger * E.carpan(D)); D.para += p; D.ist.kazanc += p; D.ist.satis++; D.ist.sezonSatis = (D.ist.sezonSatis || 0) + 1; D.torba = 0; D.torbaDeger = 0;
+  const D = G.D; if (D.torba < 1) return; const p = Math.round(D.torbaDeger * E.carpan(D)); D.para += p; D.ist.kazanc += p; D.ist.satis++; D.ist.sezonSatis = (D.ist.sezonSatis || 0) + 1; D.torba = 0; D.torbaDeger = 0; G.ui.bildirSil(T('Torba dolu'));
   G.ui.ucur('+' + E.para(p)); G.ses.sat(p); if (!dron) { const y = G.yakinMakine(); G.stad.satis.sat(y.i, p); const o = G.oyuncu, [fx, fz] = o.ileri; G.efekt.at([o.x + fx * 0.4, o.goz - 0.5, o.z + fz * 0.4], y.tekne, 90); } G.kirli = true;
 };
-G.yakinMakine = () => { let iyi = null; for (let i = 0; i < G.makineSay(); i++) { const y = G.stad.satisYeri(i), u = Math.hypot(y.x - G.oyuncu.x, y.z - G.oyuncu.z); if (!iyi || u < iyi.u) iyi = { ...y, u }; } return iyi; };
+G.yakinMakine = () => { let iyi = null; const o = G.oyuncu, on = G.alet?.makine ? G.alet.a.on : 0, [fx, fz] = o.govdeIleri; /* makinenin kafası halkaya değince de satılır */ for (let i = 0; i < G.makineSay(); i++) { const y = G.stad.satisYeri(i), u = Math.min(Math.hypot(y.x - o.x, y.z - o.z), on ? Math.hypot(y.x - o.x - fx * on, y.z - o.z - fz * on) : 1e9); if (!iyi || u < iyi.u) iyi = { ...y, u }; } return iyi; };
 G.yonHedef = () => {
   if (G.D.torba >= G.torbaBoy() && !G.gorev.torbasiz) { const y = G.yakinMakine(); return y.u > y.r + 0.4 ? { ...y, ad: T('Çim alım') } : null; }
   if (G.saha.oran > 0.97 && G.saha.kalan) { if (!G._yc || performance.now() - G._yc.t > 400) { const y = G.saha.enYakin(G.oyuncu.x, G.oyuncu.z); G._yc = { t: performance.now(), y }; } const y = G._yc.y; return y && y.d > 1.5 ? { x: y.x, z: y.z, ad: T('Kalan çim') } : null; } const q = G.gorev.hedef(); if (q) return q;
@@ -72,7 +72,7 @@ function yapiGoster() {
   const l = G.yapilacak; G.yapilacak = null; for (const id of l) G.stad.yapiYap(id); const son = E.YAPILAR.find(a => a.id === l[l.length - 1]), D = G.D; G.ses.yeniAlet();
   if (D.yapi.length === E.YAPILAR.length) { G.ui.bildir(T('Stadyum yepyeni oldu!'), T('Bütün yenilemeler bitti, satışlar kalıcı +%30'), true, 6); G.cosku = 8; G.efekt.kutla(9, G.oyuncu, G.ses); } else G.ui.bildir(T('Yenilendi: {}', l.length > 1 ? T('{} yer', l.length) : son.ad), T('Çevrene bak. Satışlar kalıcı +%{}', l.length * 3), true, 4);
 }
-G.kupaAl = id => { const D = G.D, m = E.kupaMaliyet(D, id); if (D.kupa < m) return false; D.kupa -= m; D.kupaYuk[id] = (D.kupaYuk[id] || 0) + 1; if (id === 'suru' && E.seviye(D, 'koyun') < E.YARDIMCILAR[0].enCok) D.yuk.koyun = E.seviye(D, 'koyun') + 1; G.ses.al(); G.kirli = true; return true; };
+G.kupaAl = id => { const D = G.D, m = E.kupaMaliyet(D, id); if (D.kupa < m) return false; D.kupa -= m; D.kupaYuk[id] = (D.kupaYuk[id] || 0) + 1; G.ses.al(); G.kirli = true; return true; };
 G.alinabilir = () => { const D = G.D, s = D.sahip + 1, alet = s < E.ALETLER.length && D.para >= E.aletFiyat(D, s) ? 1 : 0, say = l => l.filter(y => D.para >= E.maliyet(D, y.id)).length, yuk = say(E.YUKSELTMELER), yard = say(E.YARDIMCILAR); return { alet, yuk, yard, kupa: E.KUPALAR.filter(k => D.kupa >= E.kupaMaliyet(D, k.id)).length, yapi: E.YAPILAR.filter(y => !D.yapi.includes(y.id) && D.para >= y.fiyat).length, toplam: alet + yuk + yard }; };
 
 function bolgeleriDenetle() {
@@ -87,7 +87,7 @@ function bolgeleriDenetle() {
   if (!S.kalan && !D.bitti) { D.bitti = true; D.kupa += E.KUPA_ODUL; (D.gecmis ||= []).push({ s: D.sezon, z: D.zorluk, t: Math.round(D.ist.sezonSure) }); G.sonA = undefined; G.sonT = 5.5; G.cosku = 30; G.ses.duduk(3); G.ses.sevinc(1.2); G.efekt.kutla(24, G.oyuncu, G.ses); G.ui.bildir(T('SAHA HAZIR'), T('Son tutam da kesildi!'), true, 5); G.kirli = true; }
 }
 function hedefDenetle() {
-  const h = HEDEFLER[G.D.hedef]; if (!h) return; const [a, b] = h.say(G.D, G.saha); if (a < b) return;
+  const h = hedefler(G.D)[G.D.hedef]; if (!h) return; const [a, b] = h.say(G.D, G.saha); if (a < b) return;
   const o = G.hedefOdul(h); G.D.para += o; G.D.ist.kazanc += o; G.D.hedef++; G.ui.hedefTamam(o); G.ses.al(); G.kirli = true;
 }
 
@@ -100,6 +100,7 @@ function esyaKur() {
   });
 }
 const parilti = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, map: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const k = c.getContext('2d'), g = k.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, '#fff3b0'); g.addColorStop(0.25, '#f6c94599'); g.addColorStop(1, '#f6c94500'); k.fillStyle = g; k.fillRect(0, 0, 64, 64); k.fillStyle = '#fffbe0'; k.fillRect(31, 4, 2, 56); k.fillRect(4, 31, 56, 2); return new THREE.CanvasTexture(c); })() });
+const KUPA_ESYA = 15; // modeller.js, ESYALAR: Şampiyonluk kupası
 function esyaGuncelle() {
   const t = ortak.uZaman.value, menzil = ['arac', 'makine'].includes(E.ALETLER[G.D.alet].tur) ? 3 : 1.5;
   for (const e of G.esyalar) {
@@ -107,6 +108,7 @@ function esyaGuncelle() {
     e.g.visible = true; e.p.material.rotation = t * 0.7; e.p.position.y = 0.34 + Math.sin(t * 2.5 + e.i) * 0.05;
     if (Math.hypot(e.x - G.oyuncu.x, e.z - G.oyuncu.z) < menzil) {
       e.alindi = true; const D = G.D, yeni = !D.esya.includes(e.i), o = Math.round((250 + G.saha.kesilen * 0.02) * E.carpan(D)); D.esyaSezon.push(e.i); if (yeni) D.esya.push(e.i); D.para += o; D.ist.kazanc += o; G.kirli = true;
+      if (e.i === KUPA_ESYA && (D.takim0 ?? G.ayar.takim) === 1) { /* sarı-lacivertle başlayana özel */ G.ui.bildir(T('13 yıllık kupa, sonunda buldun!'), T('Meğer hep bu çimin altındaymış. +{}', E.para(o)), true, 8); G.tabela(T('13 YIL SONRA'), T('KUPA BULUNDU'), T('ÇİMİN ALTINDAYMIŞ'), 10); G.cosku = 10; G.ses.buldun(); G.ses.sevinc(1); G.efekt.kutla(8, G.oyuncu, G.ses); G.efekt.konfeti(e.x, 0.4, e.z, 120, 4); continue; }
       G.ses.buldun(); G.efekt.konfeti(e.x, 0.4, e.z, 40, 2.5); G.ui.bildir(T('{} buldun!', ESYALAR[e.i].ad), `${ESYALAR[e.i].not} +${E.para(o)}${yeni ? T(', satışlar kalıcı +%2') : ''}`, true, 4);
     }
   }
@@ -129,8 +131,8 @@ G.gol = (s, b) => {
 };
 
 // ---- Kip geçişleri
-/** Kaydı olmayan oyuncu zorluğu seçince: saha o sıklıkta baştan kurulur */
-G.yeniBasla = z => { if (G.kip !== 'baslik') return; if (G.D.zorluk !== z) { zorlukKur(z); G.D = E.yeniOyun(); dunyaKur(null); } G.stad.yapiKur(G.D.yapi); if (G.test) G.basla(); else G.girisYap(); };
+/** Kaydı olmayan oyuncu zorluğu ve kaç sezon çalışacağını seçince: saha o sıklıkta baştan kurulur */
+G.yeniBasla = (z, sezon = 1) => { if (G.kip !== 'baslik') return; if (G.D.zorluk !== z || KAT !== E.ZORLUKLAR[z].kat) { zorlukKur(z); G.D = E.yeniOyun(); dunyaKur(null); } G.D.sezonHedef = Math.max(1, Math.min(4, +sezon || 1)); G.D.takim0 = G.ayar.takim; G.stad.yapiKur(G.D.yapi); if (G.test) G.basla(); else G.girisYap(); };
 /** Oyuncu tünelinden sahaya yürüyüş (yeni oyun ve yeni sezon). Herhangi bir tuş ya da dokunuş atlar. */
 const GIRIS = [[0, -49.6, 0.02], [0, -47.2, 0.03], [0, -43.5, 0.05], [0, -39.6, 0.14], [0.6, -37.2, 0.17], [3.1, -34.7, -0.12]].map(([x, z, e]) => [TUNEL_X + x, z, e]), GIRIS_T = 7.4;
 G.sesAyar = () => { const { ses, muzik, efekt } = G.ayar; G.ses.ayarla({ ses, muzik, efekt }); };
@@ -141,15 +143,15 @@ function girisAdim(d) {
   const son = Math.max(0, (t - 0.8) / 0.2), ad = g.t * 5.6, o = G.oyuncu; o.x = cr(0); o.z = cr(1); G.kam.position.set(o.x, 1.62 - 0.14 * son + Math.sin(ad * 2) * 0.026, o.z); G.kam.rotation.set(cr(2) - 0.5 * son * son, Math.PI - 0.25 * son + Math.sin(g.t * 0.9) * 0.05 * (1 - son), Math.cos(ad) * 0.004);
   if (g.t >= GIRIS_T) G.girisBitir();
 }
-G.basla = () => { G.ses.ac(); G.sesAyar(); kipYap('oyun'); G.girdi.kilitle(); if (!G.basladi && G.eskiKayit && !G.D.yapi.length) { G.eskiKayit = false; setTimeout(() => G.ui.bildir(T('Stadyum eskimiş'), T('Dükkândaki Stadyum sayfasından yenileyebilirsin.'), true, 6), 1200); } if (!G.basladi) { G.basladi = true; const y = G.yokken; if (y) { G.ui.bildir(T('Sen yokken {} tutam biçildi', E.sayi(y.n)), T('Kazancın {}', E.para(y.para)), true, 5); G.yokken = null; } if (G.D.bitti) G.ui.bildir(T('Bu saha bitti'), T('Yeni sezonu dükkândaki Kupalar sayfasından başlat.'), true, 6); } };
+G.basla = () => { G.ses.ac(); G.sesAyar(); kipYap('oyun'); G.girdi.kilitle(); if (!G.basladi && G.eskiKayit && !G.D.yapi.length) { G.eskiKayit = false; setTimeout(() => G.ui.bildir(T('Stadyum eskimiş'), T('Dükkândaki Stadyum sayfasından yenileyebilirsin.'), true, 6), 1200); } if (!G.basladi) { G.basladi = true; const y = G.yokken; if (y) { G.ui.bildir(T('Sen yokken {} tutam biçildi', E.sayi(y.n)), T('Kazancın {}', E.para(y.para)), true, 5); G.yokken = null; } if (G.D.bitti) G.ui.bildir(T('Bu saha bitti'), T('Sıradaki sezonu dükkândaki Kupalar sayfasından başlat.'), true, 6); } };
 G.panelAc = s => { if (!['oyun', 'son'].includes(G.kip)) return; if (s) G.ui.sekme = s; kipYap('panel'); G.girdi.coz(); G.dukkanAcildi = true; G.ui.panel(true); G.ses.tik(); };
 G.menuAc = () => { if (!['oyun', 'baslik'].includes(G.kip)) return; G.menuT = performance.now(); kipYap('menu'); G.girdi.coz(); G.ui.menu(); G.yaz(); };
-G.don = () => { if (!['panel', 'menu', 'son'].includes(G.kip)) return; if (!G.basladi) return kipYap('baslik'); kipYap('oyun'); G.girdi.don(); };
+G.don = () => { G.girdi.bekleyen = null; if (!['panel', 'menu', 'son'].includes(G.kip)) return; if (G.dilDonus) { G.dilDonus = false; G.ses.ac(); G.sesAyar(); } if (!G.basladi) return kipYap('baslik'); kipYap('oyun'); G.girdi.don(); };
 G.tusBas = k => {
   if (G.kapali) return;
   if (G.kip === 'giris') return G.girisBitir();
   const is = G.girdi.isi(k); if (is === 'dukkan' || is === 'etki' || is === 'alet' || is === 'aletIleri' || is === 'foto' || is === 'kamera') G.eylem(is);
-  else if (k === 'Escape') G.eylem('geri'); else if (k === 'Enter' && G.kip === 'baslik' && !document.body.classList.contains('yeni')) G.basla();
+  else if (k === 'Escape') G.eylem('geri'); else if (k === 'Enter' && G.kip === 'baslik' && !document.body.classList.contains('yeni') && !document.activeElement?.matches?.('button, input')) G.basla(); // odaktaki düğmeyi tarayıcı kendisi basar
 };
 /** Tuş, kol düğmesi ya da ekrandaki düğme aynı işi yapar */
 G.eylem = is => {
@@ -157,20 +159,24 @@ G.eylem = is => {
   const oyun = G.kip === 'oyun'; if (is === 'dukkan') oyun ? G.panelAc() : G.kip === 'panel' && G.don(); else if (is === 'menu') G.menuAc(); else if (is === 'geri') oyun ? G.menuAc() : G.kip === 'baslik' ? G.ui.geri() : G.don(); else if (!oyun) return;
   else if (is === 'foto') G.foto.ac(); else if (is === 'kamera') { if (E.ALETLER[G.D.alet].tur === 'arac') { G.ayar.aracKam = G.ayar.aracKam === 'ic' ? 'dis' : 'ic'; G.ayarYaz(); G.ses.tik(); } } else if (is === 'etki') G.etkiYap(); else if (G.D.sahip) { const n = G.D.sahip + 1; G.D.alet = (G.D.alet + (is === 'alet' ? n - 1 : 1)) % n; G.ses.tik(); G.ui.bildir(E.ALETLER[G.D.alet].ad, '', false, 1.2); }
 };
+/** Yeni sezonda yalnız çim uzar, mevsim değişir ve kayıp eşyalar yeniden saklanır; para, aletler, geliştirmeler ve yardımcılar elde kalır */
 G.yeniSezon = () => {
-  const e = G.D, y = E.yeniOyun(); Object.assign(y, { kupa: e.kupa, kupaYuk: e.kupaYuk, esya: e.esya, sezon: e.sezon + 1, ist: { ...e.ist, sezonSure: 0, sezonSatis: 0, sezonAltin: 0 } }); Object.assign(y, { yapi: e.yapi, gorevler: e.gorevler, usta: e.usta || {}, gecmis: e.gecmis || [] }); y.yuk = {}; if (e.kupaYuk.suru) y.yuk.koyun = e.kupaYuk.suru; y.para = E.kupaDeger(y, 'miras');
-  G.D = y; dunyaKur(null); G.yaz(); if (G.test) { kipYap('oyun'); G.girdi.kilitle(); } else G.girisYap(); G.ui.bildir(T('{}. sezon: {}', y.sezon, E.sezonBilgi(y.sezon).ad), T('Çimler yeniden uzadı.'), true, 4); G.ses.duduk(1);
+  const y = G.D; if (y.torba >= 1) G.sat(true); Object.assign(y, { sezon: y.sezon + 1, surekli: true, hedef: 0, bolum: [], esyaSezon: [], gorev: null, bitti: false, torba: 0, torbaDeger: 0, yer: null, tohum: (Math.random() * 2 ** 31) | 0, bant: 1 }); y.sezonHedef = Math.max(y.sezonHedef || 1, y.sezon); Object.assign(y.ist, { sezonSure: 0, sezonSatis: 0, sezonAltin: 0 }); y.para += E.kupaDeger(y, 'miras');
+  dunyaKur(null); G.yaz(); if (G.test) { kipYap('oyun'); G.girdi.kilitle(); } else G.girisYap(); G.ui.bildir(T('{}. sezon: {}', y.sezon, E.sezonBilgi(y.sezon).ad), T('Çimler yeniden uzadı. Aletlerin ve paran seninle.'), true, 5); G.ses.duduk(1);
 };
 
 // ---- Kayıt
-G.yaz = () => { if (G.kapali || !G.hazir) return; const o = G.oyuncu, [yx, yz] = o.oturan ? o.oturan.eski : [o.x, o.z]; G.D.yer = G.giris ? null : [+yx.toFixed(2), +yz.toFixed(2), +o.yon.toFixed(3)]; if (G.test?.kayitsiz) return; const oldu = kayit.yaz(G.D, G.saha); G.kirli = false; if (!oldu && !G._ky) { G._ky = 1; G.ui.bildir(T('Tarayıcı kayda izin vermiyor'), T('Gizli pencere olabilir. Menüden kaydı indirebilirsin.'), false, 6); } };
+G.yaz = () => { if (G.kapali || !G.hazir) return; const o = G.oyuncu, [yx, yz] = o.oturan ? o.oturan.eski : [o.x, o.z]; G.D.yer = G.giris ? null : [+yx.toFixed(2), +yz.toFixed(2), +o.yon.toFixed(3)]; if (G.test?.kayitsiz) return; G.gorev?.sakla(); const oldu = kayit.yaz(G.D, G.saha); G.kirli = false; if (!oldu && !G._ky) { G._ky = 1; G.ui.bildir(T('Tarayıcı kayda izin vermiyor'), T('Gizli pencere olabilir. Menüden kaydı indirebilirsin.'), false, 6); } };
 G.disariVer = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([kayit.disari(G.D, G.saha)], { type: 'text/plain' })); a.download = `tutam-tutam-${new Date().toISOString().slice(0, 10)}.tutam`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
-G.iceriAl = metin => { try { const k = kayitAc(metin.trim()), z = k.D.zorluk || 'orta'; boyutKur(z); try { new Saha().kur(k.D.tohum, k.saha); } catch (e) { boyutKur(G.D.zorluk); throw e; } zorlukKur(z); G.D = { ...E.yeniOyun(), bant: 0, ...k.D }; dunyaKur(k.saha); G.stad.yapiKur(G.D.yapi); G.yaz(); G.ui.menu(); G.don(); G.ui.baslik(true); G.ui.bildir(T('Kayıt yüklendi'), T('Saha {}', E.yuzde(G.saha.oran)), true); } catch (e) { G.ui.bildir(T('Kayıt yüklenemedi'), T(e.message)); G.ses.olmaz(); } };
+G.iceriAl = metin => { try { const k = kayitAc(metin.trim()), z = k.D.zorluk || 'orta', kat = k.D.kat || 1; boyutKur(z, kat); try { new Saha().kur(k.D.tohum, k.saha); } catch (e) { boyutKur(G.D.zorluk, G.D.kat); throw e; } zorlukKur(z, kat); G.D = kayittan(k.D); dunyaKur(k.saha); G.stad.yapiKur(G.D.yapi); G.yaz(); G.ui.menu(); G.don(); G.ui.baslik(true); G.ui.bildir(T('Kayıt yüklendi'), T('Saha {}', E.yuzde(G.saha.oran)), true); } catch (e) { G.ui.bildir(T('Kayıt yüklenemedi'), T(e.message)); G.ses.olmaz(); } };
 G.sil = () => { G.kapali = true; kayit.sil(); location.reload(); };
 
 /** Tutam sıklığını değiştirir: harita, dokular ve ekonomi birlikte */
-function zorlukKur(z) { boyutKur(z); E.zorlukSec(z); if (G.saha?.h.length === TOPLAM) return; G.saha = new Saha(); G.cim?.sahaKur(G.saha); }
+function zorlukKur(z, kat = E.ZORLUKLAR[z].kat) { boyutKur(z, kat); E.zorlukSec(z, kat); if (G.saha?.h.length === TOPLAM && G.saha.kat === KAT) return; G.saha = new Saha(); G.cim?.sahaKur(G.saha); }
+/** Kayıttaki oyun. Eski kayıtlarda eksik olanlar tamamlanır; 2.2 ve öncesi tek kat çimle, dört sezon seçilmiş gibi sürer */
+const kayittan = d => ({ ...E.yeniOyun(), bant: 0, sezonHedef: Math.max(4, d.sezon || 1), ...d });
 function dunyaKur(veri) {
+  G.sonT = 0; G.cosku = 0; G._ey = null; /* tabeladaki tutam sayısı yeni sahanınki olsun: yüzde iki sahada da 0 olabilir */ // önceki sahanın bekleyen "Saha hazır" ekranı yeni sezonda açılmasın
   G.saha.desenYon = (x, z) => G.gorev.yon(x, z); G.saha.kur(G.D.tohum, veri, !G.D.bant); G.D.bant = 1; G.cim.yukle(); esyaKur(); G.stad.sure = G.D.ist.sezonSure; G.stad.donem(E.sezonBilgi(G.D.sezon).saat); G.stad.yak(); G.alet.isik(G.stad); G.gorev.kur(); G.yapilacak = null; const y = G.D.yer, o = G.oyuncu; if (y) { [o.x, o.z, o.yon] = y; if (Math.abs(o.z) > 41) o.z = Math.sign(o.z) * 36.5; /* 1.4.1 ve öncesi: otururken yazılmış kayıt */ } else { [o.x, o.z] = GIRIS[GIRIS.length - 1]; o.yon = Math.PI - 0.25; o.egim = -0.62; } o.oturan = null; o.govde = o.yon; o.vx = o.vz = 0; G.ui.gosterPara = G.D.para;
 }
 
@@ -218,7 +224,7 @@ G.adim = d => {
   G.alet.surucuGoster(); G.canli.guncelle(d); if (G.stad.degisti) { G.stad.degisti = false; G.alet.isik(G.stad); } G.efekt.guncelle(d, o); const mk = ['makine', 'arac'].includes(E.ALETLER[D.alet].tur), f = D.alet === 9 ? 6.5 : 4; G.stad.guncelle(d, S.oran, G.cosku > 0 ? 0.42 : 0.03 + S.oran * 0.05, G.makineSay(), [-1, 1].map(s => mk && Math.abs(o.x - s * 53.5) < f && Math.abs(o.z) < 4 + f), G.kam.position); G.ses.tribun(S.oran); { const sa = E.sezonBilgi(D.sezon).saat; G.ses.sahne(G.basladi || G.kip === 'giris' ? sa : 'baslik'); G.ses.ortamGuncelle(d, sa); }
   if (G.kip === 'baslik' || G.kip === 'yukleniyor' || (G.kip === 'menu' && !G.basladi)) { const t = ortak.uZaman.value * 0.05, b = G.takimBak = (G.takimBak || 0) + ((document.body.dataset.adim === 'takim' ? 1 : 0) - (G.takimBak || 0)) * Math.min(1, d * 1.6); G.kam.position.set(6 - Math.sin(t) * 30 * (1 - 0.7 * b), 1.5 + Math.sin(t * 1.7) * 0.4 + 2.2 * b, -20 - Math.cos(t) * 9 + 14 * b); G.kam.rotation.set(0.07 + 0.13 * b, Math.PI + 0.5 + Math.sin(t * 0.8) * 0.5 * (1 - 0.6 * b), 0); ortak.uN.value.set(0, 0, 0, 0); if (G.alet.m) G.alet.m.g.visible = false; } else if (G.alet.m) G.alet.m.g.visible = G.kip !== 'giris';
   G.ui.guncelle(d); G.stad.satis.ekran(D.torbaDeger * E.carpan(D), D.torba, G.torbaBoy()); G._et = (G._et || 0) - d; if (G.golT > 0) G.golT -= d; else if (G._et <= 0) { G._et = 1; const y = E.yuzde(S.oran); if (G._ey !== y) { G._ey = y; G.stad.ekran(y, T('{} tutam kaldı', E.tamSayi(S.kalan)), T('{}. SEZON', D.sezon)); } }
-  G.kt = (G.kt || 0) + d; if (G.basladi && (G.kt > 12 || (G.kirli && G.kt > 1.5))) { G.kt = 0; G.yaz(); }
+  G.kt = (G.kt || 0) + d; if (G.basladi && (G.kt > (KAT > 1 ? 25 : 12) || (G.kirli && G.kt > 1.5))) { G.kt = 0; G.yaz(); }
 };
 G.ciz = () => {
   G.kam.updateMatrixWorld(); G.cim.guncelle(G.kam); lodGuncelle(G.kam); const r = G.r, elVar = !G.alet.makine && !G.kamUzak && ['oyun', 'panel', 'menu', 'son'].includes(G.kip) && G.basladi && G.alet.el.visible; if (G.fx) return G.goruntuH.ciz(elVar); r.autoClear = true; r.render(G.sahne, G.kam);
@@ -238,11 +244,11 @@ G.otoSec = () => { G.ayar.kad = undefined; G.goruntu(); otoSec(); };
 async function kur() {
   const r = G.r = new THREE.WebGLRenderer({ canvas: document.getElementById('sahne'), antialias: !tel || devicePixelRatio < 2, powerPreference: 'high-performance' }); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1; r.debug.checkShaderErrors = !import.meta.env?.PROD;
   await Promise.all([modelAc(), ...[...['500 20px Tutam', '600 20px "Tutam Dar"', '900 20px "Tutam Genis"'].map(f => [f, 'ÇİMşğ']), ...reklamYazilari()].map(([f, m]) => document.fonts.load(f, m).catch(() => {}))]);
-  const k = kayit.oku(); G.eskiKayit = !!k && !k.D.yapi; zorlukKur(k?.D.zorluk || 'orta'); G.D = k ? { ...E.yeniOyun(), bant: 0, ...k.D } : E.yeniOyun();
+  const k = kayit.oku(); G.eskiKayit = !!k && !k.D.yapi; if (k) zorlukKur(k.D.zorluk || 'orta', k.D.kat || 1); else zorlukKur('orta'); G.D = k ? kayittan(k.D) : E.yeniOyun();
   G.sahne = new THREE.Scene(); G.kam = new THREE.PerspectiveCamera(72, 1, 0.05, 420); G.saha.kur(G.D.tohum, null);
   G.stad = new Stadyum(G.sahne, tel, r); G.cim = new Cim(G.saha, r, G.sahne, tel); G.efekt = new Efekt(G.sahne, tel); G.top = new Toplar(G, G.stad.topYer, G.stad.mLeke); G.ses = new Ses(); G.sesAyar(); G.oyuncu = new Oyuncu(G, G.kam); G.alet = new Alet(G); G.girdi = new Girdi(document.getElementById('sahne'), G); G.girdi.duyar = G.ayar.duyar; G.yardim = new Yardimcilar(G); G.canli = new Canli(G); G.gorev = new Gorev(G); G.basarim = new Basarimlar(G); G.kol = new Kol(G); G.ui = new Arayuz(G); G.ipucu = new Ipucu(G); G.foto = new Foto(G); if (tel) G.girdi.dokunAc();
   G.stad.renk(G.ayar.takim); try { dunyaKur(k?.saha); } catch (e) { console.info(e.message); G.D = E.yeniOyun(); dunyaKur(null); }
-  const kayitli = !!k && (G.saha.kesilen > 0 || G.D.sezon > 1); if (kayitli) G.stad.yapiKur(G.D.yapi); // yeni oyuncu başlıkta stadyumun yenilenmiş hâlini görür; yeni sezona geçip hiç kesmeden kapatan yeni oyuncu değildir
+  let dilDonus = false; try { dilDonus = !!k && !!sessionStorage.getItem(DIL_DONUS); sessionStorage.removeItem(DIL_DONUS); } catch { /* depolama kapalı */ } const kayitli = !!k && (dilDonus || G.saha.kesilen > 0 || G.D.sezon > 1); if (kayitli) G.stad.yapiKur(G.D.yapi); // yeni oyuncu başlıkta stadyumun yenilenmiş hâlini görür; yeni sezona geçip hiç kesmeden kapatan yeni oyuncu değildir
   const surus = () => { document.body.classList.toggle('surus', G.alet.makine === true); document.body.classList.toggle('arac', G.alet.a.tur === 'arac'); }; const ek = G.alet.kur.bind(G.alet); G.alet.kur = () => { const i = G.alet.i; ek(); if (i !== G.alet.i) surus(); }; G.alet.kur();
   if (k) { const sn = (Date.now() - k.D.son) / 1000; if (sn > 120) G.yokken = G.yardim.yokken(sn); }
   G._yavas = 0; if (r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float')) { ortak.uDetay.value = detayDoku(r, tel); G.goruntuH = new Goruntu(G); } G.goruntu(); addEventListener('resize', () => { G.goruntu(); G.ui.boyla(); }); r.domElement.addEventListener('webglcontextlost', () => { G.yaz(); G.kapali = true; setTimeout(() => location.reload(), 5000); }); r.domElement.addEventListener('webglcontextrestored', () => location.reload()); /* pişmiş yansıma, bulut ve gölgeler ekran kartıyla birlikte silinir */ G.ui.baslik(kayitli); document.addEventListener('pointerdown', () => { if (G.kip === 'giris' && G.giris.t > 0.4) G.girisBitir(); });
@@ -251,6 +257,6 @@ async function kur() {
   if (window.BroadcastChannel) { const b = new BroadcastChannel('tutam-tutam'), ben = Math.random(); b.onmessage = e => { if (e.data !== ben && !G.kapali) { G.kapali = true; kipYap('son'); G.girdi.coz(); G.ses.sustur(true); G.ui.baska(); } }; b.postMessage(ben); }
   navigator.storage?.persist?.().catch(() => {}); if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
   document.addEventListener('gesturestart', e => e.preventDefault());
-  G.adim(0.016); G.ciz(); otoSec(); G.hazir = true; kipYap('baslik'); requestAnimationFrame(dongu);
+  G.adim(0.016); G.ciz(); otoSec(); G.hazir = true; kipYap('baslik'); if (dilDonus) { G.basladi = G.dilDonus = true; G.menuAc(); addEventListener('pointerdown', () => { G.ses.ac(); G.sesAyar(); }, { once: true }); } /* oyunun ortasında dil değişti: sayfa yenilense de oyuncu mola menüsünde kalır */ requestAnimationFrame(dongu);
 }
 kur().catch(e => { console.error(e); document.getElementById('yukleniyor').textContent = T('Bu tarayıcı oyunu açamadı. Güncel bir Chrome, Edge, Firefox ya da Safari dene.'); });

@@ -2,15 +2,20 @@
 
 import { t, YER, EN } from './dil.js';
 
-// Zorluk. alan: bir tutamın kapladığı yer (orta = 1); kes: el aletlerinin çapı; mg, mv: makinelerin eni ve hızı; yard: yardımcıların hızı.
-// Tutamın fiyatı ve torba alanla ölçeklenir, yani aynı yer biçilince aynı para kazanılır; fark o yeri biçmenin ne kadar sürdüğündedir.
+// Zorluk. kat: sahanın her noktasında üst üste kaç tutam var (makas her geçişte birini alır); sik: bir katın metrekaresindeki tutam; alan: bir tutamın para ve torba ağırlığı.
+// kes: el aletlerinin çapı; derin: küçük makasların bir basışta aldığı kat; mg: makinelerin eni; guc: bütün aletlerin saniyede kestiği tutam (orta = 1); yard: yardımcıların hızı; saat: 1, 2, 3, 4 sezonun toplam süresi.
+// Aynı yer dibine kadar biçilince her zorlukta aynı para kazanılır; fark o yeri biçmenin ne kadar sürdüğündedir.
 export const ZORLUKLAR = {
-  kolay: { id: 'kolay', ad: t('Kolay'), not: t('Kalın tutamlar, geniş aletler. Bir akşamda biter.'), alan: 2.56, kes: 1.24, mg: 1.25, mv: 1.15, yard: 1.5, ilk: 20 },
-  orta: { id: 'orta', ad: t('Orta'), not: t('Oyunun asıl hâli. Birkaç akşam sürer.'), alan: 1, kes: 1, mg: 1, mv: 1, yard: 1, ilk: 60 },
-  zor: { id: 'zor', ad: t('Zor'), not: t('İncecik tutamlar, dar aletler. Sabır ister.'), alan: 0.25, kes: 0.7, mg: 0.76, mv: 0.82, yard: 0.44, ilk: 150 },
+  kolay: { id: 'kolay', ad: t('Kolay'), not: t('Kalın tutamlar, geniş aletler.'), kat: 3, sik: 156.25, alan: 2.56 / 3, kes: 1.24, derin: 1, mg: 0.8, guc: 0.46, yard: 0.46, ilk: 40, saat: [9, 14, 18, 22] },
+  orta: { id: 'orta', ad: t('Orta'), not: t('Oyunun asıl hâli.'), kat: 8, sik: 400, alan: 1 / 8, kes: 1, derin: 2, mg: 0.68, guc: 0.9, yard: 0.9, ilk: 100, saat: [30, 47, 62, 76] },
+  zor: { id: 'zor', ad: t('Zor'), not: t('İncecik tutamlar, dar aletler. Sabır ister.'), kat: 15, sik: 1600, alan: 0.25 / 15, kes: 0.7, derin: 2, mg: 0.5, guc: 2, yard: 2, ilk: 200, saat: [100, 160, 210, 255] },
+};
+// 2.2 ve öncesinin kayıtları: tek kat çim, hızlı aletler. O sahalar başladıkları tempoda biter. mv: makinelerin hızı
+const ESKI = {
+  kolay: { ...ZORLUKLAR.kolay, kat: 1, alan: 2.56, mg: 1.25, mv: 1.15, yard: 1.5, ilk: 20 }, orta: { ...ZORLUKLAR.orta, kat: 1, alan: 1, mg: 1, mv: 1, yard: 1, ilk: 60 }, zor: { ...ZORLUKLAR.zor, kat: 1, alan: 0.25, mg: 0.76, mv: 0.82, yard: 0.44, ilk: 150 },
 };
 export let Z = ZORLUKLAR.orta; // seçili zorluk
-export const zorlukSec = ad => { Z = ZORLUKLAR[ad] || ZORLUKLAR.orta; };
+export const zorlukSec = (ad, kat = 2) => { const l = kat > 1 ? ZORLUKLAR : ESKI; Z = l[ad] || l.orta; YUKSELTMELER = kat > 1 ? UZUN : KISA; YARDIMCILAR = kat > 1 ? UZUN_Y : KISA_Y; };
 
 const nok = s => (EN ? s : s.replace('.', ',')); // ondalık ayırıcı
 export const ond = (v, n = 2) => nok(v.toFixed(n));
@@ -28,38 +33,52 @@ export const ALETLER = [
   { id: 'bicer', ad: t('Biçerdöver'), not: t('Tarladan stadyuma transfer.'), fiyat: 6500000, tur: 'arac', g: 0.85, v: 2.5, on: 3.2, goz: 3.1 },
 ];
 
-/** Aletin seçili zorluktaki ölçüleri */
+/** Kat kat çimde her aletin geliştirmesiz gücü (tutam/sn, orta zorluk). Makaslarınki çaplarından gelir. */
+const GUC = { orak: 100, tirpan: 122, misina: 140, itmeli: 104, motorlu: 119, traktor: 136, bicer: 165 };
+/** Uzun oyunda büyük makineler daha erken gelir, oyunun çoğu onlarla geçer */
+const FIYAT = { misina: 150000, itmeli: 330000, motorlu: 620000, traktor: 1150000, bicer: 2200000 };
+/** Aletin seçili zorluktaki ölçüleri. yv: makinenin uzun çimin içindeki hızı (biçilmiş yerde kendi hızıyla gider) */
 export function aletBilgi(i) {
-  const a = ALETLER[i], k = Z.kes; if (Z.id === 'orta') return a; const c = Z._a || (Z._a = []); if (c[i]) return c[i];
+  const a = ALETLER[i], k = Z.kes, c = Z._a || (Z._a = []); if (c[i]) return c[i];
+  if (Z.kat > 1) {
+    const p = GUC[a.id] * Z.guc; if (a.tur === 'nokta') return c[i] = { ...a, r: a.r * k, derin: a.id === 'cim' ? 1 : Z.derin, sure: a.id === 'kagit' ? 0.38 : a.sure };
+    if (a.tur === 'yay') { const r0 = a.id === 'tirpan' ? 1.35 : a.r0, r1 = r0 + 0.25 * k; return c[i] = { ...a, r0, r1, aci: p * a.sure / ((r1 * r1 - r0 * r0) * Z.sik) }; }
+    if (a.tur === 'misina') return c[i] = { ...a, r: a.r * k, hiz: p }; const g = a.g * Z.mg; return c[i] = { ...a, g, yv: p / (2 * g * Z.sik) };
+  }
+  if (Z.id === 'orta') return a;
   return c[i] = a.tur === 'nokta' ? { ...a, r: a.r * k } : a.tur === 'yay' ? { ...a, aci: a.aci * k, r1: a.r0 + (a.r1 - a.r0) * k } : a.tur === 'misina' ? { ...a, r: a.r * k, hiz: a.hiz * k * k / Z.alan } : { ...a, g: a.g * Z.mg, v: a.v * Z.mv };
 }
 
-export const YUKSELTMELER = [
+const KISA = [
   { id: 'hiz', ad: t('El çabukluğu'), not: t('Bütün aletler daha hızlı çalışır'), enCok: 12, ilk: 18, kat: 2.75, deger: l => 1 + 0.05 * l, yaz: v => t('×{} hız', ond(v)) },
-  { id: 'genislik', ad: t('Bileme'), not: t('Her kesim daha geniş alan alır'), enCok: 10, ilk: 40, kat: 3.45, deger: l => 1 + 0.035 * l, yaz: v => t('×{} genişlik', ond(v)) },
+  { id: 'genislik', ad: t('Bileme'), not: t('Her kesim daha geniş alan alır'), enCok: 10, ilk: 40, kat: 3.45, deger: l => 1 + 0.035 * l, yaz: v => t('×{} genişlik', ond(v, 3)) },
   { id: 'torba', ad: t('Çim torbası'), not: t('Satmadan önce daha çok çim taşırsın'), enCok: 18, ilk: 25, kat: 2.12, deger: l => Math.round(70 * 1.8 ** l / 10) * 10, yaz: v => t('{} tutam', sayi(v / Z.alan)) },
   { id: 'fiyat', ad: t('Pazarlık'), not: t('Her tutam daha pahalıya gider'), enCok: 20, ilk: 60, kat: 2.05, deger: l => 1.16 ** l, yaz: v => t('×{} fiyat', ond(v)) },
   { id: 'ayak', ad: t('Krampon'), not: t('Daha hızlı yürür ve koşarsın'), enCok: 8, ilk: 50, kat: 3.3, deger: l => 1 + 0.07 * l, yaz: v => t('×{} yürüyüş', ond(v)) },
   { id: 'altin', ad: t('Sarraf gözü'), not: t('Altın tutamlar daha değerli'), enCok: 8, ilk: 300, kat: 3.4, deger: l => 25 + 15 * l, yaz: v => t('{} kat değer', v) },
-  { id: 'ritim', ad: t('Ritim'), not: t('Durmadan kestikçe artan bonusun üst sınırı'), enCok: 8, ilk: 220, kat: 3.6, deger: l => 1.2 + 0.1 * l, yaz: v => t('en çok ×{}', ond(v, 1)) },
+  { id: 'ritim', ad: t('Ritim'), not: t('Durmadan kestikçe artan bonusun üst sınırı'), enCok: 8, ilk: 220, kat: 3.6, deger: l => 1.2 + 0.1 * l, yaz: v => t('en çok ×{}', ond(v)) },
   { id: 'nokta', ad: t('Yeni alım makinesi'), not: t('Sahanın öteki kenarlarına da çim alımı kurulur'), enCok: 3, ilk: 9000, kat: 9, deger: l => 1 + l, yaz: v => t('{} makine', v) },
   { id: 'kurye', ad: t('Satış dronu'), not: t('Torba dolunca kendisi gelip satar'), enCok: 5, ilk: 160000, kat: 3.6, deger: l => l ? 16 - 3 * l : 0, yaz: v => v ? t('{} saniyede gelir', v) : t('yok') },
 ];
 
-export const YARDIMCILAR = [
+const KISA_Y = [
   { id: 'koyun', ad: t('Koyun'), not: t('Acele etmez ama hiç durmaz'), enCok: 8, ilk: 3200, kat: 2.25, deger: l => l, yaz: v => t('{} koyun', v), hiz: 11, r: 0.16 },
   { id: 'robot', ad: t('Robot biçici'), not: t('Düz çizgi sever'), enCok: 8, ilk: 240000, kat: 2.05, deger: l => l, yaz: v => t('{} robot', v), hiz: 45, r: 0.2 },
-  { id: 'ekip', ad: t('Ekip eğitimi'), not: t('Koyunlar ve robotlar hızlanır'), enCok: 8, ilk: 12000, kat: 3.1, deger: l => 1 + 0.2 * l, yaz: v => t('×{} hız', ond(v, 1)) },
+  { id: 'ekip', ad: t('Ekip eğitimi'), not: t('Koyunlar ve robotlar hızlanır'), enCok: 8, ilk: 12000, kat: 3.1, deger: l => 1 + 0.2 * l, yaz: v => t('×{} hız', ond(v)) },
 ];
+// Uzun oyunda aynı yol daha çok ve daha ucuz basamağa bölünür, alacak bir şey hep yakındadır
+const bol = (y, m) => ({ ...y, ek: Math.round(m * 3), enCok: Math.round(y.enCok * m), ilk: y.ilk / m, kat: y.kat ** (1 / m), deger: l => { const v = y.deger(l / m); return y.id === 'altin' ? Math.round(v) : v; } });
+const UZUN = KISA.map(y => ['nokta', 'kurye'].includes(y.id) ? y : bol(y, 4)), UZUN_Y = KISA_Y.map(y => y.id === 'ekip' ? bol(y, 4) : { ...y, hiz: y.id === 'koyun' ? 4 : 9 });
+export let YUKSELTMELER = UZUN, YARDIMCILAR = UZUN_Y;
 export const YARDIMCI_PAY = 0.6; // yardımcının kestiği çim aracıya gider, %60'ı sana kalır
 
-// Sezon bitince (saha %100) kazanılan kupalarla alınır, bir daha sıfırlanmaz.
+// Sezon bitince (saha %100) kazanılan kupalarla alınır.
 export const KUPALAR = [
-  { id: 'miras', ad: t('Miras'), not: t('Sezona parayla başlarsın'), enCok: 5, deger: l => l ? 100 * 8 ** l : 0, yaz: v => `${para(v)}` },
+  { id: 'miras', ad: t('Miras'), not: t('Her yeni sezonun başında harçlık gelir'), enCok: 5, deger: l => l ? 100 * 8 ** l : 0, yaz: v => `${para(v)}` },
   { id: 'marka', ad: t('Marka değeri'), not: t('Her satış daha kârlı'), enCok: 8, deger: l => 1 + 0.4 * l, yaz: v => t('×{} fiyat', ond(v, 1)) },
   { id: 'usta', ad: t('Usta eli'), not: t('Bütün aletler hızlanır'), enCok: 5, deger: l => 1 + 0.12 * l, yaz: v => t('×{} hız', ond(v)) },
   { id: 'derin', ad: t('Derin cep'), not: t('Torba baştan büyük'), enCok: 5, deger: l => 2 ** l, yaz: v => t('×{} torba', v) },
-  { id: 'suru', ad: t('Sadık sürü'), not: t('Koyunlar yeni sezonda da seninle'), enCok: 4, deger: l => l, yaz: v => t('{} koyun', v) },
+  { id: 'suru', ad: t('Sadık sürü'), not: t('Sınırın üstüne, bedava gelen koyunlar'), enCok: 4, deger: l => l, yaz: v => t('{} koyun', v) },
 ];
 export const KUPA_ODUL = 4;
 
@@ -87,7 +106,7 @@ export const sezonMaliyet = n => 1.6 ** (n - 1);      // aletler de pahalanır
 
 export function yeniOyun() {
   return {
-    surum: 1, para: 0, torba: 0, torbaDeger: 0, alet: 0, sahip: 0, yuk: {}, kupa: 0, kupaYuk: {}, sezon: 1,
+    surum: 1, kat: Z.kat, para: 0, torba: 0, torbaDeger: 0, alet: 0, sahip: 0, yuk: {}, kupa: 0, kupaYuk: {}, sezon: 1, sezonHedef: 1,
     zorluk: Z.id, tohum: (Math.random() * 2 ** 31) | 0, bolum: [], esya: [], esyaSezon: [], hedef: 0, ipucu: 0, yapi: [], gorev: null, gorevler: { n: 0, puan: 0 }, usta: {}, gecmis: [], bant: 1,
     ist: { kesilen: 0, kazanc: 0, sure: 0, satis: 0, altin: 0, sezonSure: 0 }, yer: null, son: 0, bitti: false,
   };
@@ -95,14 +114,16 @@ export function yeniOyun() {
 
 const bul = id => YUKSELTMELER.find(y => y.id === id) || YARDIMCILAR.find(y => y.id === id);
 export const seviye = (D, id) => D.yuk[id] || 0;
+/** Uzun oyunda her yeni sezon geliştirmelere yeni basamaklar açar */
+export const enCok = (D, y) => y.enCok + (y.ek || 0) * (D.sezon - 1);
 export const deger = (D, id) => bul(id).deger(seviye(D, id));
 export const kupaDeger = (D, id) => KUPALAR.find(k => k.id === id).deger(D.kupaYuk[id] || 0);
 export const yuvarla = v => { if (v < 100) return Math.round(v); const b = 10 ** (Math.floor(Math.log10(v)) - 1); return Math.round(v / b) * b; };
 export function maliyet(D, id) {
   const y = bul(id), l = seviye(D, id);
-  return l >= y.enCok ? Infinity : yuvarla(y.ilk * y.kat ** l * sezonMaliyet(D.sezon));
+  return l >= enCok(D, y) ? Infinity : yuvarla(y.ilk * y.kat ** Math.min(l, y.enCok) * 1.07 ** Math.max(0, l - y.enCok) * (Z.kat > 1 ? 1 : sezonMaliyet(D.sezon)));
 }
-export const aletFiyat = (D, i) => yuvarla(ALETLER[i].fiyat * sezonMaliyet(D.sezon));
+export const aletFiyat = (D, i) => yuvarla((Z.kat > 1 && FIYAT[ALETLER[i].id]) || ALETLER[i].fiyat * sezonMaliyet(D.sezon));
 export const kupaMaliyet = (D, id) => { const k = KUPALAR.find(a => a.id === id), l = D.kupaYuk[id] || 0; return l >= k.enCok ? Infinity : 1 + l; };
 
 export const torbaBoy = D => Math.round(deger(D, 'torba') * kupaDeger(D, 'derin') * [1, 1, 1, 1, 1, 1, 1.5, 2, 3, 5][D.alet] / Z.alan);
@@ -111,6 +132,13 @@ export const carpan = D => Z.alan * deger(D, 'fiyat') * kupaDeger(D, 'marka') * 
 export const USTA_ESIK = [60, 300, 900, 2100, 4200], USTA_PAY = 0.03;
 export const ustalik = (D, i) => { const s = D.usta?.[i] || 0; return USTA_ESIK.filter(e => s >= e).length; };
 export const kesHizi = D => deger(D, 'hiz') * kupaDeger(D, 'usta') * (1 + USTA_PAY * ustalik(D, D.alet));
+
+/** Eldeki aletin saniyede en çok kaç tutam keseceği */
+export function guc(D, i = D.alet) {
+  const a = aletBilgi(i), g = deger(D, 'genislik'), h = kesHizi({ ...D, alet: i }), s = 400 / (Z.alan * Z.kat);
+  if (a.tur === 'nokta') return Math.PI * (a.r * g) ** 2 * s * (a.derin || 1) / a.sure * h; if (a.tur === 'yay') return a.aci * g * ((a.r0 + (a.r1 - a.r0) * g) ** 2 - a.r0 ** 2) * s / a.sure * h;
+  if (a.tur === 'misina') return a.hiz * h * g; return 2 * a.g * g * (a.yv || a.v) * h * s;
+}
 
 // Türkçe sayı yazımı
 const tam = new Intl.NumberFormat(YER, { maximumFractionDigits: 0 });

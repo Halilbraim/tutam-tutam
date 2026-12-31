@@ -5,6 +5,8 @@ import { tuval } from './yap.js';
 import { Kurk } from './kurk.js';
 import { modelMesh, MAFSAL } from './model.js';
 import { El } from './el.js';
+import { Bacak, YURU } from './yuru.js';
+import { Surucu } from './surucu.js';
 
 const grup = (...m) => { const g = new THREE.Group(); g.add(...m); return g; };
 
@@ -29,21 +31,32 @@ export const MAKINE = {
   },
   traktor(w) {
     const on = tekerler('traktor_tekerA', 0.2, 0.42, -0.85), ar = tekerler('traktor_tekerB', 0.33, 0.52, 0.5), e = direksiyon(0.19), d = grup(modelMesh('direksiyon'), ...e.map(q => q.g)); d.position.set(0, 1.22, -0.2); d.rotation.x = -0.75;
-    const sr = parca('surucu_traktor'), m = grup(parca('traktor'), parca('traktor_tabla', 0, 0, 0, w / 0.4), d, sr); // sürücü yalnız dışarıdan bakınca görünür (alet.js)
-    sr.visible = false; return { surucu: sr, omuz: [0.205, 1.366, 0.392], eller: e, g: grup(m, ...on, ...ar), oyna(v, dt, t, don) { const k = Math.max(-0.6, Math.min(0.6, don * 0.45)); yuvarla(on, v * dt, k); yuvarla(ar, v * dt); d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 70) * 0.0018; } };
+    const m = grup(parca('traktor'), parca('traktor_tabla', 0, 0, 0, w / 0.4), d), sr = new Surucu(m, 'surucu_traktor', [0.180, 1.412, 0.374], [0, 1.474, 0.384], e); // yalnız dışarıdan bakınca görünür (alet.js)
+    return { surucu: sr, eller: e, g: grup(m, ...on, ...ar), oyna(v, dt, t, don) { const k = Math.max(-0.6, Math.min(0.6, don * 0.45)); yuvarla(on, v * dt, k); yuvarla(ar, v * dt); d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 70) * 0.0018; } };
   },
   bicer(w) {
     const k = w / 0.85, on = tekerler('bicer_tekerA', 0.72, 0.95, -0.5), ar = tekerler('bicer_tekerB', 0.42, 0.8, 1.9), c = parca('bicer_dolap', 0, 0.68, -3.4, k), h = parca('bicer_helezon', 0, 0.33, -2.95, k), e = direksiyon(0.2), q = modelMesh('direksiyon'), d = grup(q, ...e.map(a => a.g)); q.scale.setScalar(1.03); d.position.set(0, 2.38, -1.02); d.rotation.x = -0.7;
     const yz = tuval(1024, 128, (x, a, b) => { x.clearRect(0, 0, a, b); x.font = '900 92px "Tutam Genis", sans-serif'; x.textBaseline = 'middle'; const bas = (a - x.measureText('TUTAM 9000').width) / 2; x.fillStyle = '#7d0f16'; x.fillText('TUTAM', bas, 70); const u = x.measureText('TUTAM ').width; x.fillStyle = '#1a1d1f'; x.fillText('9000', bas + u, 70); }), ym = new THREE.MeshStandardMaterial({ map: yz, transparent: true, roughness: 0.45 }), yan = [-1, 1].map(s => { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.2125), ym); p.position.set(s * 0.872, 1.80, 1.10); p.rotation.y = s * Math.PI / 2; return p; });
-    const sr = parca('surucu_bicer'), m = grup(parca('bicer'), d, sr, ...yan); sr.visible = false; return { surucu: sr, omuz: [0.205, 2.588, -0.326], eller: e, g: grup(m, parca('bicer_tabla', 0, 0, 0, k), c, h, ...on, ...ar), oyna(v, dt, t, don) { yuvarla(on, v * dt); yuvarla(ar, v * dt, Math.max(-0.5, Math.min(0.5, -don * 0.5))); c.rotation.x -= (1.2 + Math.abs(v) * 1.1) * dt; h.rotation.x -= (3 + Math.abs(v) * 2.4) * dt; d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 60) * 0.0022; } };
+    const m = grup(parca('bicer'), d, ...yan), sr = new Surucu(m, 'surucu_bicer', [0.180, 2.631, -0.313], [0, 2.693, -0.311], e); return { surucu: sr, eller: e, g: grup(m, parca('bicer_tabla', 0, 0, 0, k), c, h, ...on, ...ar), oyna(v, dt, t, don) { yuvarla(on, v * dt); yuvarla(ar, v * dt, Math.max(-0.5, Math.min(0.5, -don * 0.5))); c.rotation.x -= (1.2 + Math.abs(v) * 1.1) * dt; h.rotation.x -= (3 + Math.abs(v) * 2.4) * dt; d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 60) * 0.0022; } };
   },
 };
 
+// Koyunun eklemleri (ileri, yukarı): blender/koyun.py ile aynı
+const KOYUN_ON = [[0.215, 0.440], [0.238, 0.205], [0.232, 0]], KOYUN_AR = [[-0.215, 0.450], [-0.290, 0.225], [-0.262, 0]], BOYUN = [0.22, 0.20];
 let yun, koyunNo = 0;
 export function koyun(tel) {
-  yun ||= new Kurk(tel, false, { kil: [0.026, 235, 0.0030, 0.25], uz: 9, n: 20 }); const no = koyunNo++ % 24, P = (ad, x = 0, z = 0) => { const m = yun.mesh(ad, '#' + no), p = MAFSAL[ad]?.p; m.position.set(x + (p?.[0] || 0), p?.[1] || 0, z + (p?.[2] || 0)); return m; };
-  const b = P('koyun_bas'), ba = [[-0.12, -0.21], [0.12, -0.21], [-0.12, 0.25], [0.12, 0.25]].map(([x, z]) => P('koyun_bacak', x, z)), g = grup(P('koyun_govde'), b, ...ba); g.traverse(m => { m.receiveShadow = true; });
-  let e = 0; return { g, uzaklik(u) { for (const m of g.children) if (m.geometry.isInstancedBufferGeometry) m.geometry.instanceCount = u < yun.uz ? yun.n + 1 : 1; }, oyna(v, t, yiyor) { ba.forEach((m, i) => { m.rotation.x = Math.sin(t * 9 + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.5 * v; }); e += ((yiyor ? 1 : 0) - e) * 0.12; b.position.y = 0.62 - 0.25 * e + Math.sin(t * 11) * 0.014 * e; b.rotation.x = -0.75 * e + Math.sin(t * 0.9) * 0.08 * (1 - e); b.rotation.y = Math.sin(t * 0.53) * 0.3 * (1 - e) + Math.sin(t * 7) * 0.09 * e; b.rotation.z = Math.sin(t * 5.5) * 0.06 * e; } };
+  yun ||= new Kurk(tel, false, { kil: [0.021, 170, 0.0055, 0.12], uz: 9, n: 18, dag: 0.35 }); const no = koyunNo++ % 24, P = ad => { const m = yun.mesh(ad, '#' + no), p = MAFSAL[ad]?.p; if (p) m.position.set(...p); m.receiveShadow = true; return m; };
+  const gv = P('koyun_govde'), bo = P('koyun_boyun'), b = P('koyun_bas'), ba = [], g = grup(gv, bo, b); for (const [on, k, ek, fz] of [[true, 0, KOYUN_ON, YURU.on], [false, 1, KOYUN_AR, YURU.ar]]) [-1, 1].forEach((s, i) => { const ad = on ? 'koyun_on_' : 'koyun_ar_', ag = [P(ad + 'ust'), P(ad + 'alt')]; g.add(...ag); ba.push(new Bacak(ag, s * 0.098, ek, on ? 1 : -1, fz[i], on ? 0.35 : 0.12)); });
+  let e = 0, p = Math.random(), son = null, yv = 0; const kurklu = [gv, bo, b];
+  /** hiz: yürüme hızı (m/sn), t: saat, yiyor: başı yerde mi */
+  return { g, uzaklik(u) { const n = u < yun.uz ? yun.n + 1 : 1; for (const m of kurklu) m.geometry.instanceCount = n; }, oyna(hiz, t, yiyor) {
+    const d = Math.min(0.1, Math.max(0, t - (son ?? t))); son = t; yv += (Math.min(1, Math.abs(hiz) / 0.22) - yv) * Math.min(1, d * 7); e += ((yiyor ? 1 : 0) - e) * Math.min(1, d * 4.5); const adim = 0.40 + 0.22 * Math.abs(hiz); p = (p + hiz * d / adim + 1) % 1;
+    const w = p * Math.PI * 4, dy = Math.sin(w) * 0.007 * yv - 0.012 * e; for (const q of ba) q.adim(p, 0.64, adim * 0.64, 0.075, yv, dy);
+    gv.position.y = dy; gv.rotation.x = -0.035 * e; gv.rotation.z = Math.sin(p * Math.PI * 2) * 0.022 * yv; gv.scale.x = 1 + Math.sin(t * 2.1) * 0.006; // soluk alır
+    const cig = Math.sin(t * 8.5), a = (-1.32 + Math.sin(t * 1.3) * 0.05) * e + (-0.30 + Math.sin(t * 0.7) * 0.05 + Math.sin(w + 0.6) * 0.035 * yv) * (1 - e), by = Math.sin(t * 0.43) * 0.22 * (1 - e) * (1 - 0.6 * yv) + Math.sin(t * 0.9) * 0.16 * e, c = Math.cos(a), s = Math.sin(a), f = BOYUN[0] * c - BOYUN[1] * s, y = BOYUN[0] * s + BOYUN[1] * c;
+    bo.position.set(0, 0.60 + dy - 0.03 * e, -0.24); bo.rotation.set(a, by, 0, 'YXZ'); b.position.set(-Math.sin(by) * f, bo.position.y + y, -0.24 - Math.cos(by) * f);
+    b.rotation.set(-0.78 * e + (yiyor ? cig * 0.05 * e : 0) + (0.12 + Math.sin(t * 0.9) * 0.06 - Math.sin(w + 0.6) * 0.03 * yv) * (1 - e), by + Math.sin(t * 0.53) * 0.30 * (1 - e), Math.sin(t * 0.37) * 0.07 * (1 - e) + cig * 0.035 * e, 'YXZ');
+  } };
 }
 export function robot() { const g = grup(parca('robot')); g.children[0].receiveShadow = true; return { g, oyna() {} }; }
 export function dron() {

@@ -1,5 +1,5 @@
-TUTAM TUTAM içinde kullanılan açık kaynak parçalar ve lisansları
-Open source components used in TUTAM TUTAM and their licenses
+Stadium Snip Simulator içinde kullanılan açık kaynak parçalar ve lisansları
+Open source components used in Stadium Snip Simulator and their licenses
 
 ========================================================================
 three.js

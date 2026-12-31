@@ -1,4 +1,4 @@
-# TUTAM TUTAM - modelleme araçları (Blender 5.x). Olay Ufku projesindeki araçların bu oyuna uyarlanmış hâli.
+# Stadium Snip Simulator - modelleme araçları (Blender 5.x). Olay Ufku projesindeki araçların bu oyuna uyarlanmış hâli.
 # Eksenler Blender'da: ileri = +Y, yukarı = +Z, sağ = +X.  Oyuna aktarırken (x, z, -y).
 import bpy, bmesh, math, random, struct, json, os
 from mathutils import Vector, Matrix, noise

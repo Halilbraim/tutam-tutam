@@ -1,20 +1,27 @@
-// Birinci şahıs hareket. Makine ve araçlar baktığın yöne döner; yaya aletlerinde göz alete göre alçalır.
+// Birinci şahıs hareket. İtilen makine baktığın yöne döner; araçlar A/D ile döner, bakış serbesttir. Yaya aletlerinde göz alete göre alçalır.
 import * as THREE from 'three';
 import { aletBilgi, deger, kesHizi } from './ekonomi.js';
-import { IC, MAKINELER, ENGEL, KALE_DUVAR, itele } from './stadyum.js';
+import { IC, MAKINELER, ENGEL, KALE_DUVAR, TUNEL_BLOK, itele } from './stadyum.js';
 import { SAHA } from './saha.js';
 
 /** Araçta 3. şahıs kamera: [uzaklık, bakılan noktanın yerden yüksekliği] */
 const DIS = { traktor: [4.6, 1.4], bicer: [9.6, 2.6] };
 /** Kamera burada durabilir mi: tribün duvarının içinde, kulübe ve kalenin dışında */
 /** Tribün duvarının içinde kalan en yakın yer */
-function iceri(x, z) { const px = IC.x - 1.0, pz = IC.z - 1.0, r = IC.r - 1.0, cx = Math.max(-(px - r), Math.min(px - r, x)), cz = Math.max(-(pz - r), Math.min(pz - r, z)), u = Math.hypot(x - cx, z - cz); return u > r ? [cx + (x - cx) / u * r, cz + (z - cz) / u * r, u - r] : [x, z, 0]; }
+function iceri(x, z, m = 1) { const px = IC.x - m, pz = IC.z - m, r = IC.r - m, cx = Math.max(-(px - r), Math.min(px - r, x)), cz = Math.max(-(pz - r), Math.min(pz - r, z)), u = Math.hypot(x - cx, z - cz); return u > r ? [cx + (x - cx) / u * r, cz + (z - cz) / u * r, u - r] : [x, z, 0]; }
 function bos(x, y, z) {
   if (iceri(x, z)[2] > 0.01) return false;
   const l = Math.abs(x) - SAHA.x; if (l > -0.5 && l < 2.7 && Math.abs(z) < 4.3 && y < 3) return false;
   if (y < 3.4) for (const [mx, mz, my, w, h] of ENGEL) { const dx = x - mx, dz = z - mz; if (Math.abs(dx) + Math.abs(dz) > w + h + 1.5) continue; const c = Math.cos(my), s = Math.sin(my); if (Math.abs(dx * c - dz * s) < w + 0.5 && Math.abs(dx * s + dz * c) < h + 0.5) return false; } return true;
 }
 
+// Makinelerin yere izdüşümü: [önden arkaya uzaklık (öne +), yarı genişlik]. Bıçağın genişliği geliştirmeyle büyür (b: tabla)
+const GOVDE = { itmeli: { on: 1.6, b: 0.09, l: [[0.9, 0.28]] }, motorlu: { on: 2.0, b: 0.09, l: [[1.45, 0.34], [0.95, 0.3]] }, traktor: { on: 1.55, w: 0.42, b: 0.12, t: 0.35, l: [[1.0, 0.55], [-0.4, 0.77], [-1.0, 0.72], [-1.5, 0.45]] }, bicer: { on: 4.0, b: 0.08, t: 3.2, l: [[1.5, 1.15], [0.5, 1.3], [-0.5, 1.1], [-1.5, 1.1], [-2.4, 1.08], [-3.0, 1.0]] } };
+/** Makinenin çevresindeki noktalar (öne, yana): duvar ve engeller hepsine bakar */
+function cevre(a, g) {
+  const c = GOVDE[a.id], w = a.g * g + c.b, o = [], sira = (z, w) => { const n = Math.max(1, Math.ceil(2 * w / 0.36)); for (let i = 0; i <= n; i++) o.push([z, -w + 2 * w * i / n]); };
+  sira(c.on, c.w || w); if (c.t) for (const s of [-1, 1]) o.push([c.t, s * w], [c.t - 0.35, s * w]); for (const [z, y] of c.l) o.push([z, -y], [z, y]); sira(...c.l[c.l.length - 1]); return o;
+}
 const sar = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Oyuncu {
   constructor(G, kamera) {
@@ -22,10 +29,23 @@ export class Oyuncu {
   }
   /** Bakış yönü (yatay birim vektör) */
   get ileri() { return [-Math.sin(this.yon), -Math.cos(this.yon)]; }
+  /** Bıçağın önünde uzun çim var mı (0-1). Torba doluyken bıçak kalkar, makine çimin üstünden normal hızla geçer. */
+  uzunda(a) { const { G } = this, D = G.D; if (D.torba >= G.torbaBoy() && !G.gorev.torbasiz) return 0; const [fx, fz] = this.govdeIleri, w = a.g * deger(D, 'genislik') * 0.8, x = this.x + fx * (a.on + 0.06), z = this.z + fz * (a.on + 0.06); let n = 0; for (const s of [-1, -0.5, 0, 0.5, 1]) if (!G.saha.acik(x - fz * s * w, z + fx * s * w)) n++; return n / 5; }
   get govdeIleri() { return [-Math.sin(this.govde), -Math.cos(this.govde)]; }
 
   otur(k) { this.G.basarim.yap('otur'); this.oturan = { ...k, t: 0, eski: [this.x, this.z] }; this.vx = this.vz = this.hiz = 0; }
   kalk() { if (!this.oturan) return; [this.x, this.z] = this.oturan.eski; this.oturan = null; }
+
+  /** Makinenin gövdesi duvara, tünele, alım makinesine ve eşyalara girmez: değen her nokta bütün makineyi geri iter */
+  carp(a, d) {
+    const { G } = this, gen = deger(G.D, 'genislik'), an = a.id + gen + a.g; if (this._can !== an) { this._can = an; this._cev = cevre(a, gen); } const [fx, fz] = this.govdeIleri, L = 4.6, say = G.makineSay(), en = ENGEL.filter(e => Math.hypot(e[0] - this.x, e[1] - this.z) < L + Math.hypot(e[3], e[4])), mk = MAKINELER.slice(0, say).filter(m => Math.hypot(m[0] - this.x, m[1] - this.z) < L + 3.6);
+    let gx = 0, gz = 0; for (const [o, y] of this._cev) {
+      const x = this.x + gx + fx * o - fz * y, z = this.z + gz + fz * o + fx * y, p = { x, z }; const [ix, iz] = iceri(x, z, 0.72); p.x = ix; p.z = iz;
+      for (const m of mk) itele(p, ...m, 3.35, 0.72, -0.2, 0.08); for (const e of en) itele(p, ...e, 0, 0.1); itele(p, ...TUNEL_BLOK, 0, 0.05); if (Math.abs(x) > 50 && Math.abs(z) < 6) { const s = x < 0 ? 0 : 1; if (G.stad.kale[s].userData.y < 1.2) for (const e of KALE_DUVAR[s]) itele(p, ...e, 0, 0.1); }
+      gx += p.x - x; gz += p.z - z;
+    }
+    const u = Math.hypot(gx, gz); if (u < 1e-4) return; const k = Math.min(1, 9 * d / u); this.x += gx * k; this.z += gz * k; const n = (this.vx * gx + this.vz * gz) / u; if (n < 0) { this.vx -= n * gx / u; this.vz -= n * gz / u; }
+  }
 
   guncelle(d) {
     const { G } = this, g = G.girdi, D = G.D, a = aletBilgi(D.alet);
@@ -35,27 +55,29 @@ export class Oyuncu {
       if (k.t > 0.5 && Math.hypot(g.x, g.y) > 0.4 || G.alet.makine) this.kalk(); return;
     }
     const makine = a.tur === 'makine', arac = a.tur === 'arac';
-    if (arac) g.bx += g.x * d * 1.5; // A/D aracı çevirir
+    // Araçta bakış serbesttir: fare yalnız kamerayı, A/D (ya da çubuk) aracı çevirir. Kamera dönüşü araçla birlikte alır; bir süre fareye dokunmadan ilerlersen aracın arkasına süzülür.
+    this.bakT = Math.abs(g.bx) + Math.abs(g.by) > 2e-4 ? 0 : (this.bakT || 0) + d; this.dum = arac ? (this.dum || 0) + (g.x - (this.dum || 0)) * Math.min(1, d * 7) : 0;
     const dis = arac && G.ayar.aracKam !== 'ic'; if (dis !== !!G.dis) { G.dis = dis; this.uz = 0; G.goruntuH?.kes(); document.body.classList.toggle('dis', dis); }
     this.yon = sar(this.yon - g.bx); if (dis) this.egimD = Math.max(-1.25, Math.min(0.10, this.egimD - g.by)); else this.egim = Math.max(-1.45, Math.min(1.2, this.egim - g.by)); g.bx = g.by = 0;
-    let v = makine || arac ? a.v * kesHizi(D) : (g.kos ? 5.0 : 3.3) * deger(D, 'ayak');
+    const gore = (makine || arac) && a.yv ? this.uzunda(a) : 1; // kat kat çimde: bıçağın önünün ne kadarı uzun
+    let v = makine || arac ? (a.yv ? 1 / (gore / a.yv + (1 - gore) / (a.v * 1.15)) : a.v) * kesHizi(D) : (g.kos ? 5.0 : 3.3) * deger(D, 'ayak');
     if (!makine && !arac && g.kes) v *= 0.62;
-    if ((makine || arac) && g.kos && D.torba >= G.torbaBoy()) v = Math.max(v, 4.4 * deger(D, 'ayak')); // dolu torbayla satışa koşulur
+    if ((makine || arac) && g.kos && (D.torba >= G.torbaBoy() && !G.gorev.torbasiz || a.yv && !gore)) v = Math.max(v, 4.4 * deger(D, 'ayak')); // dolu torbayla satışa koşulur
     const [fx, fz] = arac ? this.govdeIleri : this.ileri, sx = -fz, sz = fx, yan = arac ? 0 : g.x;
     let hx = (fx * g.y + sx * yan) * v, hz = (fz * g.y + sz * yan) * v; if (g.y < 0 && (makine || arac)) { hx *= 0.55; hz *= 0.55; }
     const k = 1 - Math.exp(-d * (arac ? 2.6 : makine ? 6 : 11)); this.vx += (hx - this.vx) * k; this.vz += (hz - this.vz) * k;
     this.x += this.vx * d; this.z += this.vz * d; this.hiz = Math.hypot(this.vx, this.vz);
-    const fark = sar(this.yon - this.govde), dn = Math.sign(fark) * Math.min(Math.abs(fark), d * (arac ? 1.1 + 0.5 * Math.min(2, this.hiz) : 5)); this.govde = sar(this.govde + dn); this.don += ((d ? dn / d : 0) - this.don) * Math.min(1, d * 8);
+    const fark = sar(this.yon - this.govde), dn = arac ? -this.dum * d * (0.75 + 0.45 * Math.min(2, this.hiz)) : Math.sign(fark) * Math.min(Math.abs(fark), d * 5); if (arac) { this.yon = sar(this.yon + dn); if (this.bakT > 2 && g.y > 0.3 && this.hiz > 0.12) this.yon = sar(this.yon - fark * Math.min(1, d * Math.min(2, this.bakT - 2))); } this.govde = sar(this.govde + dn); this.don += ((d ? dn / d : 0) - this.don) * Math.min(1, d * 8);
     // tribün duvarı ve alım makineleri
     const px = IC.x - 0.9, pz = IC.z - 0.9, r = IC.r - 0.9, cx = Math.max(-(px - r), Math.min(px - r, this.x)), cz = Math.max(-(pz - r), Math.min(pz - r, this.z)), ux = this.x - cx, uz = this.z - cz, u = Math.hypot(ux, uz); if (u > r) { this.x = cx + ux / u * r; this.z = cz + uz / u * r; }
-    for (let i = 0; i < G.makineSay(); i++) itele(this, ...MAKINELER[i], 3.1, 0.75, -0.35); for (const e of ENGEL) if (Math.abs(e[0] - this.x) + Math.abs(e[1] - this.z) < 8) itele(this, ...e);
+    if (makine || arac) this.carp(a, d); for (let i = 0; i < G.makineSay(); i++) itele(this, ...MAKINELER[i], 3.1, 0.75, -0.35); for (const e of ENGEL) if (Math.abs(e[0] - this.x) + Math.abs(e[1] - this.z) < 8) itele(this, ...e);
     if (Math.abs(this.x) > 50 && Math.abs(this.z) < 6) { const s = this.x < 0 ? 0 : 1; if (G.stad.kale[s].userData.y < 1.2) for (const e of KALE_DUVAR[s]) itele(this, ...e); }
     // kamera
     this.goz += (a.goz - this.goz) * Math.min(1, d * 6); this.adim += this.hiz * d * (arac ? 0.4 : 2.1); this.sars *= Math.exp(-d * 9); if (!makine && !arac || makine) { const ay = Math.floor(this.adim / Math.PI); if (ay !== this._ay && this.hiz > 0.6) G.ses.adim(Math.abs(this.x) < 57 && Math.abs(this.z) < 36, Math.min(1.3, this.hiz / 3.3)); this._ay = ay; }
     const sl = G.ayar.sallanma === false ? 0 : 1, b = (arac ? 0.006 : 0.028) * sl, az = Math.min(1, this.hiz / 3), y = this.goz + Math.sin(this.adim * 2) * b * az + Math.sin(performance.now() * 0.06) * this.sars * 0.012 * sl;
     let kx = this.x, kz = this.z; if (a.id === 'traktor') { const [ax, az2] = this.govdeIleri; kx -= ax * 0.32; kz -= az2 * 0.32; }
     this.k.position.set(kx, y, kz); this.k.rotation.set(this.egim - this.sars * 0.006 * sl, this.yon, Math.cos(this.adim) * 0.004 * az * sl);
-    if (dis) { // arkadan izler: bakış yönü aracın döneceği yöndür, araç ona yetişir. Duvara, kaleye ya da kulübeye gelince yaklaşır.
+    if (dis) { // bakış noktası aracın üstündedir, kamera çevresinde serbestçe döner. Duvara, kaleye ya da kulübeye gelince yaklaşır.
       const [U, H] = DIS[a.id], c = Math.cos(this.egimD), e = -Math.sin(this.egimD), [bx, bz] = this.ileri; let u = U; while (u > 2.2 && !bos(this.x - bx * c * u, H + e * u, this.z - bz * c * u)) u -= 0.2;
       this.uz = !this.uz || u < this.uz ? u : this.uz + (u - this.uz) * Math.min(1, d * 2.5); const kisa = 1 - this.uz / U, [wx, wz] = iceri(this.x - bx * c * this.uz, this.z - bz * c * this.uz); this.k.position.set(wx, Math.max(0.45, H + e * this.uz + kisa * U * 0.24 + Math.sin(this.adim * 2) * b * az), wz); this.k.rotation.set(this.egimD - kisa * 0.55, this.yon, 0);
     }
