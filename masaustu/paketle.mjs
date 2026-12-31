@@ -8,8 +8,7 @@ const burasi = dirname(fileURLToPath(import.meta.url)), kok = dirname(burasi), o
 execFileSync(process.execPath, [join(kok, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', oyun, '--logLevel', 'warn'], { cwd: kok, stdio: 'inherit', env: { ...process.env, YONETICI: yon ? '1' : '' } });
 if (readFileSync(join(oyun, 'index.html'), 'utf8').includes('yonetici-yedek') !== yon) throw Error(yon ? 'yönetici sayfası pakete girmedi' : 'yönetici sayfası oyuncunun paketine girdi');
 for (const f of readdirSync(oyun)) if (f !== 'index.html') rmSync(join(oyun, f), { recursive: true }); // web'e özel dosyalar gerekmez
-// Simge: PNG gömülü .ico
-const png = readFileSync(join(kok, 'masaustu/simge-256.png')), bas = Buffer.alloc(22); bas.writeUInt16LE(1, 2); bas.writeUInt16LE(1, 4); bas.writeUInt16LE(1, 10); bas.writeUInt16LE(32, 12); bas.writeUInt32LE(png.length, 14); bas.writeUInt32LE(22, 18); writeFileSync(join(burasi, 'simge.ico'), Buffer.concat([bas, png]));
+// Simge (simge.ico) araclar/simge.mjs'ten gelir
 mkdirSync(cikti, { recursive: true }); const zip = join(burasi, 'indirilen');
 const [yol] = await packager({
   dir: burasi, out: cikti, overwrite: true, platform: 'win32', arch: 'x64', name: pk.productName, executableName: 'StadiumSnipSimulator', electronVersion: es, ...(existsSync(join(zip, `electron-v${es}-win32-x64.zip`)) ? { electronZipDir: zip } : {}), icon: join(burasi, 'simge.ico'), appVersion: pk.version, appCopyright: '© 2026 Halilbraim', win32metadata: { CompanyName: 'Halilbraim', FileDescription: pk.productName, ProductName: pk.productName }, prune: true, quiet: true,

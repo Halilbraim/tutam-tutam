@@ -1,5 +1,5 @@
-// Simgeleri ve README karelerini üretir: `node araclar/gorsel.mjs` (paylaşım kapağı: araclar/acilis.mjs)
-import { mkdirSync, readFileSync } from 'node:fs';
+// README karelerini üretir: `node araclar/gorsel.mjs` (paylaşım kapağı: araclar/acilis.mjs, simgeler: araclar/simge.mjs)
+import { mkdirSync } from 'node:fs';
 import { ac, bekle } from '../test/tarayici.mjs';
 const kok = new URL('../', import.meta.url).pathname.replace(/^\/([A-Z]:)/i, '$1'); mkdirSync(kok + 'belge', { recursive: true });
 const { b, p } = await ac({ en: 1280, boy: 720 }); const cek = (ad, k = 86) => p.screenshot({ path: kok + ad, type: 'jpeg', quality: k });
@@ -15,5 +15,4 @@ await sahne('satis', 1, 0, 1.6, -34.4, 0.14, 0); await sahne('stadyum', 2, 0, 26
 // stadyumun yenilenmeden önceki hâli ve bir desen siparişi
 await p.evaluate("OYUN.stad.yapiKur([])"); await sahne('eski', 0, 0, -14, -33.5, 0.75, 0.05); await p.evaluate("OYUN.stad.yapiKur(['kulube', 'bayrak', 'duvar', 'alt', 'fiskiye', 'isik', 'ust', 'led', 'skor', 'cati'])");
 await sahne('siparis', 2, 0, -20, 20, 1.2, -0.35); await p.evaluate("(() => { const G = OYUN, o = G.oyuncu; G.gorev.siparis('dama'); const g = G.D.gorev; window.gx = g.x + g.e / 2 + 0.7; window.gz = g.z + 0.3; o.x = gx; o.z = gz; o.yon = Math.PI / 2; o.egim = -0.42; for (const [i, k] of G.canli.kus.entries()) if (i < 5) Object.assign(k, { hal: 'yer', y: 0 }); })()"); await bekle(5600); await p.evaluate("(() => { const o = OYUN.oyuncu; o.x = gx; o.z = gz; o.yon = Math.PI / 2; o.egim = -0.42; })()"); await bekle(400); await cek('belge/siparis.jpg');
-const s = await b.newPage(); for (const n of [192, 512]) { await s.setViewport({ width: n, height: n }); await s.setContent(`<style>*{margin:0}svg{display:block;width:${n}px;height:${n}px}</style>` + readFileSync(kok + 'public/simge.svg', 'utf8')); await s.screenshot({ path: `${kok}public/simge-${n}.png` }); }
 await b.close(); console.log('görseller hazır');

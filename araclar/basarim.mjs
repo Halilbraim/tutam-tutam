@@ -1,5 +1,5 @@
 // Steam başarım simgeleri ve çeviri tablosu: `node araclar/basarim.mjs` (npm run dev açıkken; adres ADRES ile değişir).
-// magaza/basarim/<API adı>_ACHIEVED.png ve _UNACHIEVED.png (256x256, Steamworks'ün toplu yükleme adları), achievements-localization.csv (yüklerken başına "<App ID>-" eklenir), magaza/simge/ altında uygulama simgeleri.
+// magaza/basarim/<API adı>_ACHIEVED.png ve _UNACHIEVED.png (256x256, Steamworks'ün toplu yükleme adları), achievements-localization.csv (yüklerken başına "<App ID>-" eklenir). Uygulama simgeleri: araclar/simge.mjs.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { ac, bekle } from '../test/tarayici.mjs';
 const kok = new URL('../', import.meta.url).pathname.replace(/^\/([A-Z]:)/i, '$1'), yer = kok + 'magaza/basarim/', sim = kok + 'magaza/simge/'; mkdirSync(yer, { recursive: true }); mkdirSync(sim, { recursive: true });
@@ -19,7 +19,5 @@ for (const q of L) for (const acik of [true, false]) {
   await s.screenshot({ path: `${yer}${q.id}_${acik ? '' : 'UN'}ACHIEVED.png` });
 }
 const h = v => `"${String(v).replace(/"/g, '""')}"`; writeFileSync(yer + 'achievements-localization.csv', ['api_name,field,english,turkish', ...L.flatMap(q => ['name', 'description'].map((a, i) => [q.id, a, h(q.en[i]), h(q.tr[i])].join(',')))].join('\n') + '\n');
-// uygulama simgeleri: 184 JPG (App Icon) ve 256 PNG (Shortcut Icon)
-for (const [n, tur] of [[184, 'jpeg'], [256, 'png']]) { await s.setViewport({ width: n, height: n }); await s.setContent(`<style>*{margin:0}html{background:#0f3d1b}svg{display:block;width:${n}px;height:${n}px}</style>` + readFileSync(kok + 'public/simge.svg', 'utf8')); await s.screenshot({ path: `${sim}${tur === 'png' ? 'kisayol_256.png' : 'uygulama_184.jpg'}`, type: tur, ...(tur === 'jpeg' ? { quality: 95 } : {}) }); }
 await s.setViewport({ width: 1080, height: 1090 }); await s.setContent(`<style>*{margin:0}body{background:#222;display:flex;flex-wrap:wrap;gap:6px;padding:6px}img{width:128px;height:128px}</style>` + [...L.flatMap(q => ['', 'UN'].map(k => yer + q.id + '_' + k + 'ACHIEVED.png')), sim + 'uygulama_184.jpg', sim + 'kisayol_256.png'].map(f => `<img src="data:image/png;base64,${readFileSync(f).toString('base64')}">`).join('')); await s.screenshot({ path: kok + 'test/cikti/basarimlar.jpg', type: 'jpeg', quality: 88 });
 await b.close(); console.log(L.length, 'başarım', hata);
