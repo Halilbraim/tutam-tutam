@@ -22,6 +22,11 @@ function cevre(a, g) {
   const c = GOVDE[a.id], w = a.g * g + c.b, o = [], sira = (z, w) => { const n = Math.max(1, Math.ceil(2 * w / 0.36)); for (let i = 0; i <= n; i++) o.push([z, -w + 2 * w * i / n]); };
   sira(c.on, c.w || w); if (c.t) for (const s of [-1, 1]) o.push([c.t, s * w], [c.t - 0.35, s * w]); for (const [z, y] of c.l) o.push([z, -y], [z, y]); sira(...c.l[c.l.length - 1]); return o;
 }
+/** Makinenin yere izdüşümü kutular hâlinde: [öne doğru başı, sonu, yarı genişlik]. Hayvanlar buna çarpar (yardimci.js) */
+function kutular(a, g) {
+  const c = GOVDE[a.id], w = a.g * g + c.b, z = c.l.map(q => q[0]), en = Math.max(...z), k = [[Math.min(...z), en, Math.max(...c.l.map(q => q[1]))]];
+  if (!c.t) k.push([en, c.on, w]); else if (c.w) k.push([en, c.on, c.w], [c.t - 0.35, c.t, w]); else k.push([c.t, c.on, w], [en, c.t, 0.55]); return k;
+}
 const sar = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Oyuncu {
   constructor(G, kamera) {
@@ -38,7 +43,7 @@ export class Oyuncu {
 
   /** Makinenin gövdesi duvara, tünele, alım makinesine ve eşyalara girmez: değen her nokta bütün makineyi geri iter */
   carp(a, d) {
-    const { G } = this, gen = deger(G.D, 'genislik'), an = a.id + gen + a.g; if (this._can !== an) { this._can = an; this._cev = cevre(a, gen); } const [fx, fz] = this.govdeIleri, L = 4.6, say = G.makineSay(), en = ENGEL.filter(e => Math.hypot(e[0] - this.x, e[1] - this.z) < L + Math.hypot(e[3], e[4])), mk = MAKINELER.slice(0, say).filter(m => Math.hypot(m[0] - this.x, m[1] - this.z) < L + 3.6);
+    const { G } = this, gen = deger(G.D, 'genislik'), an = a.id + gen + a.g; if (this._can !== an) { this._can = an; this._cev = cevre(a, gen); this._kut = kutular(a, gen); } const [fx, fz] = this.govdeIleri, L = 4.6, say = G.makineSay(), en = ENGEL.filter(e => Math.hypot(e[0] - this.x, e[1] - this.z) < L + Math.hypot(e[3], e[4])), mk = MAKINELER.slice(0, say).filter(m => Math.hypot(m[0] - this.x, m[1] - this.z) < L + 3.6);
     let gx = 0, gz = 0; for (const [o, y] of this._cev) {
       const x = this.x + gx + fx * o - fz * y, z = this.z + gz + fz * o + fx * y, p = { x, z }; const [ix, iz] = iceri(x, z, 0.72); p.x = ix; p.z = iz;
       for (const m of mk) itele(p, ...m, 3.35, 0.72, -0.2, 0.08); for (const e of en) itele(p, ...e, 0, 0.1); itele(p, ...TUNEL_BLOK, 0, 0.05); if (Math.abs(x) > 50 && Math.abs(z) < 6) { const s = x < 0 ? 0 : 1; if (G.stad.kale[s].userData.y < 1.2) for (const e of KALE_DUVAR[s]) itele(p, ...e, 0, 0.1); }
@@ -68,6 +73,7 @@ export class Oyuncu {
     const k = 1 - Math.exp(-d * (arac ? 2.6 : makine ? 6 : 11)); this.vx += (hx - this.vx) * k; this.vz += (hz - this.vz) * k;
     this.x += this.vx * d; this.z += this.vz * d; this.hiz = Math.hypot(this.vx, this.vz);
     const fark = sar(this.yon - this.govde), dn = arac ? -this.dum * d * (0.75 + 0.45 * Math.min(2, this.hiz)) : Math.sign(fark) * Math.min(Math.abs(fark), d * 5); if (arac) { this.yon = sar(this.yon + dn); if (this.bakT > 2 && g.y > 0.3 && this.hiz > 0.12) this.yon = sar(this.yon - fark * Math.min(1, d * Math.min(2, this.bakT - 2))); } this.govde = sar(this.govde + dn); this.don += ((d ? dn / d : 0) - this.don) * Math.min(1, d * 8);
+    if (d) { const [ix, iz] = this.govdeIleri; G.yardim.carp(this, makine || arac ? this._kut : null, arac, ix, iz, d); } // koyun ve robot: içinden geçilmez
     // tribün duvarı ve alım makineleri
     const px = IC.x - 0.9, pz = IC.z - 0.9, r = IC.r - 0.9, cx = Math.max(-(px - r), Math.min(px - r, this.x)), cz = Math.max(-(pz - r), Math.min(pz - r, this.z)), ux = this.x - cx, uz = this.z - cz, u = Math.hypot(ux, uz); if (u > r) { this.x = cx + ux / u * r; this.z = cz + uz / u * r; }
     if (makine || arac) this.carp(a, d); for (let i = 0; i < G.makineSay(); i++) itele(this, ...MAKINELER[i], 3.1, 0.75, -0.35); for (const e of ENGEL) if (Math.abs(e[0] - this.x) + Math.abs(e[1] - this.z) < 8) itele(this, ...e);

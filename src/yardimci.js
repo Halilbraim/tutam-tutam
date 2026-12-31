@@ -7,6 +7,11 @@ import { ortak } from './cim.js';
 
 const sar = a => Math.atan2(Math.sin(a), Math.cos(a));
 const golgeG = new THREE.CircleGeometry(0.34, 18).rotateX(-Math.PI / 2), golgeM = new THREE.MeshBasicMaterial({ color: 0x0a1406, transparent: true, opacity: 0.35, depthWrite: false });
+/** Gövdenin yerdeki izi: öne doğru dizili daireler [uzaklık, yarıçap] */
+const GOVDE = { koyun: [[0.47, 0.20], [0.12, 0.24], [-0.22, 0.24]], robot: [[0, 0.33]] };
+/** Yaya, itilen makine ve araç çarpınca hayvanın kenara çekildiği en yüksek hız (m/sn); gerisi oyuncuyu durdurur */
+const CEKIL = { koyun: [0.9, 1.7, 3.4], robot: [0.5, 1.4, 3.0] };
+const sinirla = y => { y.x = Math.max(-58.6, Math.min(58.6, y.x)); y.z = Math.max(-37, Math.min(37, y.z)); };
 export class Yardimcilar {
   constructor(G) { this.G = G; this.l = []; this.t = 0; this.dron = M.dron(); this.dron.g.visible = false; G.sahne.add(this.dron.g); this.dronT = 0; }
   sayi(tur) { return seviye(this.G.D, tur) + (tur === 'koyun' ? kupaDeger(this.G.D, 'suru') : 0); }
@@ -18,6 +23,27 @@ export class Yardimcilar {
       while (n > hedef) { const i = this.l.findIndex(y => y.Y === Y); this.l[i].m.g.removeFromParent(); this.l.splice(i, 1); n--; }
       while (n < hedef) { const m = M[Y.id](this.G.tel), g = new THREE.Mesh(golgeG, golgeM); g.position.y = 0.05; m.g.add(g); this.G.sahne.add(m.g); const o = this.G.oyuncu; this.l.push({ Y, m, x: o.x * 0.6 + (Math.random() - 0.5) * 6, z: Math.max(-34, Math.min(34, o.z * 0.6 + (Math.random() - 0.5) * 6)), yon: Math.random() * 6, but: 0, bek: 0, v: 0, no: this.l.length }); n++; }
     }
+  }
+  /** Oyuncu ve makinesi hayvanların içinden geçmez: hayvan elinden geldiğince çekilir, kalanı oyuncuyu geri iter. kutu: makinenin izi (oyuncu.js) */
+  carp(o, kutu, arac, fx, fz, d) {
+    const duruyor = o.hiz < 0.15, uz = kutu ? kutu[kutu.length > 2 ? 1 : kutu.length - 1][1] : 0.3; let gx = 0, gz = 0;
+    for (const y of this.l) {
+      const X = y.x - o.x, Z_ = y.z - o.z, U = X * X + Z_ * Z_; if (U > 64) continue; const koyun = y.Y.id === 'koyun', on = X * fx + Z_ * fz, yan = X * fz - Z_ * fx;
+      // üstüne makine gelen koyun önünden kaçar
+      if (koyun && kutu && o.hiz > 0.5 && on > 0 && on < uz + 1.2 + o.hiz * 1.1 && Math.abs(yan) < kutu[kutu.length - 1][2] + 1) { const s = yan < 0 ? -1 : 1; y.kac = 0.7; y.kacY = Math.atan2(-(fz * s + fx * 0.5), -(-fx * s + fz * 0.5)); }
+      const c = -Math.sin(y.yon), s = -Math.cos(y.yon); let tx = 0, tz = 0;
+      for (let k = 0; k < 2; k++) for (const [q, r] of GOVDE[y.Y.id]) {
+        { const dx = X + tx + c * q, dz = Z_ + tz + s * q, u = Math.hypot(dx, dz), R = r + 0.3; if (u < R) { const v = u > 1e-3 ? (R - u) / u : 0; tx += u > 1e-3 ? dx * v : R; tz += dz * v; } }
+        if (kutu) for (const [a, b, w] of kutu) { // dairenin merkezini kutunun kendi ekseninde en yakın kenardan dışarı iter
+          const dx = X + tx + c * q, dz = Z_ + tz + s * q, m = (a + b) / 2, h = (b - a) / 2, f = dx * fx + dz * fz - m, e = dx * fz - dz * fx, pf = h + r - Math.abs(f), pe = w + r - Math.abs(e); if (pf <= 0 || pe <= 0) continue;
+          let af = 0, ae = 0; if (Math.abs(f) > h && Math.abs(e) > w) { const kf = Math.abs(f) - h, ke = Math.abs(e) - w, u = Math.hypot(kf, ke); if (u >= r) continue; af = kf / u * (r - u) * Math.sign(f); ae = ke / u * (r - u) * Math.sign(e); } else if (pf < pe) af = pf * Math.sign(f || 1); else ae = pe * Math.sign(e || 1);
+          tx += fx * af + fz * ae; tz += fz * af - fx * ae;
+        }
+      }
+      const T = Math.hypot(tx, tz); if (T < 1e-4) continue; const en = duruyor ? T : Math.min(T, CEKIL[y.Y.id][arac ? 2 : kutu ? 1 : 0] * d), x0 = y.x, z0 = y.z; y.x += tx / T * en; y.z += tz / T * en; sinirla(y); gx += tx - (y.x - x0); gz += tz - (y.z - z0); y.h = null; y.bek = Math.max(y.bek, 0.4);
+      if (koyun) { if (!(y.kac > 0)) { y.kac = 0.5; y.kacY = Math.atan2(-tx, -tz); } } else y.v = Math.min(y.v, 0);
+    }
+    const u = Math.hypot(gx, gz); if (u < 1e-4) return; o.x -= gx; o.z -= gz; const n = (o.vx * gx + o.vz * gz) / u; if (n > 0) { o.vx -= n * gx / u; o.vz -= n * gz / u; o.hiz = Math.hypot(o.vx, o.vz); }
   }
   guncelle(d) {
     this.esitle(); this.t += d; golgeM.opacity = ortak.uGV.value ? 0 : 0.35; const { G } = this, S = G.saha, ek = deger(G.D, 'ekip'), uzun = KAT > 1;
@@ -31,9 +57,10 @@ export class Yardimcilar {
         if (uzun && robot && !acik) yuru = 0.32; /* çimi seyrelterek ağır ağır düz gider, dönüp yine geçer */ else if (agizda) yiyor = !robot; else if (!acik && y.but < Math.min(12 / Z.alan, guc)) yiyor = !robot; else if (robot && !acik) yuru = 1; // robot önünde çim varken düz gider, bitince döner
         else { const a = Math.abs(f); don = Math.sign(f) * Math.min(robot ? 2.6 : 1.7, a * 4); yuru = u < on - R * 0.5 ? (a < 0.5 ? -0.45 : 0) : a > 0.9 ? 0 : Math.cos(a) * Math.min(1, 0.25 + Math.abs(u - on) * 1.6); }
       }
+      if (y.kac > 0) { y.kac -= d; const f = sar(y.kacY - y.yon), a = Math.abs(f); don = Math.sign(f) * Math.min(4.5, a * 6); yuru = (a < 1.2 ? 1 : 0.35) * 2.1 / hiz; yiyor = false; } // ürktü: kenara koşar
       if (Math.abs(y.x) > 57.4 || Math.abs(y.z) > 35.8) { don = Math.max(-2.6, Math.min(2.6, sar(Math.atan2(y.x, y.z) - y.yon) * 4)); yuru = Math.max(yuru, 0.4); }
       y.w = (y.w || 0) + (don - (y.w || 0)) * Math.min(1, d * 9); y.yon = sar(y.yon + y.w * d); y.v += (yuru * hiz - y.v) * Math.min(1, d * 6); y.x += fx * y.v * d; y.z += fz * y.v * d;
-      for (const q of this.l) if (q !== y) { const dx = y.x - q.x, dz = y.z - q.z, u = Math.hypot(dx, dz) || 0.01; if (u < 0.62) { y.x += dx / u * d * 0.5; y.z += dz / u * d * 0.5; } } // iç içe girmesinler
+      for (const q of this.l) if (q !== y) { const X = y.x - q.x, Z_ = y.z - q.z; if (X * X + Z_ * Z_ > 2.2) continue; const c = -Math.sin(q.yon), s = -Math.cos(q.yon); for (const [a, r] of GOVDE[y.Y.id]) for (const [b, p] of GOVDE[q.Y.id]) { const dx = X + fx * a - c * b, dz = Z_ + fz * a - s * b, u = Math.hypot(dx, dz) || 0.01, k = r + p - u; if (k > 0) { const m = Math.min(k, d * 1.2); y.x += dx / u * m; y.z += dz / u * m; } } } // iç içe girmesinler
       y.ac = (y.ac || 0) + d; if (y.but >= YAMA * YAMA) {
         const kes = (x, z, r) => { S.sifirla(uzun ? 1 : undefined); const yn = G.gorev.yon(x, z); S[uzun ? 'serp' : 'daire'](x, z, r, yn < 0 ? yonKod(fx, fz) : yn, Math.floor(y.but)); if (!S.s.n) return false; y.but -= S.s.n; y.ac = 0; yiyor = !robot; G.yardimKesti(S.s, x, z, robot); return true; };
         if (!kes(bx, bz, R) && agizda) kes(y.h.x, y.h.z, R * 0.5);
