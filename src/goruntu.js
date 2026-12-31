@@ -71,7 +71,7 @@ void main() {
   vec4 h = texelFetch(tHiz, dq, 0), dn = uTers * vec4(u * 2. - 1., dk * 2. - 1., 1.), on; vec3 dp = dn.xyz / dn.w; float cim = step(.02, dp.y) * (1. - smoothstep(.5, .7, dp.y)) * step(abs(dp.x), 57.6) * step(abs(dp.z), 36.); if (cim > 0. && h.z < .5) dp.xz += ruz(dp, uEskiZ) - ruz(dp, uSimdi); on = uOnce * vec4(dp, 1.); vec2 e = h.z > .5 ? u - h.xy : on.xy / on.w * .5 + .5;
   if (uSifir > .5 || any(lessThan(e, vec2(0.))) || any(greaterThan(e, vec2(1.))) || on.w <= 0.) { gl_FragColor = vec4(G(su), .6); return; }
   vec4 t = eski(e); vec3 g = Y(t.rgb), kb = sp * mix(1.9, 1.15, clamp(length((e - u) * uCik) * .12, 0., 1.)) + .002, dl = g - o1; float hrk = length((e - u) * uCik); kb = mix(kb, sp * (uSuz > 1.8 ? 1.6 : 2.1) + .002, cim); vec3 qk = abs(dl / kb); float k = max(qk.x, max(qk.y, qk.z)); if (k > 1.) g = o1 + dl / k;
-  float n = min(min(t.a, mix(11., mix(11., olc < 1.05 ? .7 : 1.3, max(uHrk, smoothstep(.2, 3., hrk))), cim)), k > 1. ? mix(7., 2.5, clamp(k - 1., 0., 1.)) : 11.), b = yk / (n + yk); gl_FragColor = vec4(G(mix(g, su, b)), min(n + yk, 11.));
+  float n = min(min(t.a, mix(11., mix(11., olc < 1.05 ? .7 : 1.3, max(uHrk, smoothstep(.2, 3., hrk))), cim)), k > 1. ? mix(7., 2.5, clamp(k - 1., 0., 1.)) : 11.), b; if (cim < .5) n = min(n, mix(11., .35, clamp(k * .8 - 1.2, 0., 1.))); /* önünden hızlı bir şey geçen yer eskiyi tutmaz: kanat çırpan kuş benek benek kalmaz */ b = yk / (n + yk); if (h.z > .5) b = max(b, .65 * smoothstep(1.5, 7., hrk)); /* hızlı giden ince parça (kanat, dolap) birikmeyi beklemez */ gl_FragColor = vec4(G(mix(g, su, b)), min(n + yk, 11.));
 }`;
 
 // ---- Işık taşması ve güneş huzmesi
@@ -100,7 +100,7 @@ const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i
 const M4 = () => new THREE.Matrix4(), KAT_GOLGE = 3, KAT_SABIT = 4, KAT_HIZ = 5;
 const donuk = m => m && !m.transparent && m.visible && !m.isShaderMaterial;
 /** Nesnenin gölge haritasına (sabit ya da her kare) girmesini sağlar */
-export function golgeYap(g, sabit = false) { g.traverse(m => { if (m.isMesh && donuk(m.material)) { m.layers.enable(sabit ? KAT_SABIT : KAT_GOLGE); if (!sabit && !m.isInstancedMesh) { m.layers.enable(KAT_HIZ); m.onBeforeRender = hizOnce; } } }); g.userData.gy = true; }
+export function golgeYap(g, sabit = false) { g.traverse(m => { if (m.isMesh && donuk(m.material)) { m.layers.enable(sabit ? KAT_SABIT : KAT_GOLGE); if (!sabit && (!m.isInstancedMesh || m.userData.hareketli)) { m.layers.enable(KAT_HIZ); m.onBeforeRender = hizOnce; } } }); g.userData.gy = true; }
 function hizOnce(r, s, k, g, mal) { if (!mal.uniforms?.uEskiM) return; const u = this.userData; u.eskiM ||= this.matrixWorld.clone(); mal.uniforms.uEskiM.value.copy(u.eskiM); mal.uniformsNeedUpdate = true; u.eskiM.copy(this.matrixWorld); }
 
 export class Goruntu {
@@ -114,7 +114,7 @@ export class Goruntu {
     this.mHuz = mal(HUZME, { tDer: der, tRenk: D(null), uG: D(new THREE.Vector2()), uKare: kare }); this.mSon = mal(SON, { tRenk: D(null), tEl: D(null), tTas: D(null), tHuz: D(null), uCik: cik, uKes: D(0.6), uTas: D(0.16), uHuz: D(0), uElVar: D(0), uElK: D(new THREE.Vector4(0, 0, 1, 1)), uKare: kare });
     // hareket eden nesnelerin ekrandaki hızı
     this.mHiz = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -40, uniforms: { uEskiM: D(M4()), uSim: D(M4()), uOnce: this.mTop.uniforms.uOnce },
-      vertexShader: 'uniform mat4 uEskiM, uSim, uOnce; out vec4 a, b; void main() { a = uSim * modelMatrix * vec4(position, 1.); b = uOnce * uEskiM * vec4(position, 1.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'precision highp float; in vec4 a, b; out vec4 pc_fragColor; void main() { pc_fragColor = vec4((a.xy / a.w - b.xy / b.w) * .5, 1., 1.); }' });
+      vertexShader: 'uniform mat4 uEskiM, uSim, uOnce; out vec4 a, b;\n#ifdef USE_INSTANCING\n in mat4 aOnce;\n#endif\n void main() { vec4 p = vec4(position, 1.), q = p;\n#ifdef USE_INSTANCING\n mat4 im = instanceMatrix, om = aOnce; im[0][3] = om[0][3] = 0.; p = im * p; q = om * q;\n#endif\n a = uSim * modelMatrix * p; b = uOnce * uEskiM * q; gl_Position = projectionMatrix * modelViewMatrix * p; }', fragmentShader: 'precision highp float; in vec4 a, b; out vec4 pc_fragColor; void main() { pc_fragColor = vec4((a.xy / a.w - b.xy / b.w) * .5, 1., 1.); }' });
     this.mDer = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: '#include <common>\nvoid main() {\n#include <begin_vertex>\n#include <project_vertex>\n}', fragmentShader: 'void main() { gl_FragColor = vec4(1.); }' });
     // gölge haritaları: A saha kenarındaki duran eşyalar (güneş değişince çizilir), B oyuncunun çevresinde hareket edenler (her kare)
     const har = n => { const t = new THREE.WebGLRenderTarget(n, n, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); t.depthTexture = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); t.depthTexture.minFilter = t.depthTexture.magFilter = THREE.NearestFilter; return t; }, gk = (x, y, kat) => { const k = new THREE.OrthographicCamera(-x, x, y, -y, 1, 240); k.layers.set(kat); return k; };

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { EN, BOY, SAHA } from './saha.js';
 import { IC, ENGEL } from './stadyum.js';
-import { modelGeo, modelMal, cokLod, kureLod } from './model.js';
+import { modelGeo, modelMal, cokLod } from './model.js';
 
 const R = 0.11, KZ = 3.68, KY = 2.46, _q = new THREE.Quaternion(), _e = new THREE.Vector3(), _m = new THREE.Matrix4(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3();
 const icinde = (x, z) => Math.abs(x) < EN / 2 && Math.abs(z) < BOY / 2;
@@ -13,7 +13,7 @@ const derin = y => 2.06 - 1.04 * Math.min(1, Math.max(0, y / 2.34));
 export class Toplar {
   constructor(G, yerler, leke) {
     this.G = G; const n = yerler.length; this.l = yerler.map(([x, z, d]) => ({ x, z, y: zemin(x, z) + R, vx: 0, vy: 0, vz: 0, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(d, d * 2, 0)), uyan: true, ic: 0, golT: 0 }));
-    this.m = new THREE.InstancedMesh(modelGeo('top'), modelMal, n); this.g = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), leke, n); this.g.renderOrder = 1; for (const m of [this.m, this.g]) { m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); G.sahne.add(m); } cokLod(this.m, G.tel ? 8 : 14, { hafif: kureLod(this.m.geometry) }); this.ciz(true);
+    this.m = new THREE.InstancedMesh(modelGeo('top'), modelMal, n); this.g = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), leke, n); this.g.renderOrder = 1; for (const m of [this.m, this.g]) { m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); G.sahne.add(m); } cokLod(this.m, G.tel ? 4 : 8); this.ciz(true);
   }
   /** Boşta duran `n` topu penaltı noktasının çevresine dizer (gol görevi). s: hangi kale (-1, 1) */
   diz(s, n) { const o = this.G.oyuncu, X = s * (SAHA.x - SAHA.nokta), l = this.l.filter(b => !b.golT && Math.hypot(b.x - o.x, b.z - o.z) > 2).sort((a, b) => Math.hypot(a.x - X, a.z) - Math.hypot(b.x - X, b.z)).slice(0, n); l.forEach((b, i) => { b.x = b.ox = X - s * Math.abs(i - (n - 1) / 2) * 0.5; b.z = (i - (n - 1) / 2) * 1.7; b.y = 0.6; b.vx = b.vy = b.vz = 0; b.ic = 0; b.uyan = true; }); return l; }

@@ -235,7 +235,7 @@ G.adim = d => {
   G.kt = (G.kt || 0) + d; if (G.basladi && (G.kt > (KAT > 1 ? 25 : 12) || (G.kirli && G.kt > 1.5))) { G.kt = 0; G.yaz(); }
 };
 G.ciz = () => {
-  G.kam.updateMatrixWorld(); G.cim.guncelle(G.kam); lodGuncelle(G.kam); const r = G.r, elVar = !G.alet.makine && !G.kamUzak && ['oyun', 'panel', 'menu', 'son'].includes(G.kip) && G.basladi && G.alet.el.visible; if (G.fx) return G.goruntuH.ciz(elVar); r.autoClear = true; r.render(G.sahne, G.kam);
+  G.kam.updateMatrixWorld(); G.cim.guncelle(G.kam); lodGuncelle(G.kam); G.yardim.bak(G.kam); const r = G.r, elVar = !G.alet.makine && !G.kamUzak && ['oyun', 'panel', 'menu', 'son'].includes(G.kip) && G.basladi && G.alet.el.visible; if (G.fx) return G.goruntuH.ciz(elVar); r.autoClear = true; r.render(G.sahne, G.kam);
   if (elVar) { r.autoClear = false; r.clearDepth(); r.render(G.alet.el, G.alet.kam); }
 };
 let once = 0, sira = 0; function dongu(t) { requestAnimationFrame(dongu); if (G.ayar.sinir) { const a = 1000 / G.ayar.sinir; if (t < sira - 1) return; sira = Math.max(sira + a, t); } const d = Math.min(0.05, (t - once) / 1000 || 0.016), ham = (t - once) / 1000; once = t; if (G.elle || G.kapali) return; for (let i = 0; i < G.hiz; i++) G.adim(d); kartOlc(G.ciz); if (G.kip === 'oyun') kaliteIzle(ham); }

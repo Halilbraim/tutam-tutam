@@ -3,7 +3,7 @@ import { t as cev } from './dil.js';
 import * as THREE from 'three';
 import { ortak, ORTAK_KOD } from './cim.js';
 import { gunAni, itele, ENGEL } from './stadyum.js';
-import { modelGeo, modelMalzeme, modelCok, cokLod, MAFSAL } from './model.js';
+import { modelGeo, modelMalzeme, modelCok, cokLod, hizla, MAFSAL } from './model.js';
 import { Kurk } from './kurk.js';
 import { Bacak, YURU, KOS } from './yuru.js';
 // Kedinin eklemleri (ileri, yukarı): blender/canli.py K_ON ve K_AR ile aynı
@@ -54,7 +54,7 @@ export class Canli {
     // saksağanlar: iki sürü
     const N = this.kusN = tel ? 7 : 11, cok = (g, m = kusMal) => { const q = new THREE.InstancedMesh(g, m, N); q.frustumCulled = false; q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); s.add(q); return q; };
     const sag = modelGeo('kus_kanat'), sol = new THREE.BufferGeometry(); for (const [ad, a] of Object.entries(sag.attributes)) { const b = a.clone(); if (ad === 'position' || ad === 'normal') for (let i = 0; i < b.count; i++) b.setX(i, -b.getX(i)); sol.setAttribute(ad, b); } const ix = sag.index.clone(); for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i); ix.setX(i, ix.getX(i + 1)); ix.setX(i + 1, a); } sol.setIndex(ix);
-    this.kusM = { yer: cok(modelGeo('kus_yer')), govde: cok(modelGeo('kus_govde')), sag: cok(sag), sol: cok(sol), leke: cok(lekeG, lekeM) }; for (const k of ['yer', 'govde', 'sag', 'sol']) cokLod(this.kusM[k], tel ? 14 : 34, { h: 0.012 }); this.suru = [0, 1].map(i => ({ i, t: rnd(8, 30), x: 0, z: 0 }));
+    this.kusM = { yer: cok(modelGeo('kus_yer')), govde: cok(modelGeo('kus_govde')), sag: cok(sag), sol: cok(sol), leke: cok(lekeG, lekeM) }; for (const k of ['yer', 'govde', 'sag', 'sol']) cokLod(this.kusM[k], tel ? 4 : 8); this.suru = [0, 1].map(i => ({ i, t: rnd(8, 30), x: 0, z: 0 }));
     this.kus = Array.from({ length: N }, (_, i) => ({ i, s: this.suru[i % 5 < 3 ? 0 : 1], x: rnd(-40, 40), y: 0, z: i % 2 ? 38 : -38, yon: rnd(0, 6), egim: 0, hal: 'yer', t: rnd(0, 3), is: 'bak' })); for (const q of this.suru) { q.x = q.i ? 24 : -22; q.z = 38; } for (const b of this.kus) { b.x = b.s.x + rnd(-3, 3); b.z = b.s.z + rnd(-1, 1); }
     this.o = new THREE.Object3D(); this.o.rotation.order = 'YXZ'; this.k = new THREE.Matrix4(); this.k2 = new THREE.Matrix4(); this.sifir = new THREE.Matrix4().makeScale(0, 0, 0);
     // kelebekler: kanatları gölgelendiricide çırpar
@@ -68,7 +68,7 @@ export class Canli {
     for (const s of [1, -1]) { boru([[s * 0.001, 0.001, -0.0398, 0.00035], [s * 0.006, 0.006, -0.050, 0.0003], [s * 0.0105, 0.008, -0.060, 0.0003], [s * 0.0115, 0.0083, -0.0625, 0.0009], [s * 0.0122, 0.0083, -0.0645, 0.0002]], 3); for (const z of [-0.027, -0.022, -0.017]) boru([[s * 0.002, -0.002, z, 0.0003], [s * 0.0038, -0.007, z + 0.001, 0.0003], [s * 0.0036, -0.013, z + 0.004, 0.0002]], 3); } // duyargalar, bacaklar
     kg.setAttribute('position', new THREE.Float32BufferAttribute(KP, 3)); kg.setAttribute('uv', new THREE.Float32BufferAttribute(KU, 2)); kg.setIndex(KI);
     const km = this.kelMal = new THREE.MeshBasicMaterial({ map: kanat, alphaTest: 0.5, side: THREE.DoubleSide }); km.onBeforeCompile = q => { q.uniforms.uZaman = ortak.uZaman; q.vertexShader = 'uniform float uZaman;\n' + q.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; float kx = max(abs(position.x) - .0036, 0.) * step(-.0385, position.z) * step(.02, distance(uv, vec2(.469, .734))), ca = sin(uZaman * 19. - kx * 14. + float(gl_InstanceID) * 2.1) * .95 + .35; transformed.x -= sign(position.x) * kx * (1. - cos(ca)); transformed.y += kx * sin(ca);'); };
-    const K = this.kelN = tel ? 5 : 9; this.kelM = new THREE.InstancedMesh(kg, km, K); this.kelM.frustumCulled = false; s.add(this.kelM); const renk = ['#ff9a2a', '#fffaf0', '#ffe04a', '#7fb4ff', '#ff6a35']; this.kel = Array.from({ length: K }, (_, i) => { this.kelM.setColorAt(i, new THREE.Color(renk[i % 5])); return { x: 0, y: 0.6, z: 0, ax: 99, az: 99, f: i * 1.7, t: 0 }; });
+    const K = this.kelN = tel ? 5 : 9; this.kelM = new THREE.InstancedMesh(kg, km, K); this.kelM.frustumCulled = false; s.add(this.kelM); hizla(this.kelM); const renk = ['#ff9a2a', '#fffaf0', '#ffe04a', '#7fb4ff', '#ff6a35']; this.kel = Array.from({ length: K }, (_, i) => { this.kelM.setColorAt(i, new THREE.Color(renk[i % 5])); return { x: 0, y: 0.6, z: 0, ax: 99, az: 99, f: i * 1.7, t: 0 }; });
     this.kediKur(); this.golgeli = [this.kusM.yer, this.kusM.govde, this.kusM.sag, this.kusM.sol, this.kedi.g, this.kelM, ...this.basliklar];
   }
 

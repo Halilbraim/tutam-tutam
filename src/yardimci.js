@@ -39,7 +39,7 @@ export class Yardimcilar {
         if (!kes(bx, bz, R) && agizda) kes(y.h.x, y.h.z, R * 0.5);
       }
       if (y.ac > 12) { y.ac = 0; y.h = S.enYakin(Math.max(-57, Math.min(57, y.x + (Math.random() - 0.5) * 8)), Math.max(-35, Math.min(35, y.z + (Math.random() - 0.5) * 8))); y.bek = 3; } // bir yere ulaşamadıysa başka yere gider
-      y.yer = yiyor ? 0.5 : (y.yer || 0) - d; y.m.g.position.set(y.x, 0, y.z); y.m.g.rotation.y = y.yon; y.m.uzaklik?.(Math.hypot(y.x - G.kam.position.x, y.z - G.kam.position.z)); y.m.oyna(Math.abs(y.v) > Math.abs(y.w) * 0.12 ? y.v : Math.abs(y.w) * 0.12, this.t + y.no, y.yer > 0);
+      y.yer = yiyor ? 0.5 : (y.yer || 0) - d; y.m.g.position.set(y.x, 0, y.z); y.m.g.rotation.y = y.yon; y.m.oyna(Math.abs(y.v) > Math.abs(y.w) * 0.12 ? y.v : Math.abs(y.w) * 0.12, this.t + y.no, y.yer > 0);
     }
     // satış dronu: torba dolunca gelir, alıp götürür
     const bek = deger(G.D, 'kurye'), D = this.dron.g;
@@ -50,6 +50,8 @@ export class Yardimcilar {
       if (this.dronT <= 0) { G.sat(true); this.git = 1.6; this.dronT = 0; }
     } else if (this.git > 0) { this.git -= d; D.position.y += d * (3 + (1.6 - this.git) * 14); if (this.git <= 0) D.visible = false; }
   }
+  /** Kameraya uzaklığa göre kürk ve ayrıntı */
+  bak(kam) { const yk = Math.tan(kam.fov * Math.PI / 360) / 0.7; for (const { m } of this.l) m.uzaklik?.(m.g.position.distanceTo(kam.position) * yk); }
   /** Oyun kapalıyken geçen süre: yarı hızla, en çok 4 saat ve sahanın %4'ü. Kat kat çimde çeyrek hız, en çok %1 */
   yokken(sn) {
     const { G } = this, S = G.saha, uzun = KAT > 1; let kac = 0; for (const Y of YARDIMCILAR.slice(0, 2)) kac += this.sayi(Y.id) * this.guc(Y);

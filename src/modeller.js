@@ -2,7 +2,7 @@ import { t } from './dil.js';
 // Biçme makinelerinin, yardımcıların ve kayıp eşyaların modelleri. Makineler ve hayvanlar Blender modelidir, eşyalar da öyle (blender/esya.py).
 import * as THREE from 'three';
 import { Kurk } from './kurk.js';
-import { modelMesh, MAFSAL } from './model.js';
+import { modelMesh, tekLod, MAFSAL } from './model.js';
 import { El } from './el.js';
 import { Bacak, YURU } from './yuru.js';
 import { Surucu } from './surucu.js';
@@ -52,7 +52,7 @@ export function koyun(tel) {
   const gv = P('koyun_govde'), bo = P('koyun_boyun'), b = P('koyun_bas'), ba = [], g = grup(gv, bo, b); for (const [on, k, ek, fz] of [[true, 0, KOYUN_ON, YURU.on], [false, 1, KOYUN_AR, YURU.ar]]) [-1, 1].forEach((s, i) => { const ad = on ? 'koyun_on_' : 'koyun_ar_', ag = [P(ad + 'ust'), P(ad + 'alt')]; g.add(...ag); ba.push(new Bacak(ag, s * 0.098, ek, on ? 1 : -1, fz[i], on ? 0.35 : 0.12)); });
   let e = 0, p = Math.random(), son = null, yv = 0; const kurklu = [gv, bo, b], bacakM = ba.flatMap(q => q.ag);
   /** hiz: yürüme hızı (m/sn), t: saat, yiyor: başı yerde mi */
-  return { g, uzaklik(u) { const n = u < yun.uz ? yun.n + 1 : 1; for (const m of kurklu) m.geometry.instanceCount = n; for (const m of bacakM) m.geometry.instanceCount = u < 2.5 ? n : 1; }, oyna(hiz, t, yiyor) {
+  return { g, uzaklik(u) { const n = u < yun.uz ? yun.n + 1 : 1; for (const m of kurklu) m.geometry.instanceCount = n; for (const m of bacakM) m.geometry.instanceCount = u < 2.5 ? n : 1; yun.duzey(kurklu, u); yun.duzey(bacakM, u); }, oyna(hiz, t, yiyor) {
     const d = Math.min(0.1, Math.max(0, t - (son ?? t))); son = t; yv += (Math.min(1, Math.abs(hiz) / 0.22) - yv) * Math.min(1, d * 7); e += ((yiyor ? 1 : 0) - e) * Math.min(1, d * 4.5); const adim = 0.40 + 0.22 * Math.abs(hiz); p = (p + hiz * d / adim + 1) % 1;
     const w = p * Math.PI * 4, dy = Math.sin(w) * 0.007 * yv - 0.012 * e; for (const q of ba) q.adim(p, 0.64, adim * 0.64, 0.075, yv, dy);
     gv.position.y = dy; gv.rotation.x = -0.035 * e; gv.rotation.z = Math.sin(p * Math.PI * 2) * 0.022 * yv; gv.scale.x = 1 + Math.sin(t * 2.1) * 0.006; // soluk alır
@@ -61,7 +61,7 @@ export function koyun(tel) {
     b.rotation.set(-0.78 * e + (yiyor ? cig * 0.05 * e : 0) + (0.12 + Math.sin(t * 0.9) * 0.06 - Math.sin(w + 0.6) * 0.03 * yv) * (1 - e), by + Math.sin(t * 0.53) * 0.30 * (1 - e), Math.sin(t * 0.37) * 0.07 * (1 - e) + cig * 0.035 * e, 'YXZ');
   } };
 }
-export function robot() { const g = grup(parca('robot')); g.children[0].receiveShadow = true; return { g, oyna() {} }; }
+export function robot() { const g = grup(tekLod(parca('robot'), 6)); g.children[0].receiveShadow = true; return { g, oyna() {} }; }
 export function dron() {
   const g = grup(parca('dron')); for (const x of [-1, 1]) for (const z of [-1, 1]) { const m = new THREE.Mesh(new THREE.CircleGeometry(0.2, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })); m.position.set(x * 0.4, 0.108, z * 0.4); g.add(m); }
   return { g, oyna() {} };
