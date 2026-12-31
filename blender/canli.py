@@ -5,9 +5,9 @@ import numpy as np
 import sdf as S
 
 A = lambda *c: np.array(c, dtype=np.float32)
-SIYAH, PARLAK, BEYAZ, KUZGUN = A(.035, .037, .05), A(.05, .13, .26), A(.93, .93, .90), A(.10, .10, .11)
-MALZEME['kus'] = ((.04, .045, .06), .15, .38, 0, 0); MALZEME['kusM'] = ((.05, .17, .36), .35, .30, 0, 0); MALZEME['kusB'] = ((.93, .93, .90), 0, .7, 0, 0); MALZEME['kusG'] = ((.09, .09, .10), 0, .42, 0, 0); MALZEME['kusP'] = ((.16, .15, .15), 0, .6, 0, 0)
-MALZEME['goz'] = ((.012, .010, .010), 0, .06, 0, 0); MALZEME['gozI'] = ((1, 1, 1), 0, .2, .32, 0); MALZEME['kediG'] = ((.66, .74, .20), 0, .10, 0, 0); MALZEME['kediG2'] = ((.42, .50, .10), 0, .12, 0, 0); MALZEME['kediB'] = ((.84, .47, .43), 0, .42, 0, 0); MALZEME['kediA'] = ((.30, .13, .09), 0, .7, 0, 0); MALZEME['kediT'] = ((.95, .90, .82), 0, .85, 0, 0); MALZEME['tirnak'] = ((.90, .84, .74), 0, .35, 0, 0)
+SIYAH, PARLAK, BEYAZ, KUZGUN = A(.055, .057, .070), A(.055, .12, .20), A(.93, .93, .90), A(.10, .10, .11)
+MALZEME['kus'] = ((.04, .045, .06), .15, .38, 0, 0); MALZEME['kusM'] = ((.045, .125, .235), .18, .40, 0, 0); MALZEME['kusB'] = ((.93, .93, .90), 0, .7, 0, 0); MALZEME['kusG'] = ((.09, .09, .10), 0, .42, 0, 0); MALZEME['kusP'] = ((.16, .15, .15), 0, .6, 0, 0)
+MALZEME['goz'] = ((.012, .010, .010), 0, .06, 0, 0); MALZEME['gozI'] = ((1, 1, 1), 0, .2, .32, 0); MALZEME['kediG'] = ((.74, .66, .20), 0, .10, 0, 0); MALZEME['kediG2'] = ((.40, .36, .08), 0, .12, 0, 0); MALZEME['kediB'] = ((.84, .47, .43), 0, .42, 0, 0); MALZEME['kediA'] = ((.30, .13, .09), 0, .7, 0, 0); MALZEME['kediT'] = ((.95, .90, .82), 0, .85, 0, 0); MALZEME['tirnak'] = ((.90, .84, .74), 0, .35, 0, 0)
 MALZEME['tasA'] = ((.58, .55, .50), 0, .85, 0, 0); MALZEME['tasB'] = ((.44, .41, .38), 0, .85, 0, 0); MALZEME['kokR'] = ((.62, .50, .34), 0, .9, 0, 0)
 
 
@@ -36,8 +36,8 @@ def kus_boya(P, N, z0, bas=None):
     x, y, z = P[:, 0], P[:, 1], P[:, 2] - z0; n = S.gur(P, 60) * .5 + S.gur(P, 140) * .5
     karin = S.gecis(.004, -.012, z + .010 * n) * S.gecis(-.105, -.08, y) * S.gecis(.062, .040, y); omuz = S.gecis(.030, .040, np.abs(x) + .008 * n) * S.gecis(-.045, -.02, y) * S.gecis(.050, .035, y) * S.gecis(-.004, .008, z) * S.gecis(.052, .040, z)
     r = karis(SIYAH, PARLAK, S.gecis(-.09, -.14, y) * .9 + .25 * S.gecis(.03, .045, np.abs(x)) * S.gecis(-.02, -.05, y)); b = np.clip(karin + omuz, 0, 1); a = np.arctan2(x, z + .02)
-    pul = np.abs(np.sin(y * 290 + np.cos(a * 11) * 1.1)); r = r * (.72 + .55 * pul)[:, None]
-    return karis(r, BEYAZ * 1.0, b) * (1 + .14 * n)[:, None], np.where(b > .5, 0, .22), np.where(b > .5, .8, .36)
+    pul = np.abs(np.sin(y * 290 + np.cos(a * 11) * 1.1)); r = r * (.55 + .95 * pul ** 1.5 + .25 * n)[:, None]
+    return karis(r, BEYAZ * 1.0, b) * (1 + .14 * n)[:, None], np.where(b > .5, 0, .04), np.where(b > .5, .8, .50 + .14 * (1 - pul))
 
 
 def kus_ham(Q, dik):
@@ -45,7 +45,7 @@ def kus_ham(Q, dik):
     d = S.elips(Q, (0, -.005, 0), (.050, .098, .052)); d = S.smin(d, S.kapsul(Q, (0, .055, .018 + dik * .02), (0, .100, .020 + dik * .055), .040, .034), .035)
     d = S.smin(d, S.elips(Q, (0, .112, .022 + dik * .062), (.032, .040, .031)), .014); M = S.ayna(Q); d = S.smin(d, S.elips(M, (.022, .040, -.014), (.026, .040, .032)), .02)
     kuy = S.zincir(Q, [(0, -.080, .006), (0, -.13, .006), (0, -.185, .002 - dik * .016)], [.034, .026, .012], 4, (1, 1, .42)); d = S.smin(d, kuy, .03)
-    a = np.arctan2(Q[:, 0], Q[:, 2] + .02); return d - .0011 * np.sin(Q[:, 1] * 290 + np.cos(a * 11) * 1.1) * S.gecis(.10, .06, Q[:, 1])
+    a = np.arctan2(Q[:, 0], Q[:, 2] + .02); return d - .0015 * np.sin(Q[:, 1] * 290 + np.cos(a * 11) * 1.1) * S.gecis(.10, .06, Q[:, 1]) * S.gecis(-.115, -.085, Q[:, 1])
 
 
 def gaga(Q, dik):
@@ -80,7 +80,7 @@ def kus_yer(m):
         but = S.elips(M, (.024, -.008, -.036), (.016, .022, .024)); return np.minimum(S.smin(S.smin(d, but, .012), gaga(Q, ayar), .004), ayak(P))
     def boya(P, N):
         Q = P - c; r, mt, pz = kus_boya(P, N, z0); g = (gaga(Q, ayar) < kus_ham(Q, ayar)) | (ayak(P) < .0006) & (P[:, 2] < .115); r = np.where(g[:, None], KUZGUN * (1 + .5 * S.gur(P, 400))[:, None], r); return r, np.where(g, 0, mt), np.where(g, .45, pz), 0, 0
-    S.yont(m, f, (-.09, -.22, -.01), (.09, .22, .30), .0032, 2700, boya, False); kus_yuz(m, z0, ayar); kuyruk(m, z0 - .006, -.17, (.8, 1.1))
+    S.yont(m, f, (-.09, -.22, -.01), (.09, .22, .30), .0026, 5600, boya, False); kus_yuz(m, z0, ayar); kuyruk(m, z0 - .006, -.17, (.8, 1.1))
     for s in (-1, 1):
         for i in range(6):  # kapalı kanadın üst üste duran el ve kol tüyleri
             tuy(m, (s * (.0515 - i * .0012), -.012 - i * .004, z0 + .000 + i * .0062), (-s * (.17 + .012 * i), -1, -.05 - .012 * i), (s * .35, 0, 1), .150 - i * .013, .0085, 'kus' if i < 3 else 'kusM', lambda t, q: 'kusP' if q < -.55 and t > .3 else ('kus' if i < 3 else 'kusM'), .0, .3, 5, 4)
@@ -164,25 +164,25 @@ def kedi_otur(m):  # oturan gövde: dik sırt, ön bacaklar, kıvrık kuyruk
 
 @model('canli')
 def kedi_bas(m):
-    m.mafsal = (0, .205, .300); c = A(*m.mafsal); don = np.array([[math.cos(.30), 0, -math.sin(.30)], [0, 1, 0], [math.sin(.30), 0, math.cos(.30)]]); ac = lambda M: S.elips(M @ don.astype(np.float32), tuple(np.array([.0278, .1075, .0394]) @ don), (.0122, .0165, .0066))
+    m.mafsal = (0, .205, .300); c = A(*m.mafsal); don = np.array([[math.cos(.30), 0, -math.sin(.30)], [0, 1, 0], [math.sin(.30), 0, math.cos(.30)]]); ac = lambda M: S.elips(M @ don.astype(np.float32), tuple(np.array([.0278, .1075, .0394]) @ don), (.0120, .0165, .0061))
     def yuz(Q):
-        M = S.ayna(Q); d = S.elips(Q, (0, .042, .040), (.060, .062, .053)); d = S.smin(d, S.elips(M, (.0155, .099, .0135), (.0200, .0215, .0160)), .010); d = S.smin(d, S.elips(Q, (0, .088, .030), (.0125, .030, .0150)), .012); d = S.smin(d, S.elips(M, (.034, .052, .016), (.0235, .034, .0255)), .018)
-        d = S.smin(d, S.elips(Q, (0, .097, -.0045), (.0130, .0150, .0100)), .006); d = S.smin(d, S.elips(M, (.0280, .0890, .0405), (.0185, .0165, .0165)), .007); d = S.smin(d, S.elips(M, (.0200, .0800, .0600), (.0170, .0200, .0090)), .012)
+        M = S.ayna(Q); d = S.elips(Q, (0, .042, .040), (.060, .062, .053)); d = S.smin(d, S.elips(M, (.0118, .1000, .0125), (.0165, .0200, .0132)), .010); d = S.smin(d, S.elips(Q, (0, .088, .030), (.0125, .030, .0150)), .012); d = S.smin(d, S.elips(M, (.034, .046, .015), (.0235, .034, .0255)), .018); d = S.smin(d, S.elips(Q, (0, .012, -.006), (.054, .046, .046)), .025)
+        d = S.smin(d, S.elips(Q, (0, .0935, -.0030), (.0112, .0130, .0082)), .008); d = S.smin(d, S.elips(M, (.0280, .0890, .0405), (.0185, .0165, .0165)), .007); d = S.smin(d, S.elips(M, (.0200, .0800, .0600), (.0170, .0200, .0090)), .012)
         kulak = S.zincir(M, [(.033, .028, .076), (.042, .025, .102), (.048, .021, .126)], [.030, .0185, .0036], 4, (1, .46, 1)); kulak = S.oy(kulak, S.zincir(M, [(.037, .046, .080), (.0440, .038, .104), (.0475, .030, .117)], [.0190, .0110, .0030], 4, (1, .62, 1)), .004); d = S.smin(d, kulak, .010); d = S.smin(d, S.kapsul(M, (.061, .022, .086), (.060, .020, .098), .0040, .0028), .004)
-        d = S.oy(d, ac(M), .003); d = S.oy(d, S.kapsul(M, (.0, .1215, .0125), (.0, .1205, .0045), .0011, .0011), .003); return S.oy(d, S.zincir(M, [(.0, .1200, .0040), (.0080, .1175, -.0005), (.0190, .1070, .0020)], [.0012, .0013, .0008], 3), .003) - .0006 * S.gur(Q * A(1, .5, 1), 230)
+        d = S.oy(d, ac(M), .003); d = S.oy(d, S.kapsul(M, (.0, .1215, .0125), (.0, .1205, .0045), .0011, .0011), .003); return S.oy(d, S.zincir(M, [(.0, .1200, .0040), (.0078, .1175, .0002), (.0158, .1090, .0046)], [.0012, .0013, .0008], 3), .003) - .0006 * S.gur(Q * A(1, .5, 1), 230)
     f = lambda P: yuz(P - c)
     def boya(P, N):
-        Q = P - c; M = S.ayna(Q); krem = S.gecis(.078, .098, Q[:, 1]) * S.gecis(.034, .022, Q[:, 2]) + S.gecis(.010, -.004, Q[:, 2]) + .4 * S.gecis(.0045, .001, np.abs(ac(M) - .006)) * S.gecis(.04, .03, np.abs(Q[:, 2] - .040) + 0 * Q[:, 2]) * (Q[:, 1] > .05); r, *_ = tekir(P, N, 130., 0, np.clip(krem, 0, 1))
+        Q = P - c; M = S.ayna(Q); krem = S.gecis(.078, .098, Q[:, 1]) * S.gecis(.034, .022, Q[:, 2]) + S.gecis(.010, -.004, Q[:, 2]) * np.maximum(S.gecis(.02, .05, Q[:, 1]), 0) * S.gecis(.048, .032, M[:, 0]) + .4 * S.gecis(.0045, .001, np.abs(ac(M) - .006)) * S.gecis(.04, .03, np.abs(Q[:, 2] - .040) + 0 * Q[:, 2]) * (Q[:, 1] > .05); r, *_ = tekir(P, N, 130., 0, np.clip(krem, 0, 1))
         alin = np.sin(M[:, 0] * 330 + .6 + 26 * (Q[:, 2] - .08)) * S.gecis(.058, .068, Q[:, 2]) * S.gecis(.112, .097, Q[:, 2]) * (Q[:, 1] > -.02); r = karis(r, KOYU, S.gecis(.15, .6, alin) * .75)  # alında M
         yanak = np.exp(-((Q[:, 2] - .036 + (M[:, 0] - .045) * .35) / .0036) ** 2) + np.exp(-((Q[:, 2] - .018 + (M[:, 0] - .045) * .2) / .0036) ** 2); r = karis(r, KOYU, np.clip(yanak, 0, 1) * S.gecis(.040, .046, M[:, 0]) * S.gecis(.015, .03, Q[:, 1]) * .55)
-        ic = S.gecis(.080, .092, Q[:, 2]) * S.gecis(.30, .55, N[:, 1]) * S.gecis(.026, .034, M[:, 0]); r = karis(r, PEMBE, ic * .85); ea = ac(M); kap = S.gecis(.0030, .0006, ea) * (Q[:, 1] > .06); r = karis(r, A(.20, .09, .05), kap * .92); agiz = S.gecis(.0030, .0008, S.zincir(M, [(.0, .1200, .0115), (.0, .1200, .0040), (.0080, .1175, -.0005), (.0190, .1070, .0020)], [.0004] * 4, 3)); r = karis(r, A(.36, .17, .12), agiz * .85)
-        for u in ((.012, .1165, .0165), (.019, .1120, .0170), (.013, .1175, .0115), (.021, .1090, .0118)): r = karis(r, A(.45, .26, .16), S.gecis(.0020, .0008, S.kure(M, u, .0006)) * .7)  # bıyık dipleri
+        ic = S.gecis(.080, .092, Q[:, 2]) * S.gecis(.30, .55, N[:, 1]) * S.gecis(.026, .034, M[:, 0]); r = karis(r, PEMBE, ic * .85); ea = ac(M); kap = S.gecis(.0030, .0006, ea) * (Q[:, 1] > .06); r = karis(r, A(.20, .09, .05), kap * .92); agiz = S.gecis(.0030, .0008, S.zincir(M, [(.0, .1200, .0115), (.0, .1200, .0040), (.0078, .1175, .0002), (.0158, .1090, .0046)], [.0004] * 4, 3)); r = karis(r, A(.36, .17, .12), agiz * .85)
+        for u in ((.011, .1170, .0160), (.0175, .1125, .0160), (.012, .1175, .0112), (.0190, .1100, .0112)): r = karis(r, A(.45, .26, .16), S.gecis(.0020, .0008, S.kure(M, u, .0006)) * .7)  # bıyık dipleri
         uz = np.sqrt((M[:, 0] - .0) ** 2 + (Q[:, 1] - .118) ** 2 + (Q[:, 2] - .020) ** 2); kil = .915 + .060 * S.gecis(.030, .075, uz) - .03 * np.clip(kap + agiz, 0, 1); return r, 0, np.where(ic > .5, .90, kil), 0, 0
     S.yont(m, f, (-.08, .16, .24), (.08, .345, .45), .0022, 9000, boya, False); y0, z0 = c[1], c[2]
     for s in (-1, 1):
-        g = (s * .0278, y0 + .0925, z0 + .0400); m.kure(.0128, g, 'kediG', (1, .92, .98), 3, matfn=lambda q, n, g=g: 'kediG2' if (q.x - g[0]) ** 2 + (q.z - g[2]) ** 2 > .0088 ** 2 else 'kediG'); m.kure(.0100, (g[0] + s * .0006, g[1] + .0036, g[2]), 'goz', (.44, .885, .92), 3); m.kure(.0016, (g[0] - .0030, g[1] + .0118, g[2] + .0042), 'gozI', bol=1)
+        g = (s * .0278, y0 + .0925, z0 + .0400); m.kure(.0128, g, 'kediG', (1, .92, .98), 3, matfn=lambda q, n, g=g: 'kediG2' if (q.x - g[0]) ** 2 + (q.z - g[2]) ** 2 > .0088 ** 2 else 'kediG'); m.kure(.0100, (g[0] + s * .0006, g[1] + .0036, g[2]), 'goz', (.66, .885, .90), 3); m.kure(.0021, (g[0] - .0034, g[1] + .0114, g[2] + .0038), 'gozI', bol=2); m.kure(.0010, (g[0] + .0036, g[1] + .0118, g[2] - .0030), 'gozI', bol=1)
         m.kure(.0021, (s * .0042, y0 + .1235, z0 + .0185), 'kediA', (1.25, .7, .8), 1)
-        for a, x, z, L in ((.30, .021, .0170, .058), (.06, .022, .0145, .066), (-.16, .021, .0118, .062), (-.38, .019, .0095, .050)): m.boru([(s * x, y0 + .108, z0 + z), (s * (x + L * .35), y0 + .110, z0 + z + L * a * .30 + .003), (s * (x + L * .7), y0 + .104, z0 + z + L * a * .72 + .002), (s * (x + L), y0 + .093, z0 + z + L * a * 1.1 - .003)], lambda t: .0008 * (1 - .75 * t), 'kediT', 4)
+        for a, x, z, L in ((.30, .0175, .0165, .058), (.06, .0185, .0140, .066), (-.16, .0178, .0115, .062), (-.38, .0160, .0092, .050)): m.boru([(s * x, y0 + .108, z0 + z), (s * (x + L * .35), y0 + .110, z0 + z + L * a * .30 + .003), (s * (x + L * .7), y0 + .104, z0 + z + L * a * .72 + .002), (s * (x + L), y0 + .093, z0 + z + L * a * 1.1 - .003)], lambda t: .0008 * (1 - .75 * t), 'kediT', 4)
         for i, a in enumerate((.35, .9)): m.boru([(s * .024, y0 + .092, z0 + .060), (s * (.028 + i * .006), y0 + .101, z0 + .078), (s * (.034 + i * .010), y0 + .102, z0 + .096 - i * .006)], lambda t: .0006 * (1 - .7 * t), 'kediT', 3)
         for i in range(6): t = i / 5; m.boru([(s * (.022 + .015 * t), y0 + .034 - .002 * t, z0 + .070 + .010 * t), (s * (.029 + .013 * t), y0 + .040 - .002 * t, z0 + .083 + .009 * t), (s * (.036 + .010 * t), y0 + .036 - .003 * t, z0 + .094 + .010 * t)], lambda q: .0012 * (1 - .85 * q), 'kediT', 4)  # kulak içi kılları
     m.kure(.0078, (0, y0 + .1195, z0 + .0205), 'kediB', (1.05, .62, .72), 3); m.kure(.0042, (0, y0 + .1212, z0 + .0160), 'kediB', (.8, .55, .9), 2)

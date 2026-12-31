@@ -119,12 +119,12 @@ export const EL_ALETI = {
       g.position.set(0.26 - 0.62 * e, -0.27 - 0.09 * i + 0.10 * don, -0.52 - 0.17 * i); g.rotation.set(0.10 * i + 0.22 * don, -0.10 + 1.02 * e, 0.10 + 0.30 * i - 0.35 * don); } };
   },
   tirpan() {
-    const e1 = new El().tut([0.392, -0.018, -0.349], [-0.018, 0.078, -0.027], [0.1, 0, 1]), e2 = new El('el_yumruk', true).tut([0.223, -0.217, -0.8545], [-0.051, 0.0825, -0.017], [-0.25, 0, 1]), g = grup(aletMesh('tirpan'), e1.g, e2.g);
+    const e1 = new El().tut([0.3946, -0.0291, -0.3452], [-0.018, 0.078, -0.027], [0.1, 0, 1]), e2 = new El('el_yumruk', true).tut([0.223, -0.217, -0.8545], [-0.051, 0.0825, -0.017], [-0.25, 0, 1]), g = grup(aletMesh('tirpan'), e1.g, e2.g);
     return { g, eller: [e1, e2], oyna(p, t) { const q = p > 0 && p < 1 ? p : 0, ileri = q < 0.62, s = ileri ? q / 0.62 : 1 - yum((q - 0.62) / 0.38), e = ileri ? yum(s) : s, i = Math.sin(Math.min(1, s) * Math.PI), kal = q ? (ileri ? 0 : Math.sin((q - 0.62) / 0.38 * Math.PI)) : 0;
       g.position.set(-0.03 + 0.03 * e, 0.01 - 0.05 * i * (ileri ? 1 : 0) + 0.05 * kal, 0.02 * i); g.rotation.set(0.02 * i + 0.045 * kal, -0.40 + 0.98 * e, (ileri ? 0.07 * i : 0) - 0.10 * kal); } };
   },
   misina() {
-    const e1 = new El().tut([0.1315, 0.020, 0.130], [-0.09, -0.335, -0.94], [0.75, 0.6, 0.3]), e2 = new El('el_yumruk', true).tut([0.063, -0.026, -0.3565], [0.98, 0.17, 0.03], [-0.2, 0.25, 1]), kafa = modelMesh('misina_kafa'), g0 = modelMesh('misina'); kafa.position.set(0, -0.560, -1.062); kafa.rotation.x = 0.12;
+    const e1 = new El().tut([0.1315, 0.020, 0.130], [-0.09, -0.335, -0.94], [0.45, 1, 0.3]), e2 = new El('el_yumruk', true).tut([0.063, -0.026, -0.3565], [0.98, 0.17, 0.03], [-0.2, 0.25, 1]), kafa = modelMesh('misina_kafa'), g0 = modelMesh('misina'); kafa.position.set(0, -0.560, -1.062); kafa.rotation.x = 0.12;
     const d = new THREE.Mesh(new THREE.CircleGeometry(0.225, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf6e9a0, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false })); d.position.set(0, -0.566, -1.062);
     const g = grup(g0, kafa, d, e1.g, e2.g); let hiz = 0, son = 0;
     return { g, eller: [e1, e2], oyna(p, t, calis) { const dt = Math.min(0.05, Math.max(0, t - son)); son = t; hiz += ((calis ? 1 : 0.06) - hiz) * Math.min(1, dt * (calis ? 9 : 3)); kafa.rotation.y -= hiz * dt * 95; d.visible = hiz > 0.25; d.material.opacity = 0.24 * hiz; const s = 0.0008 + 0.0026 * hiz; g.position.set(0.17 + Math.sin(t * 90) * s, -0.17 + Math.cos(t * 77) * s - 0.012 * hiz, -0.5 - 0.02 * hiz); g.rotation.set(-0.02 * hiz, 0, Math.sin(t * 83) * s * 0.7); } };

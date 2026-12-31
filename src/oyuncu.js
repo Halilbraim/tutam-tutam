@@ -16,7 +16,7 @@ function bos(x, y, z) {
 }
 
 // Makinelerin yere izdüşümü: [önden arkaya uzaklık (öne +), yarı genişlik]. Bıçağın genişliği geliştirmeyle büyür (b: tabla)
-const GOVDE = { itmeli: { on: 1.6, b: 0.09, l: [[0.9, 0.28]] }, motorlu: { on: 2.0, b: 0.09, l: [[1.45, 0.34], [0.95, 0.3]] }, traktor: { on: 1.55, w: 0.42, b: 0.12, t: 0.35, l: [[1.0, 0.55], [-0.4, 0.77], [-1.0, 0.72], [-1.5, 0.45]] }, bicer: { on: 4.0, b: 0.08, t: 3.2, l: [[1.5, 1.15], [0.5, 1.3], [-0.5, 1.1], [-1.5, 1.1], [-2.4, 1.08], [-3.0, 1.0]] } };
+const GOVDE = { itmeli: { on: 1.6, b: 0.09, l: [[0.9, 0.28]] }, motorlu: { on: 2.0, b: 0.09, l: [[1.45, 0.34], [0.95, 0.3]] }, traktor: { on: 1.55, w: 0.42, b: 0.12, t: 0.35, l: [[1.0, 0.55], [-0.4, 0.77], [-1.0, 0.72], [-1.5, 0.45]] }, bicer: { on: 4.0, b: 0.08, t: 3.2, l: [[1.5, 1.0], [0.5, 1.25], [-0.5, 1.15], [-1.5, 0.95], [-2.4, 0.92], [-3.2, 0.8]] } };
 /** Makinenin çevresindeki noktalar (öne, yana): duvar ve engeller hepsine bakar */
 function cevre(a, g) {
   const c = GOVDE[a.id], w = a.g * g + c.b, o = [], sira = (z, w) => { const n = Math.max(1, Math.ceil(2 * w / 0.36)); for (let i = 0; i <= n; i++) o.push([z, -w + 2 * w * i / n]); };

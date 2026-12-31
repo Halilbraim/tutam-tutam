@@ -1,7 +1,6 @@
 import { t } from './dil.js';
 // Biçme makinelerinin, yardımcıların ve kayıp eşyaların modelleri. Makineler ve hayvanlar Blender modelidir, eşyalar da öyle (blender/esya.py).
 import * as THREE from 'three';
-import { tuval } from './yap.js';
 import { Kurk } from './kurk.js';
 import { modelMesh, MAFSAL } from './model.js';
 import { El } from './el.js';
@@ -16,10 +15,14 @@ const direksiyon = r => [1, -1].map(s => new El('el_yumruk', s < 0).tut([s * r, 
 /** Blender modeli, istenen yerde; en: bıçak genişliğine göre enine esneme */
 const parca = (ad, x = 0, y = 0, z = 0, en = 1) => { const m = modelMesh(ad), p = MAFSAL[ad]?.p; m.position.set(x + (p?.[0] || 0), y + (p?.[1] || 0), z + (p?.[2] || 0)); m.scale.x = en; return m; };
 /** Tekerlek: önce direksiyonla döner, sonra yuvarlanır */
-const tekerler = (ad, r, x, z, olcek = 1) => [-1, 1].map(s => { const m = parca(ad, s * x, r, z); m.scale.setScalar(olcek); m.rotation.order = 'YXZ'; m.userData.r = r; return m; });
+const tekerler = (ad, r, x, z) => [-1, 1].map(s => { const m = parca(ad, s * x, r, z, s); /* soldaki aynalanır: jantın yüzü dışa, dişler öne bakar */ m.rotation.order = 'YXZ'; m.userData.r = r; return m; });
 const yuvarla = (l, yol, kir = 0) => { for (const m of l) { m.rotation.x -= yol / m.userData.r; m.rotation.y += (kir - m.rotation.y) * 0.12; } };
 
-// Yerde giden makineler dünya uzayındadır: ileri = -z, y = 0 zemin. `w` yarı genişlik (geliştirmeyle büyür). Modeller: blender/makine.py
+/** Kabin camı: dik bakınca saydam, eğik bakınca ve ışık vurunca parlak */
+const camMal = new THREE.MeshStandardMaterial({ color: 0x9fb4b8, roughness: 0.05, metalness: 0, transparent: true, depthWrite: false });
+camMal.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `float cE = pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.); vec3 cP = reflectedLight.directSpecular + reflectedLight.indirectSpecular; diffuseColor.a = clamp(.07 + .30 * cE + dot(cP, vec3(.4)), 0., .85); outgoingLight = reflectedLight.indirectDiffuse * .25 + cP / max(diffuseColor.a, .2);\n#include <opaque_fragment>`); };
+
+// Yerde giden makineler dünya uzayındadır: ileri = -z, y = 0 zemin. `w` yarı genişlik (geliştirmeyle büyür). Modeller: blender/makine.py, araçlar blender/arac.py
 export const MAKINE = {
   itmeli(w) {
     const k = w / 0.2, t = tekerler('itmeli_teker', 0.15, w + 0.045, 0), s = parca('itmeli_silindir', 0, 0.14, 0, k), e = gidon(0.22, 1.02, 1.02);
@@ -30,14 +33,14 @@ export const MAKINE = {
     return { eller: e, g: grup(m, ...t), oyna(v, d, z) { yuvarla(t, v * d); m.position.y = Math.sin(z * 95) * 0.0016; } };
   },
   traktor(w) {
-    const on = tekerler('traktor_tekerA', 0.2, 0.42, -0.85), ar = tekerler('traktor_tekerB', 0.33, 0.52, 0.5), e = direksiyon(0.19), d = grup(modelMesh('direksiyon'), ...e.map(q => q.g)); d.position.set(0, 1.22, -0.2); d.rotation.x = -0.75;
+    const on = tekerler('traktor_tekerA', 0.22, 0.44, -0.85), ar = tekerler('traktor_tekerB', 0.345, 0.52, 0.5), e = direksiyon(0.19), d = grup(modelMesh('direksiyon'), ...e.map(q => q.g)); d.position.set(0, 1.22, -0.2); d.rotation.x = -0.75;
     const m = grup(parca('traktor'), parca('traktor_tabla', 0, 0, 0, w / 0.4), d), sr = new Surucu(m, 'surucu_traktor', [0.180, 1.412, 0.374], [0, 1.474, 0.384], e); // yalnız dışarıdan bakınca görünür (alet.js)
     return { surucu: sr, eller: e, g: grup(m, ...on, ...ar), oyna(v, dt, t, don) { const k = Math.max(-0.6, Math.min(0.6, don * 0.45)); yuvarla(on, v * dt, k); yuvarla(ar, v * dt); d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 70) * 0.0018; } };
   },
   bicer(w) {
-    const k = w / 0.85, on = tekerler('bicer_tekerA', 0.72, 0.95, -0.5), ar = tekerler('bicer_tekerB', 0.42, 0.8, 1.9), c = parca('bicer_dolap', 0, 0.68, -3.4, k), h = parca('bicer_helezon', 0, 0.33, -2.95, k), e = direksiyon(0.2), q = modelMesh('direksiyon'), d = grup(q, ...e.map(a => a.g)); q.scale.setScalar(1.03); d.position.set(0, 2.38, -1.02); d.rotation.x = -0.7;
-    const yz = tuval(1024, 128, (x, a, b) => { x.clearRect(0, 0, a, b); x.font = '900 92px "Tutam Genis", sans-serif'; x.textBaseline = 'middle'; const bas = (a - x.measureText('TUTAM 9000').width) / 2; x.fillStyle = '#7d0f16'; x.fillText('TUTAM', bas, 70); const u = x.measureText('TUTAM ').width; x.fillStyle = '#1a1d1f'; x.fillText('9000', bas + u, 70); }), ym = new THREE.MeshStandardMaterial({ map: yz, transparent: true, roughness: 0.45 }), yan = [-1, 1].map(s => { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.2125), ym); p.position.set(s * 0.872, 1.80, 1.10); p.rotation.y = s * Math.PI / 2; return p; });
-    const m = grup(parca('bicer'), d, ...yan), sr = new Surucu(m, 'surucu_bicer', [0.180, 2.631, -0.313], [0, 2.693, -0.311], e); return { surucu: sr, eller: e, g: grup(m, parca('bicer_tabla', 0, 0, 0, k), c, h, ...on, ...ar), oyna(v, dt, t, don) { yuvarla(on, v * dt); yuvarla(ar, v * dt, Math.max(-0.5, Math.min(0.5, -don * 0.5))); c.rotation.x -= (1.2 + Math.abs(v) * 1.1) * dt; h.rotation.x -= (3 + Math.abs(v) * 2.4) * dt; d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 60) * 0.0022; } };
+    const k = w / 0.85, on = tekerler('bicer_tekerA', 0.74, 0.84, -0.5), ar = tekerler('bicer_tekerB', 0.46, 0.7, 1.9), c = parca('bicer_dolap', 0, 0.68, -3.4, k), h = parca('bicer_helezon', 0, 0.33, -2.95, k), e = direksiyon(0.2), q = modelMesh('direksiyon'), d = grup(q, ...e.map(a => a.g)); q.scale.setScalar(1.03); d.position.set(0, 2.38, -1.02); d.rotation.x = -0.7;
+    const cam = parca('bicer_cam'); cam.material = camMal; cam.renderOrder = 3;
+    const m = grup(parca('bicer'), d, cam), sr = new Surucu(m, 'surucu_bicer', [0.180, 2.631, -0.313], [0, 2.693, -0.311], e); return { surucu: sr, eller: e, g: grup(m, parca('bicer_tabla', 0, 0, 0, k), c, h, ...on, ...ar), oyna(v, dt, t, don) { yuvarla(on, v * dt); yuvarla(ar, v * dt, Math.max(-0.5, Math.min(0.5, -don * 0.5))); c.rotation.x -= (1.2 + Math.abs(v) * 1.1) * dt; h.rotation.x -= (3 + Math.abs(v) * 2.4) * dt; d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 60) * 0.0022; } };
   },
 };
 
@@ -47,9 +50,9 @@ let yun, koyunNo = 0;
 export function koyun(tel) {
   yun ||= new Kurk(tel, false, { kil: [0.021, 170, 0.0055, 0.12], uz: 9, n: 18, dag: 0.35 }); const no = koyunNo++ % 24, P = ad => { const m = yun.mesh(ad, '#' + no), p = MAFSAL[ad]?.p; if (p) m.position.set(...p); m.receiveShadow = true; return m; };
   const gv = P('koyun_govde'), bo = P('koyun_boyun'), b = P('koyun_bas'), ba = [], g = grup(gv, bo, b); for (const [on, k, ek, fz] of [[true, 0, KOYUN_ON, YURU.on], [false, 1, KOYUN_AR, YURU.ar]]) [-1, 1].forEach((s, i) => { const ad = on ? 'koyun_on_' : 'koyun_ar_', ag = [P(ad + 'ust'), P(ad + 'alt')]; g.add(...ag); ba.push(new Bacak(ag, s * 0.098, ek, on ? 1 : -1, fz[i], on ? 0.35 : 0.12)); });
-  let e = 0, p = Math.random(), son = null, yv = 0; const kurklu = [gv, bo, b];
+  let e = 0, p = Math.random(), son = null, yv = 0; const kurklu = [gv, bo, b], bacakM = ba.flatMap(q => q.ag);
   /** hiz: yürüme hızı (m/sn), t: saat, yiyor: başı yerde mi */
-  return { g, uzaklik(u) { const n = u < yun.uz ? yun.n + 1 : 1; for (const m of kurklu) m.geometry.instanceCount = n; }, oyna(hiz, t, yiyor) {
+  return { g, uzaklik(u) { const n = u < yun.uz ? yun.n + 1 : 1; for (const m of kurklu) m.geometry.instanceCount = n; for (const m of bacakM) m.geometry.instanceCount = u < 2.5 ? n : 1; }, oyna(hiz, t, yiyor) {
     const d = Math.min(0.1, Math.max(0, t - (son ?? t))); son = t; yv += (Math.min(1, Math.abs(hiz) / 0.22) - yv) * Math.min(1, d * 7); e += ((yiyor ? 1 : 0) - e) * Math.min(1, d * 4.5); const adim = 0.40 + 0.22 * Math.abs(hiz); p = (p + hiz * d / adim + 1) % 1;
     const w = p * Math.PI * 4, dy = Math.sin(w) * 0.007 * yv - 0.012 * e; for (const q of ba) q.adim(p, 0.64, adim * 0.64, 0.075, yv, dy);
     gv.position.y = dy; gv.rotation.x = -0.035 * e; gv.rotation.z = Math.sin(p * Math.PI * 2) * 0.022 * yv; gv.scale.x = 1 + Math.sin(t * 2.1) * 0.006; // soluk alır

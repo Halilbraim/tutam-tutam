@@ -7,7 +7,7 @@ import { hedefler } from '../src/hedefler.js';
 const SINIR = { kolay: [8, 10], orta: [27, 33], zor: [90, 110] }, ESKI = { kolay: [30, 60], orta: [55, 110], zor: [110, 220] };
 /** verim: [el aletleri, makineler]; gerçek oyuncu ıskalar, döner, bakınır */
 export function benzet(D = E.yeniOyun(), yaz = false, verim = [0.5, 0.72]) {
-  let kesilen = 0, t = 0, sonAlim = 0, enUzunAra = 0, alimlar = 0, yk = 0; const olay = [], kat = E.Z.kat, adim = kat > 1 ? 4 : 1;
+  let kesilen = 0, t = 0, sonAlim = 0, enUzunAra = 0, alimlar = 0, yk = 0, araYer = 0; const olay = [], kat = E.Z.kat, adim = kat > 1 ? 4 : 1;
   if (D.sezon === 1) D.para += E.kupaDeger(D, 'miras');
   while (kesilen < TUTAM && t < 3600 * 400) {
     const a = E.aletBilgi(D.alet), h = E.kesHizi(D), makine = a.tur === 'makine' || a.tur === 'arac';
@@ -27,7 +27,7 @@ export function benzet(D = E.yeniOyun(), yaz = false, verim = [0.5, 0.72]) {
     }
     // Alışveriş: sıradaki alete az kaldıysa biriktir, değilse en ucuz geliştirme
     for (let n = 0; n < 4; n++) {
-      const s = D.sahip + 1, af = s < E.ALETLER.length ? E.aletFiyat(D, s) : Infinity, al = () => { enUzunAra = Math.max(enUzunAra, t - sonAlim); sonAlim = t; alimlar++; };
+      const s = D.sahip + 1, af = s < E.ALETLER.length ? E.aletFiyat(D, s) : Infinity, al = () => { if (t - sonAlim > enUzunAra) { enUzunAra = t - sonAlim; araYer = kesilen / TUTAM; } sonAlim = t; alimlar++; };
       if (D.para >= af) { D.para -= af; D.sahip = D.alet = s; olay.push([t, E.ALETLER[s].ad, kesilen / TUTAM]); al(); continue; }
       const id = [...E.YUKSELTMELER, ...E.YARDIMCILAR].map(y => y.id).filter(i => i !== 'ekip' || E.seviye(D, 'koyun') > 1).sort((x, y) => E.maliyet(D, x) - E.maliyet(D, y))[0], m = E.maliyet(D, id);
       if (D.para >= m && (m < af * 0.22 || m < gelir * 12)) { D.para -= m; D.yuk[id] = E.seviye(D, id) + 1; al(); continue; }
@@ -37,7 +37,7 @@ export function benzet(D = E.yeniOyun(), yaz = false, verim = [0.5, 0.72]) {
   if (yaz) {
     const s = v => v < 3600 ? `${(v / 60).toFixed(1).padStart(6)} dk` : `${(v / 3600).toFixed(1).padStart(6)} sa`;
     for (const [z, ad, o] of olay) console.log(`${s(z)}  ${ad.padEnd(26)} saha ${E.yuzde(o)}`);
-    console.log(`bitiş ${s(t)}, ${alimlar} alım, iki alım arası en uzun ${(enUzunAra / 60).toFixed(1)} dk, yardımcıların payı %${(yk / TUTAM * 100).toFixed(0)}, kalan para ${E.para(D.para)}, son güç ${E.sayi(E.guc(D))}/sn, hedef ${D.hedef}, yapı ${D.yapi.length}, geliştirmeler`, JSON.stringify(D.yuk));
+    console.log(`bitiş ${s(t)}, ${alimlar} alım, iki alım arası en uzun ${(enUzunAra / 60).toFixed(1)} dk (saha ${E.yuzde(araYer)}), yardımcıların payı %${(yk / TUTAM * 100).toFixed(0)}, kalan para ${E.para(D.para)}, son güç ${E.sayi(E.guc(D))}/sn, hedef ${D.hedef}, yapı ${D.yapi.length}, geliştirmeler`, JSON.stringify(D.yuk));
   }
   return { t, olay, D };
 }
@@ -49,6 +49,7 @@ if (process.argv[1].endsWith('ekonomi.mjs')) for (const z of ['kolay', 'orta', '
   for (let s = 1; s <= 4; s++) {
     console.log(`--- ${s}. sezon`); const a = benzet(D, true); top += a.t / 3600; saat.push(+top.toFixed(1)); D = sonraki(a.D); if (s > 1) continue;
     const [en, cok] = SINIR[z]; if (top < en || top > cok) { console.error(`${z}: 1. sezon ${en}–${cok} saat olmalı, ${top.toFixed(1)}`); process.exitCode = 1; }
+    const bd = a.olay.at(-1)?.[2]; if (!(bd > 0.4 && bd < 0.65)) { console.error(`biçerdöver sahanın %${(bd * 100).toFixed(0)}'inde geldi, sezona yayılmalı`); process.exitCode = 1; }
     if (a.olay.length !== E.ALETLER.length - 1) { console.error('bütün aletler alınamadı'); process.exitCode = 1; }
   }
   console.log('sezonlarla toplam saat', saat.join(', '), 'yazan', E.Z.saat.join(', ')); if (saat.some((v, i) => Math.abs(v - E.Z.saat[i]) > E.Z.saat[i] * 0.12)) { console.error(`${z}: başta yazan süreler tutmuyor`); process.exitCode = 1; }

@@ -19,7 +19,9 @@ export const zorlukSec = (ad, kat = 2) => { const l = kat > 1 ? ZORLUKLAR : ESKI
 
 const nok = s => (EN ? s : s.replace('.', ',')); // ondalık ayırıcı
 export const ond = (v, n = 2) => nok(v.toFixed(n));
-// tur: 'nokta' nişan alınan yere, 'yay' öndeki yaya, 'misina' basılı tutunca sürekli, 'makine' yürüdükçe, 'arac' sürerek
+/** Çarpan: ikiye kadar "+%9", sonrası "×3,4" */
+export const kat = v => { if (v >= 1.9995) return '×' + ond(v, v < 10 ? 2 : v < 100 ? 1 : 0); const p = Math.round((v - 1) * 1000) / 10, y = p % 1 ? ond(p, 1) : p; return EN ? `+${y}%` : `+%${y}`; };
+// tur: 'nokta' nişan alınan yere, 'yay' nişan alınan yerdeki yaya, 'misina' basılı tutunca sürekli, 'makine' yürüdükçe, 'arac' sürerek
 export const ALETLER = [
   { id: 'tirnak', ad: t('Tırnak makası'), not: t('Her büyük iş küçük başlar.'), fiyat: 0, tur: 'nokta', r: 0.052, sure: 0.3, goz: 1.12 },
   { id: 'kagit', ad: t('Kâğıt makası'), not: t('İlkokuldan kalma, hâlâ keskin.'), fiyat: 260, tur: 'nokta', r: 0.088, sure: 0.3, goz: 1.18 },
@@ -35,8 +37,8 @@ export const ALETLER = [
 
 /** Kat kat çimde her aletin geliştirmesiz gücü (tutam/sn, orta zorluk). Makaslarınki çaplarından gelir. */
 const GUC = { orak: 100, tirpan: 122, misina: 140, itmeli: 104, motorlu: 119, traktor: 136, bicer: 165 };
-/** Uzun oyunda büyük makineler daha erken gelir, oyunun çoğu onlarla geçer */
-const FIYAT = { misina: 150000, itmeli: 330000, motorlu: 620000, traktor: 1150000, bicer: 2200000 };
+/** Uzun oyunun fiyatları: makineler sezona yayılır, biçerdöver sahanın yarısına doğru gelir. Zorda el aletleri ucuzdur, o dönem orada saatlerce sürerdi */
+const FIYAT = { misina: 150000, itmeli: 330000, motorlu: 700000, traktor: 1700000, bicer: 4500000 }, FIYAT_ZOR = { orak: 8000, tirpan: 20000, misina: 48000, itmeli: 150000, motorlu: 450000, traktor: 900000, bicer: 2700000 };
 /** Aletin seçili zorluktaki ölçüleri. yv: makinenin uzun çimin içindeki hızı (biçilmiş yerde kendi hızıyla gider) */
 export function aletBilgi(i) {
   const a = ALETLER[i], k = Z.kes, c = Z._a || (Z._a = []); if (c[i]) return c[i];
@@ -50,13 +52,13 @@ export function aletBilgi(i) {
 }
 
 const KISA = [
-  { id: 'hiz', ad: t('El çabukluğu'), not: t('Bütün aletler daha hızlı çalışır'), enCok: 12, ilk: 18, kat: 2.75, deger: l => 1 + 0.05 * l, yaz: v => t('×{} hız', ond(v)) },
-  { id: 'genislik', ad: t('Bileme'), not: t('Her kesim daha geniş alan alır'), enCok: 10, ilk: 40, kat: 3.45, deger: l => 1 + 0.035 * l, yaz: v => t('×{} genişlik', ond(v, 3)) },
+  { id: 'hiz', ad: t('El çabukluğu'), not: t('Bütün aletler daha hızlı çalışır'), enCok: 12, ilk: 18, kat: 2.75, deger: l => 1 + 0.05 * l, yaz: v => t('{} hız', kat(v)) },
+  { id: 'genislik', ad: t('Bileme'), not: t('Her kesim daha geniş alan alır'), enCok: 10, ilk: 40, kat: 3.45, deger: l => 1 + 0.035 * l, yaz: v => t('{} genişlik', kat(v)) },
   { id: 'torba', ad: t('Çim torbası'), not: t('Satmadan önce daha çok çim taşırsın'), enCok: 18, ilk: 25, kat: 2.12, deger: l => Math.round(70 * 1.8 ** l / 10) * 10, yaz: v => t('{} tutam', sayi(v / Z.alan)) },
-  { id: 'fiyat', ad: t('Pazarlık'), not: t('Her tutam daha pahalıya gider'), enCok: 20, ilk: 60, kat: 2.05, deger: l => 1.16 ** l, yaz: v => t('×{} fiyat', ond(v)) },
-  { id: 'ayak', ad: t('Krampon'), not: t('Daha hızlı yürür ve koşarsın'), enCok: 8, ilk: 50, kat: 3.3, deger: l => 1 + 0.07 * l, yaz: v => t('×{} yürüyüş', ond(v)) },
+  { id: 'fiyat', ad: t('Pazarlık'), not: t('Her tutam daha pahalıya gider'), enCok: 20, ilk: 60, kat: 2.05, deger: l => 1.16 ** l, yaz: v => t('{} fiyat', kat(v)) },
+  { id: 'ayak', ad: t('Krampon'), not: t('Daha hızlı yürür ve koşarsın'), enCok: 8, ilk: 50, kat: 3.3, deger: l => 1 + 0.07 * l, yaz: v => t('{} yürüyüş', kat(v)) },
   { id: 'altin', ad: t('Sarraf gözü'), not: t('Altın tutamlar daha değerli'), enCok: 8, ilk: 300, kat: 3.4, deger: l => 25 + 15 * l, yaz: v => t('{} kat değer', v) },
-  { id: 'ritim', ad: t('Ritim'), not: t('Durmadan kestikçe artan bonusun üst sınırı'), enCok: 8, ilk: 220, kat: 3.6, deger: l => 1.2 + 0.1 * l, yaz: v => t('en çok ×{}', ond(v)) },
+  { id: 'ritim', ad: t('Ritim'), not: t('Durmadan kestikçe artan bonusun üst sınırı'), enCok: 8, ilk: 220, kat: 3.6, deger: l => 1.2 + 0.1 * l, yaz: v => t('en çok {}', kat(v)) },
   { id: 'nokta', ad: t('Yeni alım makinesi'), not: t('Sahanın öteki kenarlarına da çim alımı kurulur'), enCok: 3, ilk: 9000, kat: 9, deger: l => 1 + l, yaz: v => t('{} makine', v) },
   { id: 'kurye', ad: t('Satış dronu'), not: t('Torba dolunca kendisi gelip satar'), enCok: 5, ilk: 160000, kat: 3.6, deger: l => l ? 16 - 3 * l : 0, yaz: v => v ? t('{} saniyede gelir', v) : t('yok') },
 ];
@@ -64,20 +66,22 @@ const KISA = [
 const KISA_Y = [
   { id: 'koyun', ad: t('Koyun'), not: t('Acele etmez ama hiç durmaz'), enCok: 8, ilk: 3200, kat: 2.25, deger: l => l, yaz: v => t('{} koyun', v), hiz: 11, r: 0.16 },
   { id: 'robot', ad: t('Robot biçici'), not: t('Düz çizgi sever'), enCok: 8, ilk: 240000, kat: 2.05, deger: l => l, yaz: v => t('{} robot', v), hiz: 45, r: 0.2 },
-  { id: 'ekip', ad: t('Ekip eğitimi'), not: t('Koyunlar ve robotlar hızlanır'), enCok: 8, ilk: 12000, kat: 3.1, deger: l => 1 + 0.2 * l, yaz: v => t('×{} hız', ond(v)) },
+  { id: 'ekip', ad: t('Ekip eğitimi'), not: t('Koyunlar ve robotlar hızlanır'), enCok: 8, ilk: 12000, kat: 3.1, deger: l => 1 + 0.2 * l, yaz: v => t('{} hız', kat(v)) },
 ];
 // Uzun oyunda aynı yol daha çok ve daha ucuz basamağa bölünür, alacak bir şey hep yakındadır
 const bol = (y, m) => ({ ...y, ek: Math.round(m * 3), enCok: Math.round(y.enCok * m), ilk: y.ilk / m, kat: y.kat ** (1 / m), deger: l => { const v = y.deger(l / m); return y.id === 'altin' ? Math.round(v) : v; } });
-const UZUN = KISA.map(y => ['nokta', 'kurye'].includes(y.id) ? y : bol(y, 4)), UZUN_Y = KISA_Y.map(y => y.id === 'ekip' ? bol(y, 4) : { ...y, hiz: y.id === 'koyun' ? 4 : 9 });
+/** Uzun oyunda torba, biçerdöverle bile sahanın yirmide birinde durur: satış ve dron sona kadar işe yarasın. 2.3'ün kayıtlarındaki fazla basamaklar sayılmaz */
+const TORBA = { ...bol({ ...KISA.find(y => y.id === 'torba'), enCok: 10, kat: 2.4 }, 4), ek: 0, tavan: 40 };
+const UZUN = KISA.map(y => y.id === 'torba' ? TORBA : ['nokta', 'kurye'].includes(y.id) ? y : bol(y, 4)), UZUN_Y = KISA_Y.map(y => y.id === 'ekip' ? bol(y, 4) : { ...y, hiz: y.id === 'koyun' ? 4 : 9 });
 export let YUKSELTMELER = UZUN, YARDIMCILAR = UZUN_Y;
 export const YARDIMCI_PAY = 0.6; // yardımcının kestiği çim aracıya gider, %60'ı sana kalır
 
 // Sezon bitince (saha %100) kazanılan kupalarla alınır.
 export const KUPALAR = [
   { id: 'miras', ad: t('Miras'), not: t('Her yeni sezonun başında harçlık gelir'), enCok: 5, deger: l => l ? 100 * 8 ** l : 0, yaz: v => `${para(v)}` },
-  { id: 'marka', ad: t('Marka değeri'), not: t('Her satış daha kârlı'), enCok: 8, deger: l => 1 + 0.4 * l, yaz: v => t('×{} fiyat', ond(v, 1)) },
-  { id: 'usta', ad: t('Usta eli'), not: t('Bütün aletler hızlanır'), enCok: 5, deger: l => 1 + 0.12 * l, yaz: v => t('×{} hız', ond(v)) },
-  { id: 'derin', ad: t('Derin cep'), not: t('Torba baştan büyük'), enCok: 5, deger: l => 2 ** l, yaz: v => t('×{} torba', v) },
+  { id: 'marka', ad: t('Marka değeri'), not: t('Her satış daha kârlı'), enCok: 8, deger: l => 1 + 0.4 * l, yaz: v => t('{} fiyat', kat(v)) },
+  { id: 'usta', ad: t('Usta eli'), not: t('Bütün aletler hızlanır'), enCok: 5, deger: l => 1 + 0.12 * l, yaz: v => t('{} hız', kat(v)) },
+  { id: 'derin', ad: t('Derin cep'), not: t('Torba baştan büyük'), enCok: 5, deger: l => Z.kat > 1 ? 1 + 0.2 * l : 2 ** l, yaz: v => t('×{} torba', Z.kat > 1 ? ond(v, 1) : v) },
   { id: 'suru', ad: t('Sadık sürü'), not: t('Sınırın üstüne, bedava gelen koyunlar'), enCok: 4, deger: l => l, yaz: v => t('{} koyun', v) },
 ];
 export const KUPA_ODUL = 4;
@@ -91,9 +95,9 @@ export const YAPILAR = [
   { id: 'fiskiye', ad: t('Fıskiyeler'), not: t('Saha kenarından düzenli aralıklarla sular'), fiyat: 40000 },
   { id: 'isik', ad: t('Işıklar'), not: t('Akşam olunca bütün projektörler sırayla yanar'), fiyat: 90000 },
   { id: 'ust', ad: t('Üst kat koltukları'), not: t('Koltuklardan yazılan yazı yeniden okunur'), fiyat: 150000 },
-  { id: 'led', ad: t('Işıklı şerit'), not: t('İki katın arasında dönen yazı'), fiyat: 300000 },
-  { id: 'skor', ad: t('Skor tabelaları'), not: t('Dört satırlık sönük tabela gider, renkli ekran gelir'), fiyat: 500000 },
-  { id: 'cati', ad: t('Çatı'), not: t('Paslı saclar ve sararmış paneller değişir'), fiyat: 900000 },
+  { id: 'led', ad: t('Işıklı şerit'), not: t('İki katın arasında dönen yazı'), fiyat: 800000 },
+  { id: 'skor', ad: t('Skor tabelaları'), not: t('Dört satırlık sönük tabela gider, renkli ekran gelir'), fiyat: 1700000 },
+  { id: 'cati', ad: t('Çatı'), not: t('Paslı saclar ve sararmış paneller değişir'), fiyat: 3600000 },
 ];
 export const YAPI_PAY = 0.03;
 
@@ -106,16 +110,16 @@ export const sezonMaliyet = n => 1.6 ** (n - 1);      // aletler de pahalanır
 
 export function yeniOyun() {
   return {
-    surum: 1, kat: Z.kat, para: 0, torba: 0, torbaDeger: 0, alet: 0, sahip: 0, yuk: {}, kupa: 0, kupaYuk: {}, sezon: 1, sezonHedef: 1,
+    surum: 1, kat: Z.kat, para: 0, torba: 0, torbaDeger: 0, alet: 0, sahip: 0, yuk: {}, kupa: 0, kupaYuk: {}, sezon: 1, sezonHedef: 1, mevsim: 0,
     zorluk: Z.id, tohum: (Math.random() * 2 ** 31) | 0, bolum: [], esya: [], esyaSezon: [], hedef: 0, ipucu: 0, yapi: [], gorev: null, gorevler: { n: 0, puan: 0 }, usta: {}, gecmis: [], bant: 1,
     ist: { kesilen: 0, kazanc: 0, sure: 0, satis: 0, altin: 0, sezonSure: 0 }, yer: null, son: 0, bitti: false,
   };
 }
 
 const bul = id => YUKSELTMELER.find(y => y.id === id) || YARDIMCILAR.find(y => y.id === id);
-export const seviye = (D, id) => D.yuk[id] || 0;
-/** Uzun oyunda her yeni sezon geliştirmelere yeni basamaklar açar */
-export const enCok = (D, y) => y.enCok + (y.ek || 0) * (D.sezon - 1);
+export const seviye = (D, id) => Math.min(D.yuk[id] || 0, bul(id)?.tavan ?? Infinity);
+/** Uzun oyunda her sezon geliştirmelere yeni basamaklar açar; ilk sezonunkiler, asıl basamaklar bitince sahanın son yarısına kalır */
+export const enCok = (D, y) => y.enCok + (y.ek || 0) * D.sezon;
 export const deger = (D, id) => bul(id).deger(seviye(D, id));
 export const kupaDeger = (D, id) => KUPALAR.find(k => k.id === id).deger(D.kupaYuk[id] || 0);
 export const yuvarla = v => { if (v < 100) return Math.round(v); const b = 10 ** (Math.floor(Math.log10(v)) - 1); return Math.round(v / b) * b; };
@@ -123,7 +127,7 @@ export function maliyet(D, id) {
   const y = bul(id), l = seviye(D, id);
   return l >= enCok(D, y) ? Infinity : yuvarla(y.ilk * y.kat ** Math.min(l, y.enCok) * 1.07 ** Math.max(0, l - y.enCok) * (Z.kat > 1 ? 1 : sezonMaliyet(D.sezon)));
 }
-export const aletFiyat = (D, i) => yuvarla((Z.kat > 1 && FIYAT[ALETLER[i].id]) || ALETLER[i].fiyat * sezonMaliyet(D.sezon));
+export const aletFiyat = (D, i) => { const id = ALETLER[i].id; return yuvarla((Z.kat > 1 && ((Z.id === 'zor' && FIYAT_ZOR[id]) || FIYAT[id])) || ALETLER[i].fiyat * sezonMaliyet(D.sezon)); };
 export const kupaMaliyet = (D, id) => { const k = KUPALAR.find(a => a.id === id), l = D.kupaYuk[id] || 0; return l >= k.enCok ? Infinity : 1 + l; };
 
 export const torbaBoy = D => Math.round(deger(D, 'torba') * kupaDeger(D, 'derin') * [1, 1, 1, 1, 1, 1, 1.5, 2, 3, 5][D.alet] / Z.alan);
@@ -149,6 +153,8 @@ export function sayi(v) {
 }
 export const tamSayi = v => tam.format(Math.floor(v));
 export const para = v => '₺' + sayi(v);
+/** Skor tabelasındaki kısa yüzde: baştaki yavaş ilerleme görünsün diye basamağı kendi ayarlar */
+export function yuzdeKisa(o) { const p = o * 100, h = o >= 1 || !o ? 0 : p < 1 ? 3 : p < 10 ? 2 : 1, k = 10 ** h, y = nok((Math.floor(p * k + 1e-9) / k).toFixed(h)); return EN ? y + '%' : '%' + y; }
 export function yuzde(o) {
   const p = o * 100, h = o >= 1 ? 0 : p < 0.1 ? 4 : p < 10 ? 3 : 2, k = 10 ** h;
   const y = nok((Math.floor(p * k + 1e-9) / k).toFixed(h)); return EN ? y + '%' : '%' + y;

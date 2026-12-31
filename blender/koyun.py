@@ -75,13 +75,13 @@ def koyun_bas(m):
 
 # ---- bacaklar: üst parça yünün içinden çıkar, alt parça diz / topuk ekleminden döner. Eklemler src/modeller.js KOYUN_BACAK ile aynı.
 def bacak_boya(P, N, yunlu):
-    z = P[:, 2]; n = S.gur(P, 40) * .5; r = karis(np.broadcast_to(KIL * .97, P.shape) * (1 + .12 * n[:, None]), KARA * 1.6, S.gecis(.10, .075, z + .03 * n)); r = karis(r, A(.055, .050, .048), S.gecis(.036, .031, z))
-    y = S.gecis(.29, .315, z) if yunlu else np.zeros(len(P)); return karis(r, yun_renk(P), y), 0, np.where(z < .034, .45, .85 + .11 * y), 0, 0
+    z = P[:, 2]; n = S.gur(P, 40) * .5; ince = S.gur(P * A(1, 1, .3), 190); r = karis(np.broadcast_to(KIL * .90, P.shape), A(.60, .50, .40), np.clip(S.gecis(.24, .10, z + .05 * n) * .75 + .30 * S.gecis(.1, .5, n + .3 * ince), 0, 1)); r = karis(r * (1 + .16 * n + .14 * ince)[:, None], KARA * 1.8, S.gecis(.135, .085, z + .045 * n + .012 * ince)); r = karis(r, A(.055, .050, .048), S.gecis(.036, .031, z))
+    y = S.gecis(.255, .285, z + .02 * n) if yunlu else np.zeros(len(P)); return karis(r, yun_renk(P), y), 0, np.where(z < .034, .45, .915 + .045 * y), 0, 0
 
 
 def ust(m, kalca, diz, r):
     m.mafsal = (0, *kalca)
-    def f(P): d = S.kapsul(P, (0, *kalca), (0, *diz), r[0], r[1]); d = S.smin(d, S.elips(P, (0, *diz), (r[2], r[2] * 1.1, .034)), .02); t = np.array(kalca) * .60 + np.array(diz) * .40; return S.smin(d, yun(S.kapsul(P, (0, *kalca), (0, *t), .070, .036), P, .7), .02)
+    def f(P): d = S.kapsul(P, (0, *kalca), (0, *diz), r[0], r[1]); d = S.smin(d, S.elips(P, (0, *diz), (r[2], r[2] * 1.1, .034)), .02); t = np.array(kalca) * .42 + np.array(diz) * .58; return S.smin(d, yun(S.kapsul(P, (0, *kalca), (0, *t), .072, .041), P, .8), .018)
     S.yont(m, f, (-.10, min(kalca[0], diz[0]) - .11, .12), (.10, max(kalca[0], diz[0]) + .11, .54), .0048, 900, lambda P, N: bacak_boya(P, N, True), False)
 
 

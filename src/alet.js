@@ -43,13 +43,14 @@ export class Alet {
       if (bas && this.bek <= 0) { if (yer < 1) { G.torbaDolu(); this.bek = 0.3; } else { S.sifirla(a.derin); G.kesildi(S.daire(o.nisan.x, o.nisan.z, r, yonKod(fx, fz), yer), o.nisan.x, o.nisan.z, true); this.bek = a.sure / h; this.p = 0.0001; G.ses.kes(a.id, G.ritimOran()); } }
       if (this.p > 0) { this.p += d * h / a.sure * 1.05; if (this.p >= 1) this.p = 0; }
     } else if (a.tur === 'yay') {
-      const r1 = a.r0 + (a.r1 - a.r0) * g, ac = a.aci * g; N.set(o.x, o.z, 0, 2); N2.set(a.r0, r1, aci, ac);
+      // yayın ortası bakılan yere gelir: merkezi oyuncunun önüne ya da arkasına kayar, biçilen alan değişmez
+      const r1 = a.r0 + (a.r1 - a.r0) * g, ac = a.aci * g, kay = Math.max(0.55, Math.hypot(o.nisan.x - o.x, o.nisan.z - o.z)) - (a.r0 + r1) / 2, mx = o.x + fx * kay, mz = o.z + fz * kay; N.set(mx, mz, 0, 2); N2.set(a.r0, r1, aci, ac);
       if (bas && this.p === 0 && this.bek <= 0) { if (yer < 1) { G.torbaDolu(); this.bek = 0.3; } else { this.p = 0.0001; this.kesti = 0; G.ses.kes(a.id, G.ritimOran()); } }
       if (this.p > 0) {
         const e = Math.min(1, this.p / 0.62); this.p += d * h / a.sure; const s = Math.min(1, this.p / 0.62), f = x => x * x * (3 - 2 * x);
         if (e < 1) { // bıçak sağdan sola giderken geçtiği dilimi biçer
-          const a1 = ac - 2 * ac * f(e), a0 = ac - 2 * ac * f(s), c = aci + (a0 + a1) / 2, uz = KAT > 1; S.sifirla(uz ? 1 : undefined); S.yay(o.x, o.z, aci, s >= 1 ? -ac : a0, a1 + (uz ? 0 : 0.02), a.r0, r1, yonKod(fx, fz), yer);
-          if (S.s.n) G.kesildi(S.s, o.x + Math.cos(c) * (a.r0 + r1) / 2, o.z + Math.sin(c) * (a.r0 + r1) / 2, true);
+          const a1 = ac - 2 * ac * f(e), a0 = ac - 2 * ac * f(s), c = aci + (a0 + a1) / 2, uz = KAT > 1; S.sifirla(uz ? 1 : undefined); S.yay(mx, mz, aci, s >= 1 ? -ac : a0, a1 + (uz ? 0 : 0.02), a.r0, r1, yonKod(fx, fz), yer);
+          if (S.s.n) G.kesildi(S.s, mx + Math.cos(c) * (a.r0 + r1) / 2, mz + Math.sin(c) * (a.r0 + r1) / 2, true);
         }
         if (this.p >= 1) this.p = 0;
       }

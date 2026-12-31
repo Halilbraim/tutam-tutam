@@ -7,7 +7,7 @@ const basla = (p, z = 'orta') => p.evaluate(z => { OYUN.test = { kayitsiz: 1 }; 
 const kutu = (p, L) => p.evaluate(L => L.map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }), L), biner = (a, c) => a[0] < c[2] && c[0] < a[2] && a[1] < c[3] && c[1] < a[3];
 const isler = [
   // Tabela, seçilen zorluğun tutam sayısını yazar
-  ...[['kolay', '3.888.000'], ['zor', '199.065.600']].map(([z, n]) => () => ortam({ en: 1100, boy: 620 }, async p => { await bekle(1300); await basla(p, z); await bekle(2200); const son = await p.evaluate('_t.at(-1)'); assert.equal(son?.[1], `${n} tutam kaldı`); console.log('tabela', z, son[1]); })),
+  ...[['kolay', '3.888.000'], ['zor', '199.065.600']].map(([z, n]) => () => ortam({ en: 1100, boy: 620 }, async p => { await bekle(1300); await basla(p, z); await p.waitForFunction(n => _t.at(-1)?.[1]?.startsWith(n), { timeout: 10000, polling: 100 }, n).catch(() => {}); const son = await p.evaluate('_t.at(-1)'); assert.equal(son?.[1], `${n} tutam kaldı`); console.log('tabela', z, son[1]); })),
   () => ortam({ en: 1536, boy: 776 }, async p => {
     await basla(p); await bekle(600);
     // Hiçbir geliştirmenin önceki ve sonraki değeri aynı görünmez

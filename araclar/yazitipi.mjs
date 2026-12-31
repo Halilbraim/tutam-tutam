@@ -1,5 +1,5 @@
 // Yazı tiplerini oyunun kullandığı harflere indirger: node_modules/@fontsource* -> src/yazi/*.woff2 + src/yazi/yazi.css
-// Arayüz Archivo'nun üç genişliğidir (Tutam, Tutam Dar, Tutam Genis); reklam panolarının her biri kendi yazı tipini kullanır.
+// Arayüz Barlow ailesidir: Yayin (metin), Yayin Etiket (düğme, ad, küçük sayı), Yayin Skor (eğik dar: iri sayı ve başlık). Stadyumun içindeki yazılar Archivo'dur (Tutam Dar, Tutam Genis); reklam panolarının her biri kendi yazı tipini kullanır.
 import subsetFont from 'subset-font';
 import { mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -10,12 +10,15 @@ const aralik = m => [...new Set(m)].map(c => 'U+' + c.codePointAt(0).toString(16
 async function ekle(aile, dosyalar, metin, eksen, agirlik = '400', tur = 'normal') {
   for (const [i, f] of dosyalar.entries()) {
     const harf = [...new Set(metin)].filter(c => EK.includes(c) === (i === 1)).join(''); if (!harf) continue;
-    const b = await subsetFont(readFileSync(kok + 'node_modules/' + f), harf, { targetFormat: 'woff2', ...(eksen ? { variationAxes: eksen } : {}) }), ad = `${aile.toLowerCase().replace(/ /g, '-')}${i ? '-ek' : ''}.woff2`; toplam += b.length; writeFileSync(cik + ad, b);
+    const b = await subsetFont(readFileSync(kok + 'node_modules/' + f), harf, { targetFormat: 'woff2', ...(eksen ? { variationAxes: eksen } : {}) }), ad = `${aile.toLowerCase().replace(/ /g, '-')}${/^Yayin/.test(aile) ? '-' + agirlik : ''}${i ? '-ek' : ''}.woff2`; toplam += b.length; writeFileSync(cik + ad, b);
     css += `@font-face { font-family: "${aile}"; src: url(./${ad}) format("woff2"); font-weight: ${agirlik}; font-style: ${tur}; font-display: block; unicode-range: ${aralik(harf)}; }\n`;
   }
 }
 const A = ['latin', 'latin-ext'].map(k => `@fontsource-variable/archivo/files/archivo-${k}-standard-normal.woff2`);
-await ekle('Tutam', A, TEMEL + EK, { wdth: 100, wght: { min: 400, max: 700 } }, '400 700');
+const barlow = (ad, tur) => ['latin', 'latin-ext'].map(k => `@fontsource/${ad}/files/${ad}-${k}-${tur}.woff2`);
+for (const w of [500, 600, 700]) await ekle('Yayin', barlow('barlow', w + '-normal'), TEMEL + EK, null, String(w));
+for (const w of [600, 700]) await ekle('Yayin Etiket', barlow('barlow-semi-condensed', w + '-normal'), TEMEL + EK, null, String(w));
+await ekle('Yayin Skor', barlow('barlow-condensed', '800-italic'), TEMEL + EK, null, '800');
 await ekle('Tutam Dar', A, TEMEL + EK, { wdth: 78, wght: { min: 500, max: 900 } }, '500 900');
 await ekle('Tutam Genis', A, TEMEL + EK, { wdth: 122, wght: { min: 600, max: 900 } }, '600 900');
 // pano yazı tipleri: yalnız o panolarda geçen harfler
