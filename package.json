@@ -2,6 +2,7 @@
     "name": "tutam-tutam",
     "private": true,
     "version": "2.3.0",
+    "license": "GPL-3.0-only",
     "type": "module",
     "description": "Stadyumun butun cimini tirnak makasiyla bicmeye baslanan 3B tarayici oyunu",
     "scripts": {

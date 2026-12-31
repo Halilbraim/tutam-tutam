@@ -3,6 +3,7 @@
     "productName": "Stadium Snip Simulator",
     "private": true,
     "version": "2.3.0",
+    "license": "GPL-3.0-only",
     "description": "Stadium Snip Simulator Windows paketi",
     "main": "ana.cjs",
     "scripts": {

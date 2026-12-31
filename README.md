@@ -87,3 +87,7 @@ npm test           # saha, ekonomi, akış, telefon ve bot testleri (sunucu aç�
 ```
 
 Kullanılanlar: [three.js](https://threejs.org) (MIT), Archivo ve panolarda Alfa Slab One, DM Serif Display, Kaushan Script, Lobster, Racing Sans One, Righteous, Russo One, Saira Extra Condensed yazı tipleri (hepsi SIL OFL 1.1). Panolardaki markalar uydurmadır. Açılış ve kapak resimleri Google Antigravity ile üretildi.
+
+## Lisans
+
+Copyright (C) 2026 Halilbraim. Oyunun kodu [GPL-3.0](LICENSE) lisansıyla açık kaynaktır: kullanabilir, değiştirebilir ve dağıtabilirsin; değiştirdiğin sürümü dağıtırsan kodunu aynı lisansla açman gerekir. Üçüncü taraf parçaların lisansları [LISANSLAR.txt](LISANSLAR.txt) içindedir.
