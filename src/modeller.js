@@ -5,7 +5,7 @@ import { Kurk } from './kurk.js';
 import { modelMesh, tekLod, MAFSAL } from './model.js';
 import { El } from './el.js';
 import { Bacak, YURU } from './yuru.js';
-import { Surucu } from './surucu.js';
+import { Kisi } from './kisi.js';
 
 const grup = (...m) => { const g = new THREE.Group(); g.add(...m); return g; };
 
@@ -26,21 +26,21 @@ camMal.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#in
 export const MAKINE = {
   itmeli(w) {
     const k = w / 0.2, t = tekerler('itmeli_teker', 0.15, w + 0.045, 0), s = parca('itmeli_silindir', 0, 0.14, 0, k), e = gidon(0.22, 1.02, 1.02);
-    return { eller: e, g: grup(parca('itmeli_tabla', 0, 0, 0, k), parca('itmeli_gidon'), s, ...t, ...e.map(q => q.g)), oyna(v, d) { yuvarla(t, v * d); s.rotation.x -= v * d * 13; } };
+    const g = grup(parca('itmeli_tabla', 0, 0, 0, k), parca('itmeli_gidon'), s, ...t, ...e.map(q => q.g)); return { eller: e, g, kisi: new Kisi(g, e, MAKINE.tel), dur: [1.47, 13], oyna(v, d) { yuvarla(t, v * d); s.rotation.x -= v * d * 13; } };
   },
   motorlu(w) {
     const t = [...tekerler('motorlu_teker', 0.12, w + 0.05, -0.30), ...tekerler('motorlu_teker', 0.12, w + 0.05, 0.30)], e = gidon(0.175, 1.03, 1.13), m = grup(parca('motorlu_tabla', 0, 0, 0, w / 0.26), parca('motorlu_govde'), ...e.map(q => q.g));
-    return { eller: e, g: grup(m, ...t), oyna(v, d, z) { yuvarla(t, v * d); m.position.y = Math.sin(z * 95) * 0.0016; } };
+    return { eller: e, g: grup(m, ...t), kisi: new Kisi(m, e, MAKINE.tel), dur: [1.57, 12], oyna(v, d, z) { yuvarla(t, v * d); m.position.y = Math.sin(z * 95) * 0.0016; } };
   },
   traktor(w) {
     const on = tekerler('traktor_tekerA', 0.22, 0.44, -0.85), ar = tekerler('traktor_tekerB', 0.345, 0.52, 0.5), e = direksiyon(0.19), d = grup(modelMesh('direksiyon'), ...e.map(q => q.g)); d.position.set(0, 1.22, -0.2); d.rotation.x = -0.75;
-    const m = grup(parca('traktor'), parca('traktor_tabla', 0, 0, 0, w / 0.4), d), sr = new Surucu(m, 'surucu_traktor', [0.180, 1.412, 0.374], [0, 1.474, 0.384], e); // yalnız dışarıdan bakınca görünür (alet.js)
-    return { surucu: sr, eller: e, g: grup(m, ...on, ...ar), oyna(v, dt, t, don) { const k = Math.max(-0.6, Math.min(0.6, don * 0.45)); yuvarla(on, v * dt, k); yuvarla(ar, v * dt); d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 70) * 0.0018; } };
+    const m = grup(parca('traktor'), parca('traktor_tabla', 0, 0, 0, w / 0.4), d), sr = new Kisi(m, e, MAKINE.tel); sr.otur({ kalca: [0.960, 0.360], egim: -2, diz: [0.225, 1.02, -0.035], bilek: [0.300, 0.555, -0.100] });
+    return { kisi: sr, eller: e, g: grup(m, ...on, ...ar), oyna(v, dt, t, don) { const k = Math.max(-0.6, Math.min(0.6, don * 0.45)); yuvarla(on, v * dt, k); yuvarla(ar, v * dt); d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 70) * 0.0018; } };
   },
   bicer(w) {
     const k = w / 0.85, on = tekerler('bicer_tekerA', 0.74, 0.84, -0.5), ar = tekerler('bicer_tekerB', 0.46, 0.7, 1.9), c = parca('bicer_dolap', 0, 0.68, -3.4, k), h = parca('bicer_helezon', 0, 0.33, -2.95, k), e = direksiyon(0.2), q = modelMesh('direksiyon'), d = grup(q, ...e.map(a => a.g)); q.scale.setScalar(1.03); d.position.set(0, 2.38, -1.02); d.rotation.x = -0.7;
     const cam = parca('bicer_cam'); cam.material = camMal; cam.renderOrder = 3;
-    const m = grup(parca('bicer'), d, cam), sr = new Surucu(m, 'surucu_bicer', [0.180, 2.631, -0.313], [0, 2.693, -0.311], e); return { surucu: sr, eller: e, g: grup(m, parca('bicer_tabla', 0, 0, 0, k), c, h, ...on, ...ar), oyna(v, dt, t, don) { yuvarla(on, v * dt); yuvarla(ar, v * dt, Math.max(-0.5, Math.min(0.5, -don * 0.5))); c.rotation.x -= (1.2 + Math.abs(v) * 1.1) * dt; h.rotation.x -= (3 + Math.abs(v) * 2.4) * dt; d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 60) * 0.0022; } };
+    const m = grup(parca('bicer'), d, cam), sr = new Kisi(m, e, MAKINE.tel); sr.otur({ kalca: [2.180, -0.270], egim: 5, diz: [0.205, 2.19, -0.690], bilek: [0.205, 1.625, -0.860], ayak: 0.1 }); return { kisi: sr, eller: e, g: grup(m, parca('bicer_tabla', 0, 0, 0, k), c, h, ...on, ...ar), oyna(v, dt, t, don) { yuvarla(on, v * dt); yuvarla(ar, v * dt, Math.max(-0.5, Math.min(0.5, -don * 0.5))); c.rotation.x -= (1.2 + Math.abs(v) * 1.1) * dt; h.rotation.x -= (3 + Math.abs(v) * 2.4) * dt; d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 60) * 0.0022; } };
   },
 };
 

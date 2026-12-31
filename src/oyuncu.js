@@ -81,8 +81,7 @@ export class Oyuncu {
     // kamera
     this.goz += (a.goz - this.goz) * Math.min(1, d * 6); this.adim += this.hiz * d * (arac ? 0.4 : 2.1); this.sars *= Math.exp(-d * 9); if (!makine && !arac || makine) { const ay = Math.floor(this.adim / Math.PI); if (ay !== this._ay && this.hiz > 0.6) G.ses.adim(Math.abs(this.x) < 57 && Math.abs(this.z) < 36, Math.min(1.3, this.hiz / 3.3)); this._ay = ay; }
     const sl = G.ayar.sallanma === false ? 0 : 1, b = (arac ? 0.006 : 0.028) * sl, az = Math.min(1, this.hiz / 3), y = this.goz + Math.sin(this.adim * 2) * b * az + Math.sin(performance.now() * 0.06) * this.sars * 0.012 * sl;
-    let kx = this.x, kz = this.z; if (a.id === 'traktor') { const [ax, az2] = this.govdeIleri; kx -= ax * 0.32; kz -= az2 * 0.32; }
-    this.k.position.set(kx, y, kz); this.k.rotation.set(this.egim - this.sars * 0.006 * sl, this.yon, Math.cos(this.adim) * 0.004 * az * sl);
+    const gz = makine || arac ? G.alet.goz(this.yon, this.egim) : null; if (gz) this.k.position.set(gz[0], gz[1] + y - this.goz, gz[2]); else this.k.position.set(this.x, y, this.z); this.k.rotation.set(this.egim - this.sars * 0.006 * sl, this.yon, Math.cos(this.adim) * 0.004 * az * sl);
     if (dis) { // bakış noktası aracın üstündedir, kamera çevresinde serbestçe döner. Duvara, kaleye ya da kulübeye gelince yaklaşır.
       const [U, H] = DIS[a.id], c = Math.cos(this.egimD), e = -Math.sin(this.egimD), [bx, bz] = this.ileri; let u = U; while (u > 2.2 && !bos(this.x - bx * c * u, H + e * u, this.z - bz * c * u)) u -= 0.2;
       this.uz = !this.uz || u < this.uz ? u : this.uz + (u - this.uz) * Math.min(1, d * 2.5); const kisa = 1 - this.uz / U, [wx, wz] = iceri(this.x - bx * c * this.uz, this.z - bz * c * this.uz); this.k.position.set(wx, Math.max(0.45, H + e * this.uz + kisa * U * 0.24 + Math.sin(this.adim * 2) * b * az), wz); this.k.rotation.set(this.egimD - kisa * 0.55, this.yon, 0);

@@ -4,6 +4,7 @@ import { aletBilgi, deger, kesHizi, Z } from './ekonomi.js';
 import { yonKod, KAT, YAMA } from './saha.js';
 import { MAKINE } from './modeller.js';
 import { EL_ALETI, OMUZ } from './el.js';
+import { GOZ } from './kisi.js';
 import { ortak } from './cim.js';
 
 /** Oyuncu tribün çatısının gölgesinde mi (0-1): cim.js golge() ile aynı hesap */
@@ -19,7 +20,7 @@ export class Alet {
     const yeni = this.i !== i; this.i = i; this.zor = Z; this.gen = g; this.a = a; this.eski = null;
     if (this.m) { this.m.g.removeFromParent(); this.m.g.traverse(o => { if (o.geometry && !o.geometry.userData.kalici) o.geometry.dispose(); }); }
     this.surucuVar = false; this.makine = a.tur === 'makine' || a.tur === 'arac';
-    this.m = this.makine ? MAKINE[a.id](a.g * g) : EL_ALETI[a.id]();
+    MAKINE.tel = !!G.tel; this.m = this.makine ? MAKINE[a.id](a.g * g) : EL_ALETI[a.id]();
     if (!this.makine) this.m.g.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = o.receiveShadow = true; }); (this.makine ? G.sahne : this.kok).add(this.m.g);
     if (yeni) { this.p = 0; this.cek = 0; this.bek = 0.25; G.oyuncu.govde = G.oyuncu.yon; }
   }
@@ -28,8 +29,13 @@ export class Alet {
   /** Dünya ışığını eldeki alete uydurur */
   isik(st) { this.gun.position.copy(st.gunes.position).normalize().multiplyScalar(3); this.gun.position.z = Math.abs(this.gun.position.z); this.gun.color.copy(st.gunes.color); this.gunG = st.gunes.intensity; this.hem.intensity = st.hem.intensity; this.el.environment = st.cevre.texture; this.el.environmentIntensity = 0.6; }
 
-  /** Aracın sürücüsü: 3. şahıs kamerada ve fotoğraf modunda görünür, sürücü gözünden bakarken gizlidir */
-  surucuGoster(d = 0) { const { G, m } = this, v = !!m?.surucu && !!(G.dis || G.kamUzak); if (v !== this.surucuVar && m?.surucu) m.surucu.goster(v); this.surucuVar = v; if (v) m.surucu.guncelle(d, G.oyuncu.don || 0); }
+  /** Makineyi kullanan karakter: araçta oturur, itilen makinenin arkasında yürür. Kendi gözünden bakarken başı çizilmez. */
+  kisiGoster(d = 0) {
+    const { G, m } = this, k = m?.kisi; this.surucuVar = !!k; if (!k) return; const o = G.oyuncu, dis = !!(G.dis || G.kamUzak), c = Math.cos(o.govde), s = Math.sin(o.govde), f = o.yon - o.govde; k.birinci(!dis);
+    if (m.dur) k.yuru(d, o.vx * c - o.vz * s, o.vx * s + o.vz * c, ...m.dur); k.guncelle(d, o.don || 0, dis ? null : Math.atan2(Math.sin(f), Math.cos(f)));
+  }
+  /** Karakterin gözü: [yerden yükseklik, oyuncunun yerinden öne uzaklık]. Göz boynun çevresinde döner: arkaya ya da aşağı bakınca beden doğru yerinde görünür. */
+  goz(yon, egim) { const k = this.m?.kisi, o = this.G.oyuncu; if (!k || k.goz[0] < 1.61 && !k.goz[1]) return null; const mo = this.a.tur === 'arac' ? 0 : this.a.on, [gx, gz] = o.govdeIleri, z = mo - k.goz[1], u = GOZ[1] + GOZ[2] * Math.max(0, -Math.sin(egim)); return [o.x + gx * z - Math.sin(yon) * u, k.goz[0], o.z + gz * z - Math.cos(yon) * u]; }
 
   guncelle(d) {
     { const o = this.G.oyuncu, h = 1 - ortak.uGolgeK.value * 1.35 * catiGolge(o.x, o.z); this.isk = (this.isk ?? h) + (h - (this.isk ?? h)) * Math.min(1, d * 5); this.gun.intensity = (this.gunG || 0) * this.isk; }
@@ -70,8 +76,7 @@ export class Alet {
       let dy = k.y - (this.ky ?? k.y); if (dy > Math.PI) dy -= 2 * Math.PI; else if (dy < -Math.PI) dy += 2 * Math.PI; const dx = k.x - (this.kx ?? k.x); this.ky = k.y; this.kx = k.x; const dd = Math.max(d, 0.004);
       this.sy = (this.sy || 0) + (sn(-dy / dd * 0.022) - (this.sy || 0)) * y; this.sx = (this.sx || 0) + (sn(-dx / dd * 0.022) - (this.sx || 0)) * y; const nf = Math.sin(this.t * 1.7) * 0.0022 * (1 - s);
       this.kok.position.set(Math.sin(o.adim) * 0.009 * s, Math.abs(Math.cos(o.adim)) * 0.010 * s - c * c * (o.oturan ? 0.6 : 0.35) + nf, 0); this.kok.visible = !(o.oturan && this.cek <= 0); this.kok.rotation.set(this.sx - c * c * 0.5 + nf * 1.5, this.sy, this.sy * 0.7 + Math.sin(o.adim) * 0.012 * s); }
-    this.surucuGoster(d); if (this.surucuVar) { this.calis = calis; G.ses.motor(a.id, calis, o.hiz, true); return; }
-    const omuz = !this.makine ? OMUZ : a.tur === 'arac' ? [0.3, a.goz - 0.5, 0.34] : [0.2, a.goz - 0.33, a.on + 0.06]; for (const e of m.eller) e.uy(omuz, this.makine ? m.g : this.kok);
+    this.kisiGoster(d); if (!this.makine) for (const e of m.eller) e.uy(OMUZ, this.kok);
     this.calis = calis; G.ses.motor(a.id, calis && !(yer < 1 && a.tur === 'misina'), o.hiz, this.makine);
   }
 }

@@ -1,6 +1,4 @@
-# Oyuncunun karakteri: traktörü ve biçerdöveri sürerken 3. şahıs kamerada görünür. İleri = +Y.
-# Siyah düğmeli ceket, içinde gri kazak, siyah pantolon ve bot; koyu, yana taranmış dalgalı saç, hafif sakal. Her kumaş ayrı yontulur: renk sınırı köşe renginden değil gerçek kenardan gelir.
-# Gövde aracın uzayındadır; baş (boyun kökü 0) ve kollar (omuz/dirsek 0, aşağı doğru) ayrı parçadır, src/surucu.js oynatır.
+# Karakterin başı (boyun kökü 0, ileri +Y): koyu, yana taranmış dalgalı saç, hafif sakal. Beden: kisi.py, oynatan: src/kisi.js
 from araclar import *
 import numpy as np
 import sdf as S
@@ -11,69 +9,6 @@ for _a, _m in dict(srAk=((.80, .77, .74), 0, .20, 0, 0), srIris=((.150, .082, .0
 
 
 def karis(a, b, t): return a * (1 - t[:, None]) + b * t[:, None]
-
-
-def kirisik(P, c, eks, s, g, r):
-    """eklemde toplanan kumaş: eklemin çevresinde, eksene dik, dalgalı kıvrımlar"""
-    Q = P - c; e = A(*eks) / np.linalg.norm(eks); t = Q @ e; u = np.linalg.norm(Q, axis=1); w = np.sin(t * s + 3.4 * S.gur(P, 15, 2.1) + 1.2 * S.gur(P, 34, 5.)); return g * (np.abs(w) ** .7 * np.sign(w)) * S.gecis(r, r * .25, u)
-
-
-def surucu(m, kalca, egim, diz, bilek):
-    """kalca: (y, z); egim: gövdenin öne yatması (derece); diz, bilek: sağ bacağın noktaları (sol aynalanır), bilek tabanın üstündedir"""
-    hy, hz = kalca; e, k = math.sin(math.radians(egim)), math.cos(math.radians(egim))
-    yerel = lambda P: np.stack([P[:, 0], (P[:, 1] - hy) * k - (P[:, 2] - hz) * e, (P[:, 2] - hz) * k + (P[:, 1] - hy) * e], 1)
-    dunya = lambda x, y, z: (x, hy + y * k + z * e, hz + z * k - y * e)
-    D, B = A(*diz), A(*bilek); H = A(.092, hy + .015, hz + .005); kaval = B + A(0, 0, .02)
-
-    def ten(L):  # ceketin altındaki beden
-        M = S.ayna(L); g = S.elips(L, (0, .006, .04), (.168, .130, .110)); g = S.smin(g, S.elips(L, (0, .026, .175), (.153, .126, .145)), .06); g = S.smin(g, S.elips(L, (0, .006, .355), (.169, .118, .150)), .07); g = S.smin(g, S.elips(M, (.070, .068, .385), (.074, .046, .058)), .05)
-        g = S.smin(g, S.kapsul(M, (.0, -.012, .540), (.135, -.006, .487), .040, .044), .05); return S.smin(g, S.kure(M, (.180, .002, .468), .062), .045)
-
-    def kazak(P):  # yakadan görünen gri kazak
-        L = yerel(P); b = S.smin(ten(L) - .003, S.kapsul(L, (0, -.002, .440), (0, -.012, .515), .088, .0600), .030); b = S.smax(b, L[:, 2] - .546 + .20 * (L[:, 1] + .012), .003); b = np.where(L[:, 1] < .0, np.maximum(b, ten(L) - .006), b); return S.smax(b - .0012 * S.gur(L, 40, 5) - .0020 * S.gur(L * A(1, 1, 1.8), 22, 2.2), .30 - L[:, 2], .004)
-
-    vy = lambda z: .56 * (z - .395)  # önü açık yakanın yarı genişliği
-    def ceket(P):
-        L = yerel(P); M = S.ayna(L); x, y, z = M[:, 0], L[:, 1], L[:, 2]; g = ten(L) - .0125 - .010 * S.gecis(.16, .02, z) - .0032 * S.gur(L * A(1, 1, 1.6), 13, 2.2) - kirisik(M, A(.150, .035, .385), (.6, .2, 1), 90, .0036, .13) - kirisik(L, A(0, .06, .12), (0, 0, 1), 72, .0042, .17)
-        on = S.gecis(.03, .06, y); g = g - .0022 * S.gecis(.0205, .0185, x) * on; g = g + on * .0014 * S.gecis(.0022, .0004, np.abs(L[:, 0] - .0190))  # düğme patı ve kenarı
-        g = g + .0013 * S.gecis(.0022, .0004, np.abs(z - .405 + .10 * x)) * (y > .02) * (x > .02)  # göğüsteki dikiş
-        ac = np.where(y > 0, vy(z) - x, -1.); return S.smax(S.smax(g, ac, .004), .022 + .020 * S.gecis(.02, .09, y) - z, .006)
-
-    def yaka(P):  # devrik gömlek yakası: boynu sarar, önde iki uca iner
-        L = yerel(P); x, y, z = L[:, 0], L[:, 1] + .010, L[:, 2]; on = S.gecis(-.02, .065, y); ust = .588 - .040 * on; t = ust - z; r = np.sqrt((x / 1.06) ** 2 + y ** 2); d = np.abs(r - .0665 - .62 * np.maximum(t, 0)) * .84 - .0042
-        alt = .040 + .030 * on; d = S.smax(d, np.maximum(z - ust, ust - alt - z), .004); return S.smax(d, np.where(y > 0, .014 + .50 * t - np.abs(x), -1.), .003)
-
-    def pantolon(P):
-        W = S.ayna(P); d = S.kapsul(W, H, D, .094, .070); d = S.smin(d, S.kapsul(W, D, kaval, .068, .061), .035); d = S.smin(d, S.elips(W, D + A(0, .004, .006), (.061, .063, .061)), .05); d = S.smin(d, S.elips(P, (0, hy - .010, hz + .005), (.170, .132, .095)), .05)
-        d = d - kirisik(W, D, D - H, 80, .0040, .17) - kirisik(W, kaval + A(0, 0, .03), D - kaval, 105, .0042, .13) - kirisik(W, H + A(0, .06, .02), D - H, 85, .0048, .13) - .0030 * S.gur(W, 13, 4.)
-        return S.smax(d, B[2] + .018 - P[:, 2], .006) - .0008 * S.gur(P, 60)
-
-    def bot(P):
-        M = S.ayna(P); t = B[2] - .095; d = S.kapsul(M, B + A(0, 0, .060), B + A(0, -.004, -.03), .040, .045); d = S.smin(d, S.kapsul(M, (B[0], B[1] - .022, t + .042), (B[0] + .012, B[1] + .140, t + .036), .041, .038), .03); d = S.smin(d, S.elips(M, (B[0] + .013, B[1] + .158, t + .036), (.045, .056, .040)), .02)
-        d = d + .0016 * np.exp(-((M[:, 1] - B[1] - .118) / .003) ** 2) - kirisik(M, B + A(0, .045, -.02), (0, .6, -1), 150, .0022, .06); return S.smax(d, t + .020 - M[:, 2], .003)
-
-    def taban(P):
-        M = S.ayna(P); t = B[2] - .095; u = np.maximum(S.kapsul(M * A(1, 1, 0), A(B[0], B[1] - .030, 0), A(B[0] + .013, B[1] + .165, 0), .0475, .0515), np.abs(M[:, 2] - t - .012) - .012); dis = (np.sin(M[:, 1] * 330) > .1) & (M[:, 2] < t + .007); return u + .004 * dis
-
-    n = lambda P, s=34: S.fbm(P, s, 3)[:, None]; en = max(.30, B[0] + .09); lo, hi = (-en, hy - .22, B[2] - .11), (en, max(D[1], B[1] + .24) + .10, hz + .62); glo, ghi = (-.27, hy - .20, hz - .10), (.27, hy + .24, hz + .62)
-    kumas = lambda c, p=.93: lambda P, N: (c * (1 + .30 * n(P) + .10 * S.gur(P, 170)[:, None]), 0, p, 0, 0)
-    S.yont(m, kazak, (-.12, hy - .16, hz + .28), (.12, hy + .24, hz + .62), .0050, 1300, kumas(GRI)); S.yont(m, ceket, glo, ghi, .0052, 8200, kumas(CEKET, .88)); S.yont(m, yaka, (-.14, hy - .20, hz + .42), (.14, hy + .20, hz + .62), .0034, 2400, kumas(CEKET * 1.12, .88)); S.yont(m, pantolon, lo, hi, .0062, 9500, kumas(PANT))
-    S.yont(m, bot, (-en, B[1] - .10, B[2] - .11), (en, B[1] + .26, B[2] + .13), .0042, 4200, lambda P, N: (BOT * (1 + .7 * n(P, 26)) * (1 - .35 * S.gecis(.06, .0, P[:, 2] - B[2] + .095))[:, None], 0, .50 + .2 * S.gur(P, 40), 0, 0)); S.yont(m, taban, (-en, B[1] - .10, B[2] - .11), (en, B[1] + .26, B[2] - .06), .0042, 1600, lambda P, N: (np.broadcast_to(TABAN, P.shape), 0, .85, 0, 0))
-    bant = lambda P: S.zincir(yerel(P), [(.062 * math.cos(a), -.012 + .058 * math.sin(a), .548 - .012 * math.sin(a)) for a in np.linspace(-.5, 2 * math.pi - .4, 13)], [.0085, .0085], 3)
-    S.yont(m, bant, (-.10, hy - .16, hz + .44), (.10, hy + .20, hz + .62), .0038, 900, lambda P, N: (GRI * (.88 + .12 * np.sin(np.arctan2(P[:, 0], P[:, 1] - hy) * 60))[:, None], 0, .95, 0, 0))
-    for z in (.372, .300, .228, .156):  # düğmeler
-        P1 = lambda y: ceket(A(*dunya(0, y, z))[None])[0]; y0 = next(y for y in np.arange(.24, .0, -.0008) if P1(y) < 0); m.silindir(.0072, .0034, dunya(0, y0 + .0008, z), (90 - egim, 0, 0), 'srDugme', 16)
-    for s in (-1, 1):  # bot bağcıkları
-        for i in range(5):
-            t = i / 4; y, z = B[1] + .050 + .058 * t, B[2] + .018 - .052 * t; m.boru([(s * (B[0] + .004) - .024, y - .006, z - .004), (s * (B[0] + .004) - .010, y + .004, z + .0055), (s * (B[0] + .004) + .010, y + .006, z + .0055), (s * (B[0] + .004) + .024, y - .003, z - .004)], .0026, 'srBag', 6)
-
-
-@model('surucu')
-def surucu_traktor(m): surucu(m, (-.36, .945), -2, (.225, .035, .985), (.315, .095, .525))
-
-
-@model('surucu')
-def surucu_bicer(m): surucu(m, (.27, 2.165), 5, (.205, .690, 2.155), (.215, .870, 1.600))
 
 
 # ---------------------------------------------------------------- baş: boyun kökü (0,0,0)
@@ -123,27 +58,3 @@ def surucu_bas(m):
         cizgi = .036 + .019 * S.gecis(.022, .058, y) - .005 * np.exp(-(x / .013) ** 2) + .0022 * S.gur(P, 95)  # alın çizgisi
         fv = np.maximum(np.abs(y - .0155) - .0085, -.024 - z); arka = np.maximum(-.050 + .9 * np.maximum(y + .030, 0) - z, y - .002 - .3 * np.maximum(z, 0)); return S.smax(d, np.minimum(np.minimum(arka, fv), cizgi - z), .0035)
     S.yont(m, sac, (-.11, -.14, .08), (.11, .13, .32), .0026, 11000, lambda P, N: (SAC * (1.35 + .9 * tel_(P) + .45 * S.gur(P, 60))[:, None], 0, .84, 0, 0))
-
-
-# ---------------------------------------------------------------- kollar: eklem (0,0,0), aşağı uzanır; ön = +Y
-def kol(m, L, r, tohum, ek, serit=()):
-    def f(P):
-        z = -P[:, 2]; t = np.clip(z / L, 0, 1); R = np.interp(t, np.linspace(0, 1, len(r)), r); d = np.maximum(np.linalg.norm(P[:, :2], axis=1) - R, 0) ** 2 + np.maximum(np.maximum(-z, z - L), 0) ** 2; ic = np.linalg.norm(P[:, :2], axis=1) - R
-        d = np.where((z < 0) | (z > L), np.sqrt(np.maximum(np.linalg.norm(P[:, :2], axis=1), 0) ** 2 + np.maximum(np.maximum(-z, z - L), 0) ** 2) - R, ic); d = d - .0030 * S.gur(P * A(1, 1, .8), 17, tohum)
-        for c, s, g, u in ek: d = d - kirisik(P, A(0, 0, -c), (.25, .15, 1), s, g, u)
-        return d
-    return f
-
-
-@model('surucu')
-def surucu_ust(m):
-    m.mafsal = (0, 0, 0); f = kol(m, .285, [.070, .066, .060, .057, .056], 3.1, ((.0, 78, .0032, .09), (.285, 95, .0060, .15)))
-    S.yont(m, f, (-.09, -.09, -.36), (.09, .09, .09), .0052, 2600, lambda P, N: (CEKET * (1 + .30 * S.fbm(P, 34, 3))[:, None], 0, .88, 0, 0))
-
-
-@model('surucu')
-def surucu_on(m):  # ceket kolu, düğmeli manşet, içinden gri kazağın lastiği
-    m.mafsal = (0, 0, 0); f = kol(m, .200, [.0575, .0565, .0530, .0485, .0450], 8.4, ((.0, 95, .0054, .13), (.185, 120, .0044, .09))); c = lambda P, N: (CEKET * (1 + .30 * S.fbm(P, 34, 3))[:, None], 0, .88, 0, 0)
-    S.yont(m, lambda P: S.smax(f(P), -.206 - P[:, 2], .003), (-.08, -.08, -.28), (.08, .08, .08), .0046, 2800, c)
-    S.yont(m, lambda P: S.smax(np.linalg.norm(P[:, :2], axis=1) - .0455 + .0012 * np.exp(-((np.abs(P[:, 2] + .2140) - .0150) / .0012) ** 2), np.abs(P[:, 2] + .2140) - .0190, .003), (-.06, -.06, -.25), (.06, .06, -.18), .0030, 1100, c); m.silindir(.0062, .0040, (0, .0462, -.214), (90, 0, 0), 'srDugme', 14)
-    man = lambda P: np.maximum(np.linalg.norm(P[:, :2], axis=1) - .0385 - .0016 * np.cos(np.arctan2(P[:, 0], P[:, 1]) * 26), np.abs(P[:, 2] + .2330) - .0150); S.yont(m, man, (-.06, -.06, -.26), (.06, .06, -.20), .0026, 1100, lambda P, N: (GRI * (.86 + .14 * np.cos(np.arctan2(P[:, 0], P[:, 1]) * 26))[:, None], 0, .95, 0, 0))

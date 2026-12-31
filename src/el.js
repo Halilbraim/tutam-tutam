@@ -46,7 +46,8 @@ const BOYA = `
     vec3 ipl = mix(uTakimB, uTakimA, clamp(b1 + b2, 0., 1.)), lr = mix(uTakimA, uTakimB, step(.1085, kS) + step(kS, .0765)); float rb = .5 + .5 * cos(ka * 44.);
     mr = mix(ipl * (.70 + .46 * il), lr * (.42 + .62 * rb) * (.88 + .16 * il), lst); mr *= 1. + (d3.b - .5) * .20 + (elG(vNes * 900.) - .5) * .12 * yak; // iplik tüyü
     elY = mix(.00026 * il, .0009 * rb + .0001 * il, lst); mPuruz = .96; mr *= mix(1., .34, smoothstep(.0, .85, cuk) * (1. - lst)) * (1. + .16 * max(kat, 0.) * 2.); mr *= smoothstep(.0690, .0790, kS) * .55 + .45; mr *= .60 + .40 * smoothstep(.1170, .1230, kS) * (1. - lst) + .40 * lst; mr *= .6 + .4 * smoothstep(.15, .85, vR.a);
-  }`;const KABART = `vec3 eX = dFdx(-vViewPosition), eYy = dFdy(-vViewPosition); float hX = dFdx(elY), hY = dFdy(elY); vec3 r1 = cross(eYy, normal), r2 = cross(normal, eX); float dt = dot(eX, r1);
+  }`;
+export const KABART = `vec3 eX = dFdx(-vViewPosition), eYy = dFdy(-vViewPosition); float hX = dFdx(elY), hY = dFdy(elY); vec3 r1 = cross(eYy, normal), r2 = cross(normal, eX); float dt = dot(eX, r1);
   normal = normalize(abs(dt) * normal - sign(dt) * (clamp(hX, -.0006, .0006) * r1 + clamp(hY, -.0006, .0006) * r2));`;
 
 const _q = new THREE.Quaternion(), _q0 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _v = V(), _d = V();

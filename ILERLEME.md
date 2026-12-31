@@ -11,7 +11,7 @@ Durum: `[x]` bitti, `[~]` sürüyor, `[ ]` bekliyor. Fotoğraflar `C:\Projeler\t
 - [x] 5. 3D modeller uzaktan bozuluyor (foto 181337)
 - [x] 6. Çim çizimi bozuk (foto 181604, 184507)
 - [x] 7. Koyunların ve robotların içinden geçilmesin
-- [ ] 8. 7-10. aletlerde 1. şahısta beden (foto 183226, 183309)
+- [x] 8. 7-10. aletlerde 1. şahısta beden (foto 183226, 183309)
 - [ ] 9. Aslan pankartı (foto 181422)
 - [ ] 10. Hareketli tabelaların bazıları değişmiyor (foto 184950?)
 
