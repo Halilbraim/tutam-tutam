@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { aletBilgi, deger, kesHizi } from './ekonomi.js';
 import { IC, MAKINELER, ENGEL, KALE_DUVAR, TUNEL_BLOK, itele } from './stadyum.js';
 import { SAHA } from './saha.js';
+import { adimBoy } from './kisi.js';
 
 /** Araçta 3. şahıs kamera: [uzaklık, bakılan noktanın yerden yüksekliği] */
 const DIS = { traktor: [4.6, 1.4], bicer: [9.6, 2.6] };
@@ -82,8 +83,8 @@ export class Oyuncu {
     if (makine || arac) this.carp(a, d); for (let i = 0; i < G.makineSay(); i++) itele(this, ...MAKINELER[i], 3.1, 0.75, -0.35); for (const e of ENGEL) if (Math.abs(e[0] - this.x) + Math.abs(e[1] - this.z) < 8) itele(this, ...e);
     if (Math.abs(this.x) > 50 && Math.abs(this.z) < 6) { const s = this.x < 0 ? 0 : 1; if (G.stad.kale[s].userData.y < 1.2) for (const e of KALE_DUVAR[s]) itele(this, ...e); }
     // kamera
-    this.goz += (a.goz - this.goz) * Math.min(1, d * 6); this.adim += this.hiz * d * (arac ? 0.4 : 2.1); this.sars *= Math.exp(-d * 9); if (!makine && !arac || makine) { const ay = Math.floor(this.adim / Math.PI); if (ay !== this._ay && this.hiz > 0.6) G.ses.adim(Math.abs(this.x) < 57 && Math.abs(this.z) < 36, Math.min(1.3, this.hiz / 3.3)); this._ay = ay; }
-    const sl = G.ayar.sallanma === false ? 0 : 1, b = (arac ? 0.006 : 0.028) * sl, az = Math.min(1, this.hiz / 3), y = this.goz + Math.sin(this.adim * 2) * b * az + Math.sin(performance.now() * 0.06) * this.sars * 0.012 * sl;
+    this.goz += (a.goz - this.goz) * Math.min(1, d * 6); this.adim += this.hiz * d * (arac ? 0.4 : 2 * Math.PI / adimBoy(this.hiz)); /* karakterin ayağı yere değdiği an π'nin katıdır */ this.sars *= Math.exp(-d * 9); if (!makine && !arac || makine) { const ay = Math.floor(this.adim / Math.PI); if (ay !== this._ay && this.hiz > 0.6) G.ses.adim(Math.abs(this.x) < 57 && Math.abs(this.z) < 36, Math.min(1.3, this.hiz / 3.3)); this._ay = ay; }
+    const sl = G.ayar.sallanma === false ? 0 : 1, b = (arac ? 0.006 : 0.028) * sl, az = Math.min(1, this.hiz / 3), y = this.goz - Math.cos(this.adim * 2) * b * az + Math.sin(performance.now() * 0.06) * this.sars * 0.012 * sl;
     const gz = makine || arac ? G.alet.goz(this.yon, this.egim) : null; if (gz) this.k.position.set(gz[0], gz[1] + y - this.goz, gz[2]); else this.k.position.set(this.x, y, this.z); this.k.rotation.set(this.egim - this.sars * 0.006 * sl, this.yon, Math.cos(this.adim) * 0.004 * az * sl);
     if (dis) { // bakış noktası aracın üstündedir, kamera çevresinde serbestçe döner. Duvara, kaleye ya da kulübeye gelince yaklaşır.
       const [U, H] = DIS[a.id], c = Math.cos(this.egimD), e = -Math.sin(this.egimD), [bx, bz] = this.ileri; let u = U; while (u > 2.2 && !bos(this.x - bx * c * u, H + e * u, this.z - bz * c * u)) u -= 0.2;

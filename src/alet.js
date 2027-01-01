@@ -4,11 +4,14 @@ import { aletBilgi, deger, kesHizi, Z } from './ekonomi.js';
 import { yonKod, KAT, YAMA } from './saha.js';
 import { MAKINE } from './modeller.js';
 import { EL_ALETI, OMUZ } from './el.js';
-import { GOZ } from './kisi.js';
+import { GOZ, Kisi } from './kisi.js';
 import { ortak } from './cim.js';
 
 /** Oyuncu tribün çatısının gölgesinde mi (0-1): cim.js golge() ile aynı hesap */
 function catiGolge(x, z) { const g = ortak.uGunes.value, k = 23 / g.y, qx = Math.abs(x + g.x * k) - 74 + 26, qz = Math.abs(z + g.z * k) - 52 + 26, d = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - 26, t = Math.max(0, Math.min(1, (d + 1.5) / 3)); return t * t * (3 - 2 * t); }
+
+/** Dışarıdan görünen karakterin elindeki alet: göze göre [y, z, aşağı eğimi (rad), x, gövdenin dönüşü]. Kendi gözünden bakarken alet ayrıca, kameraya göre çizilir. */
+const DUNYADA = { tirnak: [-0.30, 0.02, -0.55], kagit: [-0.30, 0.02, -0.55], cim: [-0.22, 0.06, -0.62], orak: [-0.24, 0.02, -0.55], tirpan: [-0.12, 0.30, -0.56, -0.26, -0.5], misina: [-0.30, 0.48, -0.43, -0.20, -0.45] }, sar = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** Egzozun ağzı (yana, yukarı, öne; m), dumanın boyu ve saniyedeki nefes sayısı */
 const EGZOZ = { motorlu: [0.22, 0.36, 0.05, 0.10, 5], traktor: [0.40, 1.06, 0.42, 0.13, 7], bicer: [-0.5, 3.32, -2.2, 0.24, 9] };
@@ -17,14 +20,16 @@ export class Alet {
   constructor(G) {
     this.G = G; this.el = new THREE.Scene(); this.kam = new THREE.PerspectiveCamera(58, 1, 0.01, 10); this.i = -1; this.t = 0; this.p = 0; this.bek = 0; this.butce = 0; this.dir = 1;
     this.gun = new THREE.DirectionalLight(0xffffff, 2.4); this.hem = new THREE.HemisphereLight(0xe6f0ff, 0x6b7d4a, 1.9); this.el.add(this.gun, this.hem); this.kok = new THREE.Group(); this.el.add(this.kok); this.eski = null;
+    { const g = new THREE.Group(), dk = new THREE.Group(); g.add(dk); g.visible = false; G.sahne.add(g); this.yaya = { g, dk, k: new Kisi(g, [], !!G.tel), yon: 0, don: 0 }; } // yürüyen karakter: gözünden bakınca bedeni, dışarıdan bakınca elinde aletiyle
   }
   kur() {
     const { G } = this, i = G.D.alet, a = aletBilgi(i), g = deger(G.D, 'genislik'); if (this.i === i && this.gen === g && this.zor === Z) return;
     const yeni = this.i !== i; this.i = i; this.zor = Z; this.gen = g; this.a = a; this.eski = null;
     if (this.m) { this.m.g.removeFromParent(); this.m.g.traverse(o => { if (o.geometry && !o.geometry.userData.kalici) o.geometry.dispose(); }); }
-    this.surucuVar = false; this.makine = a.tur === 'makine' || a.tur === 'arac';
+    this.makine = a.tur === 'makine' || a.tur === 'arac';
     MAKINE.tel = !!G.tel; this.m = this.makine ? MAKINE[a.id](a.g * g) : EL_ALETI[a.id]();
     if (!this.makine) this.m.g.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = o.receiveShadow = true; }); (this.makine ? G.sahne : this.kok).add(this.m.g);
+    this.dm?.g.removeFromParent(); this.dm = null; if (!this.makine && !G.tel) { this.dm = EL_ALETI[a.id](); for (const e of this.dm.eller) e.kes(0.062); this.yaya.dk.add(this.dm.g); } this.yaya.k.eller = this.dm?.eller || [];
     if (yeni) { this.p = 0; this.cek = 0; this.bek = 0.25; G.oyuncu.govde = G.oyuncu.yon; }
   }
   /** Eldeki aletin kendi üstüne düşen gölgesi */
@@ -34,9 +39,22 @@ export class Alet {
 
   /** Makineyi kullanan karakter: araçta oturur, itilen makinenin arkasında yürür. Kendi gözünden bakarken başı çizilmez. */
   kisiGoster(d = 0) {
-    const { G, m } = this, k = m?.kisi; this.surucuVar = !!k; if (!k) return; const o = G.oyuncu, dis = !!(G.dis || G.kamUzak), c = Math.cos(o.govde), s = Math.sin(o.govde), f = o.yon - o.govde; k.birinci(!dis);
-    if (m.dur) k.yuru(d, o.vx * c - o.vz * s, o.vx * s + o.vz * c, ...m.dur); k.guncelle(d, o.don || 0, dis ? null : Math.atan2(Math.sin(f), Math.cos(f)));
+    const { G, m } = this, k = m?.kisi, o = G.oyuncu, gorunur = G.basladi && ['oyun', 'panel', 'menu', 'son', 'foto'].includes(G.kip), dis = !!(G.dis || G.kamUzak), c = Math.cos(o.govde), s = Math.sin(o.govde), f = o.yon - o.govde, sevinir = G.kip === 'son' && !G.kapali; this.yaya.g.visible = gorunur && (!k || sevinir); if (k) { k.g.visible = !sevinir; for (const e of k.eller) e.g.visible = !sevinir; }
+    if (sevinir) return this.sevin(d); if (!k) { if (gorunur) this.yayaGoster(d, dis); return; } k.birinci(!dis);
+    if (m.dur) k.yuru(d, o.vx * c - o.vz * s, o.vx * s + o.vz * c, ...m.dur, o.adim / (2 * Math.PI) % 1); k.guncelle(d, o.don || 0, dis ? null : sar(f));
   }
+  /** Elinde aletle yürüyen karakter. Alçak aletlerde eğilir ve çömelir; kameranın yeri göz olacak biçimde yerleşir. */
+  yayaGoster(d, dis) {
+    const { G, yaya: Y } = this, o = G.oyuncu, K = Y.k, a = this.a, egim = o.egim, ilk = !Y.var; Y.var = true; let f = sar(o.yon - Y.yon); if (ilk || Math.hypot(o.x - Y.g.position.x, o.z - Y.g.position.z) > 4) { Y.yon = o.yon; f = 0; }
+    Y.don = o.hiz > 0.25 ? 0 : Math.abs(f) > 0.75 ? 1 : Math.abs(f) < 0.10 ? 0 : Y.don; if (o.hiz > 0.25 || Y.don || o.oturan) Y.yon = sar(Y.yon + f * Math.min(1, d * (o.hiz > 0.25 ? 9 : 5))); f = sar(o.yon - Y.yon); // dururken önce baş döner, sonra ayaklar
+    const E = o.goz, u = GOZ[1] + GOZ[2] * Math.max(0, -Math.sin(egim)) * (dis ? 0 : 1), sn = Math.sin(Y.yon), cs = Math.cos(Y.yon); Y.g.position.set(o.x + Math.sin(o.yon) * u, 0, o.z + Math.cos(o.yon) * u); Y.g.rotation.y = Y.yon; K.oturmus = !!o.oturan;
+    if (o.oturan) { const y = E - GOZ[0] - 0.53, z = -0.05; K.otur({ kalca: [y, z], egim: -5, diz: [0.125, y + 0.05, z - 0.42], bilek: [0.125, Math.max(0.1, y - 0.37), z - 0.43] }); }
+    else { const e = Math.max(2, Math.min(44, (1.62 - E) * 112)), r = e * Math.PI / 180; K.yuru(d, o.vx * cs - o.vz * sn, o.vx * sn + o.vz * cs, Math.sin(r) * 0.53 + 0.01, e, o.adim / (2 * Math.PI) % 1, E - GOZ[0] - 0.53 * Math.cos(r), Math.sin(r) * 0.26, Y.don); }
+    const D = DUNYADA[a.id], dm = this.dm; if (dm && D) { Y.dk.visible = !o.oturan; Y.dk.position.set(D[3] || 0, Math.min(E, 1.62) + D[0], D[1] - GOZ[1]); K.burk = dis && !o.oturan && D[4] || 0; Y.dk.rotation.set(D[2], f * 0.6, 0, 'YXZ'); dm.oyna(this.p, this.t, this.calis); Y.dk.updateMatrixWorld(true); } K.eller = o.oturan || !dm ? [] : dm.eller;
+    K.basE = Math.max(-0.5, Math.min(0.5, egim * 0.5 + 0.2)); K.sev = Math.max(0, K.sev - d * 3); K.guncelle(d, 0, dis ? null : f); K.birinci(!dis, Y.dk); if (G.tel) for (const i of [0, 1]) for (const q of [K.ust[i], K.on[i], K.acik?.[i].g]) if (q) q.visible = dis; // telefonda ekran dar: kollar yalnız aletle çizilir
+  }
+  /** Saha bitince karakter kupanın yanında sevinir, yüzü kameraya döner */
+  sevin(d) { const { G, yaya: Y } = this, K = Y.k, k = G.kam.position; Y.g.position.set(1.75, 0, 1.15); const h = Math.atan2(Y.g.position.x - k.x, Y.g.position.z - k.z); if (!Y.sev) { Y.sev = true; Y.yon = h; } Y.yon = sar(Y.yon + sar(h - Y.yon) * Math.min(1, d * 1.5)); Y.g.rotation.y = Y.yon; Y.dk.visible = false; Y.var = false; K.eller = []; K.oturmus = false; K.basE = K.burk = 0; K.sev += ((Math.sin(K.t * 0.5) > -0.55 ? 1 : 0.12) - K.sev) * Math.min(1, d * 3); K.yuru(d, 0, 0, 0, 0); K.guncelle(d, 0, null); K.birinci(false, Y.dk); }
   /** Karakterin gözü: [yerden yükseklik, oyuncunun yerinden öne uzaklık]. Göz boynun çevresinde döner: arkaya ya da aşağı bakınca beden doğru yerinde görünür. */
   goz(yon, egim) { const k = this.m?.kisi, o = this.G.oyuncu; if (!k || k.goz[0] < 1.61 && !k.goz[1]) return null; const mo = this.a.tur === 'arac' ? 0 : this.a.on, [gx, gz] = o.govdeIleri, z = mo - k.goz[1], u = GOZ[1] + GOZ[2] * Math.max(0, -Math.sin(egim)); return [o.x + gx * z - Math.sin(yon) * u, k.goz[0], o.z + gz * z - Math.cos(yon) * u]; }
 

@@ -194,3 +194,23 @@ def makas_eklem(Q): return yakini(Q, [(.0215, .0305, .086), (.0425, .0265, .086)
 
 @model('el')
 def el_makas(m): yap(m, makasel, (-.062, -.055, .015), (.130, .115, .862), makas_kol, makas_alan, lambda Q: gecis(.0, .018, Q[:, 0]) * gecis(.158, .112, Q[:, 2]), lambda Q: gecis(.004, -.026, Q[:, 0]) * (Q[:, 2] < .19), 22000, makas_eklem, makas_uc)
+
+
+def serbest(Q):
+    """aşağı sarkan gevşek el: avuç -y'ye bakar, parmaklar hafif kıvrık, başparmak yanda (-x)"""
+    X = [-.0300, -.0102, .0098, .0285]; bog = [(X[0], .002, -.0830), (X[1], .005, -.0870), (X[2], .003, -.0830), (X[3], -.003, -.0740)]; d = avuc(Q, [(x * .62, .0, -.018) for x in X], bog, .0130, .013)
+    for b in bog: d = smin(d, elips(Q, (b[0], b[1] + .0020, b[2]), (.0104, .0120, .0126)), .0055)
+    d = smin(d, elips(Q, (-.0240, -.006, -.040), (.0170, .0155, .030)), .010); d = smin(d, elips(Q, (.0230, -.008, -.042), (.0150, .0135, .030)), .010); p = np.full(len(Q), 1e9, dtype=np.float32)
+    for i, b in enumerate(bog):
+        n = [V(*b)]; a = .24 + .07 * i; yan = (-.05, 0, .03, .08)[i]
+        for L, art in ((.0430, .0), (.0265, .42 + .06 * i), (.0200, .34)): a += art; n.append(n[-1] + V(math.sin(yan), -math.sin(a) * math.cos(yan), -math.cos(a) * math.cos(yan)) * L * BOY4[i])
+        p = smin(p, parmak(Q, [tuple(q) for q in n], [R4[i] * 1.12, R4[i] * 1.03, R4[i] * .95, R4[i] * .86], (1, 0, 0)), .0009)
+    d = smin(d, p, .0060); d = smin(d, parmak(Q, BASS, [.0152, .0126, .0114, .0098], (.3, 1, .2), .006, .84), .0070); return smin(deri(Q, d, .5), kol(cerceve(Q, (0, 0, 0), 0), 0), .006)
+
+
+BASS = [(-.0180, -.004, -.0260), (-.0400, -.0140, -.0480), (-.0470, -.0230, -.0760), (-.0455, -.0330, -.0980)]
+def serbest_alan(Q, N): d = N @ N_(V(.0, .9, -.15)); return .5 + np.minimum((d - .35) * .5, (Q[:, 2] + .124) / .03)
+
+
+@model('el')
+def el_acik(m): yap(m, serbest, (-.085, -.085, -.19), (.085, .075, .12), lambda Q: cerceve(Q, (0, 0, 0), 0), serbest_alan, SIFIR, SIFIR, 9000, lambda Q: yakini(Q, [(-.030, .002, -.083), (-.010, .005, -.087), (.010, .003, -.083), (.0285, -.003, -.074), (-.040, -.014, -.048)], .009, .022), lambda Q: gecis(-.115, -.145, Q[:, 2]))

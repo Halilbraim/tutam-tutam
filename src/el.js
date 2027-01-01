@@ -4,10 +4,12 @@ import * as THREE from 'three';
 import { modelGeo, modelMalzeme, modelMesh, ESKI } from './model.js';
 
 const V = (...a) => new THREE.Vector3(...a), EGIK = 22 * Math.PI / 180;
-const YUMRUK = { p: V(0.022, -0.002 - 0.034 * Math.sin(EGIK), 0.046 + 0.034 * Math.cos(EGIK)), e: V(0, -Math.sin(EGIK), Math.cos(EGIK)) }, BILEK = { el_yumruk: YUMRUK, el_tirnak: YUMRUK, el_makas: { p: V(0.04, 0.029, 0.205), e: V(0, 0, 1) } };
+const YUMRUK = { p: V(0.022, -0.002 - 0.034 * Math.sin(EGIK), 0.046 + 0.034 * Math.cos(EGIK)), e: V(0, -Math.sin(EGIK), Math.cos(EGIK)) }, BILEK = { el_yumruk: YUMRUK, el_tirnak: YUMRUK, el_makas: { p: V(0.04, 0.029, 0.205), e: V(0, 0, 1) }, el_acik: { p: V(0, 0, 0), e: V(0, 0, 1) } };
+/** Eldivenden sonraki kol karakterin giysisidir (kisi.js gorunumSec). uKolT: 0 örgü, 1 dokuma, 2 çıplak kol, 3 kareli */
+export const kolU = { uKolT: { value: 1 }, uKolA: { value: new THREE.Color('#39383c') }, uKolB: { value: new THREE.Color('#a3a3a6') }, uTenE: { value: new THREE.Color('#d9a281') } };
 
-const KOSE = 'uniform mat4 uKA, uKB; uniform mat3 uBil; uniform float uUz, uKes; uniform vec3 uBp, uEks;\n';
-const DOKU = `uniform vec3 uBp, uEks; uniform float uEl;
+const KOSE = 'uniform mat4 uKA, uKB; uniform mat3 uBil; uniform float uUz, uKes; uniform vec3 uBp, uEks; uniform float uKolT;\n';
+const DOKU = `uniform vec3 uBp, uEks, uKolA, uKolB, uTenE; uniform float uEl, uKolT;
 float elH(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float elG(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec2 e = vec2(0, 1);
   return mix(mix(mix(elH(i), elH(i + e.yxx), f.x), mix(elH(i + e.xyx), elH(i + e.yyx), f.x), f.y), mix(mix(elH(i + e.xxy), elH(i + e.yxy), f.x), mix(elH(i + e.xyy), elH(i + 1.), f.x), f.y), f.z); }
@@ -40,12 +42,20 @@ const BOYA = `
     if (kS > -.004) { float ft = .5 + .5 * cos(ka * 34.); c *= mix(1., .52 + .60 * ft, bil * (1. - smoothstep(.0625, .0632, kS))); elY += bil * .0005 * ft; float ag = smoothstep(.0632, .0632 + px, kS), bd = .5 + .5 * sin(ka * 95. + kS * 1500.); c = mix(c, uTakimA * (.45 + .55 * bd) * .85, ag); elY = mix(elY, .0006 * bd, ag); }
     mr = c;
   } else {
-    // forma kolu: 1x1 lastik, sonra düz örgü; her ilmek bir "V"
+    if (uKolT > 1.5 && uKolT < 2.5) { // çıplak kol
+      float g1 = elG(vNes * 46.), g2 = elG(vNes * 620.), g3 = elG(vNes * 1500.), kn = pow(1. - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0., 1.), 3.), tl = smoothstep(.80, .93, elG(vec3(ka * 90., kS * 240., 2.))) * (1. - smoothstep(.6, 1.6, abs(ka))); mr = uTenE * (.90 + .18 * g1) * (1. + kn * vec3(.34, .12, .08)); mr *= 1. - .22 * tl * yak; mr *= mix(vec3(.62, .50, .46), vec3(1.), smoothstep(.0700, .0860, kS)); mPuruz = .54 + .10 * (g3 - .5); elY = (.00012 * g2 + .00006 * g3) * yak;
+    } else if (uKolT > .5) { // dokuma kol: manşet, sonra çapraz dimi; gömlekte kareli
+      float ms = 1. - smoothstep(.1140, .1160, kS), g1 = elG(vNes * 21.), g2 = elG(vNes * 88. + 3.), d = ka * 30. + kS * 620., ork = 1. - smoothstep(.25, .7, px * 620.), tw = mix(.5, .5 + .5 * sin(d * 6.2832), ork), dk = (1. - smoothstep(.0004, .0009, abs(kS - .1105))) + (1. - smoothstep(.0004, .0009, abs(kS - .0790))); vec3 kc = uKolA;
+      if (uKolT > 2.5) { vec2 k = vec2(ka * .052, kS) / .060, fk = min(fwidth(k), vec2(.3)) + .03, q = abs(fract(k) - .5), bn = smoothstep(.25 - fk, .25 + fk, q), nc = 1. - smoothstep(vec2(.02), .02 + fk, abs(q - .12)); kc = mix(uKolA, uKolB, .5 * bn.x + .5 * bn.y); kc = mix(kc, uKolA * 1.6 + .10, .45 * max(nc.x, nc.y)); }
+      mr = kc * (.84 + .20 * tw) * (.86 + .22 * g1 + .10 * g2) * (1. - .35 * dk * (.5 + .5 * sin(ka * 120.))); mr += kc * .10 * smoothstep(.62, .9, g2) * yak; elY = .00018 * tw * ork + .0005 * g2 * yak - .0004 * dk; mPuruz = .90; mr *= mix(1., .34, smoothstep(.0, .85, cuk) * (1. - ms)) * (1. + .32 * max(kat, 0.)); mr *= smoothstep(.0690, .0790, kS) * .55 + .45; mr *= .60 + .40 * smoothstep(.1170, .1230, kS) * (1. - ms) + .40 * ms; mr *= .6 + .4 * smoothstep(.15, .85, vR.a);
+    } else {
+    // örgü kol: 1x1 lastik, sonra düz örgü; her ilmek bir "V"
     float lst = 1. - smoothstep(.1150, .1162, kS), kb = kS + kat * .004, b1 = smoothstep(.148, .1484, kb) - smoothstep(.168, .1684, kb), b2 = smoothstep(.180, .1804, kb) - smoothstep(.200, .2004, kb);
     float sut = ka * 34., v = abs(fract(sut) - .5), ork = 1. - smoothstep(.25, .75, max(fwidth(kS * 520.), fwidth(ka * 34.) * step(fwidth(ka), 1.))), sr = kS * 520. + v * 1.7, il = mix(.5, .5 + .5 * sin(sr * 6.2832), ork) * mix(1., 1. - .75 * smoothstep(.30, .5, v), ork);
-    vec3 ipl = mix(uTakimB, uTakimA, clamp(b1 + b2, 0., 1.)), lr = mix(uTakimA, uTakimB, step(.1085, kS) + step(kS, .0765)); float rb = .5 + .5 * cos(ka * 44.);
+    vec3 ipl = mix(uKolA, uKolB, clamp(b1 + b2, 0., 1.)), lr = mix(uKolB, uKolA, step(.1085, kS) + step(kS, .0765)); float rb = .5 + .5 * cos(ka * 44.);
     mr = mix(ipl * (.70 + .46 * il), lr * (.42 + .62 * rb) * (.88 + .16 * il), lst); mr *= 1. + (d3.b - .5) * .20 + (elG(vNes * 900.) - .5) * .12 * yak; // iplik tüyü
     elY = mix(.00026 * il, .0009 * rb + .0001 * il, lst); mPuruz = .96; mr *= mix(1., .34, smoothstep(.0, .85, cuk) * (1. - lst)) * (1. + .16 * max(kat, 0.) * 2.); mr *= smoothstep(.0690, .0790, kS) * .55 + .45; mr *= .60 + .40 * smoothstep(.1170, .1230, kS) * (1. - lst) + .40 * lst; mr *= .6 + .4 * smoothstep(.15, .85, vR.a);
+    }
   }`;
 export const KABART = `vec3 eX = dFdx(-vViewPosition), eYy = dFdy(-vViewPosition); float hX = dFdx(elY), hY = dFdy(elY); vec3 r1 = cross(eYy, normal), r2 = cross(normal, eX); float dt = dot(eX, r1);
   normal = normalize(abs(dt) * normal - sign(dt) * (clamp(hX, -.0006, .0006) * r1 + clamp(hY, -.0006, .0006) * r2));`;
@@ -54,10 +64,10 @@ const _q = new THREE.Quaternion(), _q0 = new THREE.Quaternion(), _m = new THREE.
 /** Bir el. Sağ el olarak modellenir; `sol` aynalar. */
 export class El {
   constructor(ad = 'el_yumruk', sol = false) {
-    const b = this.b = BILEK[ad], u = this.u = { uKA: { value: new THREE.Matrix4() }, uKB: { value: new THREE.Matrix4() }, uBil: { value: new THREE.Matrix3() }, uBp: { value: b.p }, uEks: { value: b.e }, uUz: { value: 1 }, uKes: { value: 9 }, uEl: { value: ad === 'el_makas' ? 1 : 0 } };
+    const b = this.b = BILEK[ad], u = this.u = { uKA: { value: new THREE.Matrix4() }, uKB: { value: new THREE.Matrix4() }, uBil: { value: new THREE.Matrix3() }, uBp: { value: b.p }, uEks: { value: b.e }, uUz: { value: 1 }, uKes: { value: 9 }, uEl: { value: ad === 'el_makas' || ad === 'el_acik' ? 1 : 0 }, ...kolU };
     this.g = new THREE.Mesh(modelGeo(ad), modelMalzeme({ ad: 'el', u, vt: KOSE, ft: DOKU, boya: BOYA, f: KABART,
-      n: 'float kolW = smoothstep(-.014, .052, dot(position - uBp, uEks)); objectNormal = normalize(mix(objectNormal, uBil * objectNormal, kolW));',
-      v: 'float kSs = dot(position - uBp, uEks); transformed += aMat.x * ((uKA * vec4(position, 1.)).xyz - position) + aMat.w * ((uKB * vec4(position, 1.)).xyz - position) + uEks * max(dot(position - uBp, uEks) - .22, 0.) * (uUz - 1.); if (kSs > uKes) transformed = uBp + uEks * uKes; transformed = mix(transformed, uBil * (transformed - uBp) + uBp, kolW);' }));
+      n: 'float kolW = smoothstep(-.014, .052, dot(position - uBp, uEks)); if (uKolT > 1.5 && uKolT < 2.5) { vec3 kr = position - uBp; float ks = dot(kr, uEks); objectNormal = normalize(mix(objectNormal, normalize(kr - uEks * ks), smoothstep(.0680, .0760, ks))); } objectNormal = normalize(mix(objectNormal, uBil * objectNormal, kolW));',
+      v: 'float kSs = dot(position - uBp, uEks); if (uKolT > 1.5 && uKolT < 2.5) { vec3 kr = position - uBp - uEks * kSs; float kl = length(kr); transformed -= kr / max(kl, 1e-5) * (kl - mix(.0258, .0440, smoothstep(.09, .30, kSs)) * (1. + .10 * abs(kr.x) / max(kl, 1e-5))) * smoothstep(.0660, .0730, kSs); } transformed += aMat.x * ((uKA * vec4(position, 1.)).xyz - position) + aMat.w * ((uKB * vec4(position, 1.)).xyz - position) + uEks * max(dot(position - uBp, uEks) - .22, 0.) * (uUz - 1.); if (kSs > uKes) transformed = uBp + uEks * uKes; transformed = mix(transformed, uBil * (transformed - uBp) + uBp, kolW);' }));
     this.g.frustumCulled = false; this.sol = sol; if (sol) this.g.scale.x = -1;
   }
   /** Sapı kavrar. p: sapın üstünde bir nokta, eksen: sapın başparmak yönü, kol: kolun geldiği yön */

@@ -118,12 +118,7 @@ export class Goruntu {
     this.mDer = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: '#include <common>\nvoid main() {\n#include <begin_vertex>\n#include <project_vertex>\n}', fragmentShader: 'void main() { gl_FragColor = vec4(1.); }' });
     // gölge haritaları: A saha kenarındaki duran eşyalar (güneş değişince çizilir), B oyuncunun çevresinde hareket edenler (her kare)
     const har = n => { const t = new THREE.WebGLRenderTarget(n, n, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); t.depthTexture = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); t.depthTexture.minFilter = t.depthTexture.magFilter = THREE.NearestFilter; return t; }, gk = (x, y, kat) => { const k = new THREE.OrthographicCamera(-x, x, y, -y, 1, 240); k.layers.set(kat); return k; };
-    this.har = har; this.kA = gk(76, 58, KAT_SABIT); this.kB = gk(15, 15, KAT_GOLGE); this.golgeKirli = true; this.govde = this.govdeYap(); this.eskiVP = M4(); this.sim = M4();
-  }
-  /** Oyuncunun yalnız gölgesi görünen bedeni */
-  govdeYap() {
-    const g = new THREE.Group(), m = new THREE.MeshBasicMaterial(), k = (r, b, x, y, z, ust = g) => { const q = new THREE.Mesh(new THREE.CapsuleGeometry(r, b, 4, 10), m); q.position.set(x, y, z); q.layers.set(KAT_GOLGE); ust.add(q); return q; }, kol = (x, y) => { const q = new THREE.Group(); q.position.set(x, y, 0); g.add(q); return q; };
-    k(0.155, 0.36, 0, 1.18, 0).scale.set(1.12, 1, 0.8); k(0.10, 0.07, 0, 1.63, 0); k(0.055, 0.1, 0, 1.47, 0); this.bacak = [-1, 1].map(s => { const b = kol(s * 0.10, 0.90); k(0.075, 0.34, 0, -0.22, 0, b); k(0.058, 0.34, 0, -0.62, 0, b); k(0.05, 0.12, 0, -0.86, -0.06, b).rotation.x = 1.57; return b; }); this.kol = [-1, 1].map(s => { const b = kol(s * 0.225, 1.40); k(0.052, 0.24, 0, -0.14, 0, b); const o = k(0.044, 0.22, 0, -0.32, -0.12, b); o.rotation.x = 1.2; return b; }); this.G.sahne.add(g); return g;
+    this.har = har; this.kA = gk(76, 58, KAT_SABIT); this.kB = gk(15, 15, KAT_GOLGE); this.golgeKirli = true; this.eskiVP = M4(); this.sim = M4();
   }
   icSil() { for (const t of [this.tS, this.tH, this.tA, this.tB]) t?.dispose(); this.tS = null; }
   sil() { this.icSil(); for (const t of [...(this.tT || []), this.tE, ...(this.tK || []), this.tZ]) t?.dispose(); this.tE = null; }
@@ -152,8 +147,7 @@ export class Goruntu {
       ciz = (k, t, u) => { r.setRenderTarget(t); r.autoClear = true; G.sahne.overrideMaterial = this.mDer; const b = G.sahne.background, e = G.sahne.fog; G.sahne.fog = null; r.render(G.sahne, k); G.sahne.overrideMaterial = null; G.sahne.background = b; G.sahne.fog = e; u.value.multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse); };
     const ka = G.stad.kale.map(g => Math.round(g.position.y * 20)).join(); if (ka !== this._ka) { this._ka = ka; this.golgeKirli = true; }
     if (this.golgeKirli || this._gu !== gu.x + gu.y) { this._gu = gu.x + gu.y; this.golgeKirli = false; bak(this.kA, 0, 0); ciz(this.kA, this.gA, ortak.uMA); }
-    const o = G.oyuncu, [ix, iz] = o.ileri, B = this.govde, mk = G.alet.a?.tur === 'arac', var_ = ['oyun', 'panel', 'menu', 'son'].includes(G.kip) && G.basladi && !G.alet.surucuVar; B.visible = var_;
-    if (var_) { const [gx, gz] = o.govdeIleri, ar = mk ? (G.alet.a.id === 'traktor' ? 0.32 : 0) : 0.06; B.position.set(o.x - gx * ar, mk || o.oturan ? o.goz - 1.62 : 0, o.z - gz * ar); B.rotation.y = mk ? o.govde : o.yon; const s = Math.sin(o.adim) * Math.min(1, o.hiz / 3) * 0.55, ot = mk || o.oturan ? 1.35 : 0; this.bacak[0].rotation.x = ot || s; this.bacak[1].rotation.x = ot || -s; const e = G.alet.makine ? 0.9 : 0.45; this.kol[0].rotation.x = G.alet.makine ? e : -s * 0.6; this.kol[1].rotation.x = e; }
+    const [ix, iz] = G.oyuncu.ileri;
     const kx = G.kam.position.x + ix * 8, kz = G.kam.position.z + iz * 8; bak(this.kB, kx, kz, this.gB.width); ciz(this.kB, this.gB, ortak.uMB);
   }
 
@@ -171,8 +165,8 @@ export class Goruntu {
   ciz(elVar) {
     const { G, r, o } = this, k = G.kam, P = k.projectionMatrix, y = Math.tan(k.fov * Math.PI / 360), e8 = P.elements[8], e9 = P.elements[9]; const gn = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false; this.kare++; o.kare.value = this.kare % 1024; ortak.uKare.value = this.kare % 64; if (G.stad.cevreIste && (this.fx > 1 || !G.tel)) this.cevre(); G.stad.bulut?.guncelle(G.stad);
     // sahneye sonradan giren hareketli nesneler
-    const ekle = g => { if (g && !g.userData.gy) golgeYap(g); }; if (G.alet.makine) ekle(G.alet.m?.g); for (const q of G.yardim.l) ekle(q.m.g); ekle(G.yardim.dron.g); ekle(G.top.m); for (const q of G.gorev.yuva) ekle(q.g); for (const q of G.canli.golgeli) ekle(q); for (const q of G.esyalar || []) ekle(q.g); if (this._gc !== G.gorev.g.children.length) { this._gc = G.gorev.g.children.length; golgeYap(G.gorev.g); }
-    if (this.gA) this.golgele(); this.govde.visible = false;
+    const ekle = g => { if (g && !g.userData.gy) golgeYap(g); }; if (G.alet.makine) ekle(G.alet.m?.g); ekle(G.alet.yaya.g); ekle(G.alet.dm?.g); for (const e of G.alet.yaya.k.acik || []) ekle(e.g); for (const q of G.yardim.l) ekle(q.m.g); ekle(G.yardim.dron.g); ekle(G.top.m); for (const q of G.gorev.yuva) ekle(q.g); for (const q of G.canli.golgeli) ekle(q); for (const q of G.esyalar || []) ekle(q.g); if (this._gc !== G.gorev.g.children.length) { this._gc = G.gorev.g.children.length; golgeYap(G.gorev.g); }
+    if (this.gA) this.golgele();
     // titreşim: örnek noktası her karede piksel içinde gezer
     const i = this.kare % this.faz + 1, jx = (halton(i, 2) - 0.5) * 2 / this.w, jy = (halton(i, 3) - 0.5) * 2 / this.h; k.updateMatrixWorld(); this.sim.multiplyMatrices(P, k.matrixWorldInverse); P.elements[8] = e8 - jx; P.elements[9] = e9 - jy; k.projectionMatrixInverse.copy(P).invert(); o.kay.value.set(jx, jy); o.km.value.set(y * k.aspect, y, k.near, k.far);
     r.shadowMap.needsUpdate = gn; r.autoClear = true; r.setRenderTarget(this.tS); r.render(G.sahne, k);
