@@ -19,7 +19,7 @@ import { Toplar } from './top.js';
 import { Canli } from './canli.js';
 import { Gorev } from './gorev.js';
 import { Gece } from './gece.js';
-import { Ses } from './ses.js';
+import { Ses, DALLAR } from './ses.js';
 import { Arayuz, AYAR_ILK, DIL_DONUS } from './arayuz.js';
 import { ESYALAR, esyaModel } from './modeller.js';
 import { modelAc, lodGuncelle } from './model.js';
@@ -148,7 +148,7 @@ G.gol = (s, b) => {
 G.yeniBasla = z => { if (G.kip !== 'baslik') return; if (G.D.zorluk !== z || KAT !== E.ZORLUKLAR[z].kat) { zorlukKur(z); G.D = E.yeniOyun(); dunyaKur(null); } G.D.takim0 = G.ayar.takim; G.stad.yapiKur(G.D.yapi); if (G.test) G.basla(); else G.girisYap(); };
 /** Oyuncu tünelinden sahaya yürüyüş (yeni oyun). Herhangi bir tuş ya da dokunuş atlar. */
 const GIRIS = [[0, -49.6, 0.02], [0, -47.2, 0.03], [0, -43.5, 0.05], [0, -39.6, 0.14], [0.6, -37.2, 0.17], [3.1, -34.7, -0.12]].map(([x, z, e]) => [TUNEL_X + x, z, e]), GIRIS_T = 7.4;
-G.sesAyar = () => { const { ses, muzik, efekt } = G.ayar; G.ses.ayarla({ ses, muzik, efekt }); };
+G.sesAyar = () => { const a = G.ayar, v = { ses: a.ses, muzik: a.muzik, efekt: a.efekt, gece: !!a.sesGece, mono: !!a.mono, surekli: !!a.muzikHep, kis: a.kesimKis !== false }; for (const k of DALLAR) v[k] = a[k] ??= a.efekt; /* eski ayarlarda yalnız Efektler vardı: yeni dallar onun düzeyinden başlar */ G.ses.ayarla(v); };
 G.girisYap = () => { G.ses.ac(); G.sesAyar(); G.girdi.kilitle(); G.giris = { t: 0 }; ortak.uN.value.set(0, 0, 0, 0); G.D.yer = null; G.stad.kepenkYap(1, true); const o = G.oyuncu; o.yon = o.govde = Math.PI; kipYap('giris'); };
 G.girisBitir = () => { if (!G.giris) return; G.giris = null; const o = G.oyuncu, s = GIRIS[GIRIS.length - 1]; o.x = s[0]; o.z = s[1]; o.yon = o.govde = Math.PI - 0.25; o.egim = -0.62; G.stad.kepenkYap(0); G.ses.kepenk(); G.girdi.birak(); G.girdi.bx = G.girdi.by = 0; G.basla(); };
 function girisAdim(d) {
@@ -279,7 +279,7 @@ async function kur() {
   const surus = () => { document.body.classList.toggle('surus', G.alet.makine === true); document.body.classList.toggle('arac', G.alet.a.tur === 'arac'); document.body.classList.toggle('noktasiz', NOKTASIZ.includes(G.alet.a.id)); }; const ek = G.alet.kur.bind(G.alet); G.alet.kur = () => { const i = G.alet.i; ek(); if (i !== G.alet.i) surus(); }; G.alet.kur();
   if (k) { const sn = (Date.now() - k.D.son) / 1000; if (sn > 120) G.yokken = G.yardim.yokken(sn); }
   G._yavas = 0; if (r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float')) { ortak.uDetay.value = detayDoku(r, tel); G.goruntuH = new Goruntu(G); } G.goruntu(); addEventListener('resize', () => { G.goruntu(); G.ui.boyla(); }); r.domElement.addEventListener('webglcontextlost', () => { G.yaz(); G.kapali = true; setTimeout(() => location.reload(), 5000); }); r.domElement.addEventListener('webglcontextrestored', () => location.reload()); /* pişmiş yansıma, bulut ve gölgeler ekran kartıyla birlikte silinir */ G.ui.baslik(kayitli); document.addEventListener('pointerdown', () => { if (G.kip === 'giris' && G.giris.t > 0.4) G.girisBitir(); });
-  addEventListener('visibilitychange', () => { if (document.hidden) { G.yaz(); G.ses.sustur(true); G.girdi.birak(); if (G.kip === 'oyun') G.menuAc(); } else G.ses.sustur(false); }); addEventListener('pagehide', () => G.yaz());
+  addEventListener('visibilitychange', () => { if (document.hidden) { G.yaz(); G.ses.sustur(true); G.girdi.birak(); if (G.kip === 'oyun') G.menuAc(); } else G.ses.sustur(false); }); addEventListener('pagehide', () => G.yaz()); addEventListener('blur', () => { if (G.ayar.arkaSus) G.ses.sustur(true); }); addEventListener('focus', () => { if (!document.hidden) G.ses.sustur(false); });
   // Aynı anda iki sekme aynı kaydı yazmasın: yeni açılan sürer, eskisi durur
   if (window.BroadcastChannel) { const b = new BroadcastChannel('tutam-tutam'), ben = Math.random(); b.onmessage = e => { if (e.data !== ben && !G.kapali) { G.kapali = true; kipYap('son'); G.girdi.coz(); G.ses.sustur(true); G.ui.baska(); } }; b.postMessage(ben); }
   navigator.storage?.persist?.().catch(() => {}); if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});

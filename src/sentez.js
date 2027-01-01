@@ -1,20 +1,20 @@
 // Efekt seslerinin hammaddesi: her ses burada tek tek üretilir, ses.js çalar. Tarayıcıya bağlı değildir (araclar/dinlet.mjs de kullanır).
 // Çim sesi tek parça hışırtı değil, art arda kopan yüzlerce ince saptır; metal sesi ise birbirine katı olmayan titreşimlerin toplamıdır.
 const PI2 = Math.PI * 2;
-const rast = t => () => { t = (t + 0x6d2b79f5) | 0; let q = Math.imul(t ^ (t >>> 15), 1 | t); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; };
-const bos = (sr, sn) => new Float32Array(Math.ceil(sr * sn));
-const esitle = (d, tepe = 0.9) => { let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); if (m) for (let i = 0; i < d.length; i++) d[i] *= tepe / m; return d; };
+export const rast = t => () => { t = (t + 0x6d2b79f5) | 0; let q = Math.imul(t ^ (t >>> 15), 1 | t); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; };
+export const bos = (sr, sn) => new Float32Array(Math.ceil(sr * sn));
+export const esitle = (d, tepe = 0.9) => { let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); if (m) for (let i = 0; i < d.length; i++) d[i] *= tepe / m; return d; };
 /** Sönen titreşimler: [[frekans, genlik, sönme hızı], …] */
-const cinla = (d, sr, t0, l, g = 1) => { const a = Math.round(t0 * sr); for (const [f, k, s] of l) for (let i = Math.max(0, a), n = Math.min(d.length, a + Math.round(sr * 7 / s)); i < n; i++) { const t = (i - a) / sr; d[i] += Math.sin(PI2 * f * t) * k * g * Math.exp(-t * s) * Math.min(1, t * 4000); } };
+export const cinla = (d, sr, t0, l, g = 1) => { const a = Math.round(t0 * sr); for (const [f, k, s] of l) for (let i = Math.max(0, a), n = Math.min(d.length, a + Math.round(sr * 7 / s)); i < n; i++) { const t = (i - a) / sr; d[i] += Math.sin(PI2 * f * t) * k * g * Math.exp(-t * s) * Math.min(1, t * 4000); } };
 /** Tek bir sapın kopuşu: çok kısa, dar bantlı bir tık */
 const tane = (d, r, i0, w, sonme, g, dongu) => { let a = 0, b = 0; const n = Math.round(6 / sonme), k = 2 * Math.cos(w) * (1 - sonme), q = -((1 - sonme) ** 2); for (let i = 0; i < n; i++) { const x = i < 6 ? (r() * 2 - 1) * g : 0, y = x + k * a + q * b; b = a; a = y; const j = i0 + i; if (dongu) d[(j + d.length) % d.length] += y; else if (j < d.length) d[j] += y; } };
 /** Kopan saplar: `zarf` 0-1 arasındaki andaki yoğunluk */
-const saplar = (d, sr, r, t0, sn, adet, f0, f1, g, zarf = t => Math.sin(Math.PI * t) ** 0.7) => { for (let k = 0; k < adet; k++) { let t, n = 0; do t = r(); while (r() > zarf(t) && ++n < 30); const f = f0 * (f1 / f0) ** r(); tane(d, r, Math.round((t0 + t * sn) * sr), PI2 * f / sr, 0.02 + r() * 0.05, g * (0.25 + r() ** 2)); } };
+export const saplar = (d, sr, r, t0, sn, adet, f0, f1, g, zarf = t => Math.sin(Math.PI * t) ** 0.7) => { for (let k = 0; k < adet; k++) { let t, n = 0; do t = r(); while (r() > zarf(t) && ++n < 30); const f = f0 * (f1 / f0) ** r(); tane(d, r, Math.round((t0 + t * sn) * sr), PI2 * f / sr, 0.02 + r() * 0.05, g * (0.25 + r() ** 2)); } };
 /** Yumuşak, yönü değişen hava sesi */
-const hava = (d, sr, r, t0, sn, f0, f1, g, us = 1) => { const a = Math.round(t0 * sr), n = Math.round(sn * sr); let l = 0, b = 0; for (let i = 0; i < n && a + i < d.length; i++) { const t = i / n, f = f0 * (f1 / f0) ** t, w = Math.min(0.9, PI2 * f / sr); const x = r() * 2 - 1; b += w * (x - l - b * 0.9); l += w * b; d[a + i] += b * g * Math.sin(Math.PI * t ** us) ** 1.6; } };
+export const hava = (d, sr, r, t0, sn, f0, f1, g, us = 1) => { const a = Math.round(t0 * sr), n = Math.round(sn * sr); let l = 0, b = 0; for (let i = 0; i < n && a + i < d.length; i++) { const t = i / n, f = f0 * (f1 / f0) ** t, w = Math.min(0.9, PI2 * f / sr); const x = r() * 2 - 1; b += w * (x - l - b * 0.9); l += w * b; d[a + i] += b * g * Math.sin(Math.PI * t ** us) ** 1.6; } };
 
 const MAKAS = [[3150, 0.5, 55], [4720, 0.4, 70], [6890, 0.3, 90], [9240, 0.16, 130]];
-const KES = {
+export const KES = {
   tirnak(sr, r) { const d = bos(sr, 0.16), k = 0.94 + r() * 0.12; cinla(d, sr, 0, [[2350 * k, 0.5, 150], [3980 * k, 0.4, 190], [6420 * k, 0.3, 240]], 0.5); cinla(d, sr, 0.026, [[1480 * k, 0.5, 210], [3100 * k, 0.5, 120], [5270 * k, 0.42, 150], [8300 * k, 0.2, 220]]); saplar(d, sr, r, 0.018, 0.07, 26, 2600, 7000, 0.6); return d; },
   kagit(sr, r) { const d = bos(sr, 0.26), k = 0.95 + r() * 0.1; hava(d, sr, r, 0, 0.12, 3600, 7400, 0.5, 0.8); saplar(d, sr, r, 0.01, 0.13, 70, 1900, 6800, 0.42); cinla(d, sr, 0.115, MAKAS.map(([f, g, s]) => [f * k, g, s]), 0.5); return d; },
   cim(sr, r) { const d = bos(sr, 0.34), k = 0.68 + r() * 0.07; hava(d, sr, r, 0, 0.15, 2300, 5200, 0.5, 0.8); saplar(d, sr, r, 0.01, 0.17, 130, 1300, 5600, 0.42); cinla(d, sr, 0.15, MAKAS.map(([f, g, s]) => [f * k, g, s * 0.8]), 0.55); cinla(d, sr, 0.15, [[310, 0.5, 60]], 0.6); return d; },
