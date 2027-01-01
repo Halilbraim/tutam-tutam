@@ -13,7 +13,7 @@ export async function hazirla(p) {
     window.bicDik = (x0, z0, x1, z1, g = 1) => { for (let x = x0, k = 0; x < x1 - 0.01; x += g * 2, k++) { S.sifirla(); S.serit(x + g, k % 2 ? z1 : z0, x + g, k % 2 ? z0 : z1, k % 2 ? Math.PI / 2 : -Math.PI / 2, g * 1.01, 0.1, k % 2 ? 6 : 2); } S.sifirla(); };
     /** Dikdörtgende yalnız son kat kalır: bir geçiş çimin tek katını aldığı için makinenin izi ancak son geçişte belli olur */
     window.sonKat = (x0, z0, x1, z1) => { S.sifirla(S.kat - 1); S._tara(x0, z0, x1, z1, 6, Infinity, () => true); S.sifirla(); };
-    window.onar = () => { G.D.yapi = ['kulube', 'bayrak', 'duvar', 'alt', 'fiskiye', 'isik', 'ust', 'led', 'skor', 'cati']; G.stad.yapiKur(G.D.yapi); ilerle(2); };
+    window.onar = () => { G.D.yapi = ['kulube', 'bayrak', 'duvar', 'alt', 'pist', 'isik', 'ust', 'led', 'skor', 'cati']; G.stad.yapiKur(G.D.yapi); ilerle(2); };
     /** Günün saati (sn): 60 gündüz, 850 gün batımı, 1000 gece */ window.saat = s => { G.D.ist.sezonSure = s; ilerle(20); }; window.hud = v => { document.querySelector('#hud').style.display = v ? '' : 'none'; };
   });
 }

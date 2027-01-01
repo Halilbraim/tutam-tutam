@@ -7,7 +7,7 @@ if (var_('giris')) { await p.evaluate(() => { OYUN.elle = true; OYUN.yeniBasla('
 await p.evaluate(() => {
   const G = OYUN; G.test = { kayitsiz: 1 }; if (G.kip === 'baslik') G.yeniBasla('orta'); G.elle = true; document.querySelector('#yukleniyor').style.display = 'none'; const S = G.saha; S.sifirla(); S.daire(0, 0, 20, 2);
   window.cek = (kx, ky, kz, hx, hy, hz, fov = 55) => { document.querySelector('#hud').style.opacity = 0; G.alet.el.visible = false; const k = G.kam; k.fov = fov; k.updateProjectionMatrix(); k.position.set(kx, ky, kz); k.lookAt(hx, hy, hz); G.stad.bulut?.hepsi(G.stad); for (let i = 0; i < 12; i++) G.ciz(); };
-  window.ilerle = (n, sabit = 1) => { for (let i = 0; i < n; i++) { const o = G.oyuncu, [x, z, y] = [o.x, o.z, o.yon]; G.adim(1 / 60); if (sabit) { o.x = x; o.z = z; o.yon = y; } } }; window.hepsi = ['kulube', 'bayrak', 'duvar', 'alt', 'fiskiye', 'isik', 'ust', 'led', 'skor', 'cati'];
+  window.ilerle = (n, sabit = 1) => { for (let i = 0; i < n; i++) { const o = G.oyuncu, [x, z, y] = [o.x, o.z, o.yon]; G.adim(1 / 60); if (sabit) { o.x = x; o.z = z; o.yon = y; } } }; window.hepsi = ['kulube', 'bayrak', 'duvar', 'alt', 'pist', 'isik', 'ust', 'led', 'skor', 'cati'];
   window.saatYap = s => { G.D.ist.sezonSure = s; for (let i = 0; i < 40; i++) G.adim(1 / 60); };
 });
 await cek('eski_genis', () => { ilerle(5); cek(-20, 3, 18, 14, 9, -42, 72); }); await cek('eski_kulube', () => cek(-13, 1.8, -34, -18, 1, -41, 60)); await cek('eski_koltuk', () => cek(20, 2.2, -36, 30, 5, -50, 60)); await cek('eski_skor', () => cek(20, 2, 0, 74, 17, 0, 45));
@@ -17,7 +17,7 @@ await cek('kus', () => { const G = OYUN, o = G.oyuncu, c = G.canli; o.x = 0; o.z
 await cek('kusucar', () => { const c = OYUN.canli; for (const q of c.suru) c.kaldir(q, true); ilerle(48); const k = c.kus.filter(k => k.hal === 'uc'), n = k.length || 1, x = k.reduce((a, b) => a + b.x, 0) / n, y = k.reduce((a, b) => a + b.y, 0) / n, z = k.reduce((a, b) => a + b.z, 0) / n; cek(x + 2.2, 1.2, z + 2.6, x, y, z, 55); return n; });
 await cek('kazik', () => { const G = OYUN, o = G.oyuncu; o.x = -20; o.z = 28; o.yon = Math.PI / 2; G.gorev.birak(); ilerle(3); G.gorev.siparis('dama'); const g = G.D.gorev; ilerle(3); cek(g.x + g.e / 2 + 0.35, 0.85, g.z + g.e / 2 + 0.45, g.x + g.e / 2, 0.5, g.z + g.e / 2, 40); G.gorev.birak(); });
 await cek('kelebek', () => { const o = OYUN.oyuncu; o.x = 0; o.z = 24; o.yon = Math.PI; ilerle(240); const k = OYUN.canli.kel; const a = k.reduce((a, b) => Math.hypot(b.x - o.x, b.z - o.z) < Math.hypot(a.x - o.x, a.z - o.z) ? b : a); cek(a.x, 1.15, a.z - 0.7, a.x, 0.6, a.z, 40); });
-await cek('fiskiye', () => { const c = OYUN.canli; c.suIs = false; c.suT = 0; ilerle(200); cek(-30, 2.2, 14 * c.uYan.value, -20, 1.6, 40 * c.uYan.value, 65); });
+await cek('fiskiye', () => { const c = OYUN.canli; OYUN.D.bitti = true; ilerle(130); c.suIs = false; c.suT = 0; c.uYan.value = 1; ilerle(200); cek(-30, 2.2, 14 * c.uYan.value, -20, 1.6, 40 * c.uYan.value, 65); });
 await cek('fiskiye_yakin', () => { const y = OYUN.canli.uYan.value; cek(-17, 1.6, 33 * y, -13, 0.6, 37 * y, 65); });
 await cek('yagmur', () => { OYUN.canli.yagdir(60); ilerle(720); cek(-20, 1.7, 18, 14, 6, -42, 72); }); await cek('yagmur_pist', () => cek(-40, 1.7, -37.5, 10, 0.5, -39, 70)); await p.evaluate(() => { OYUN.canli.yagIs = false; OYUN.canli.yagT = 9999; ilerle(900); });
 for (const [ad, s] of [['gurup', 830], ['karanlik', 872], ['lambalar', 905], ['gece', 1100], ['safak', 1440]]) await cek('gun_' + ad, s => { saatYap(s); cek(-20, 3, 18, 14, 11, -42, 72); }, s);

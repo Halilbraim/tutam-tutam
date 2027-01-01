@@ -21,7 +21,7 @@ Durum: `[x]` bitti, `[~]` sürüyor, `[ ]` bekliyor. Fotoğraflar `C:\Projeler\t
 - [x] 13. Kedi
 - [x] 14. 1, 2, 3 ve 6. aletlerde ortadaki daire (foto 182956)
 - [x] 15. Panoların üstündeki yazılı bant, alt ve üst kat (foto 184746, 185310)
-- [ ] 16. Fıskiyeler saha bitince ortaya çıksın
+- [x] 16. Fıskiyeler saha bitince ortaya çıksın
 - [ ] 17. Tünelin ağzı kapansın (foto 181116)
 
 ## C) Denge

@@ -17,7 +17,7 @@ const isler = [
     // Satınca "Torba dolu" bildirimi hemen kalkar
     const yazi = () => p.$eval('#bildirim', e => e.innerText); await p.evaluate(() => { OYUN.D.torba = OYUN.torbaBoy(); OYUN.D.torbaDeger = 100; OYUN.torbaDolu(); }); assert.match(await yazi(), /Torba dolu/); await p.evaluate(() => OYUN.sat()); assert.doesNotMatch(await yazi(), /Torba dolu/);
     // Fıskiye resmi: alınmamışken de görünür, sahadaki hâli değişmez
-    await p.evaluate(() => { OYUN.D.para = 9e9; OYUN.panelAc('stad'); }); await bekle(1500); assert.equal(await p.evaluate(() => OYUN.canli.basliklar.some(m => m.visible)), await p.evaluate(() => OYUN.stad.yapi.fiskiye !== false)); await kare(p, 'denetim_stad'); await p.keyboard.press('Escape'); await bekle(300);
+    await p.evaluate(() => { OYUN.D.para = 9e9; OYUN.panelAc('stad'); }); await bekle(1500); assert.equal(await p.evaluate(() => OYUN.canli.basliklar.some(m => m.visible)), await p.evaluate(() => OYUN.D.bitti)); await kare(p, 'denetim_stad'); await p.keyboard.press('Escape'); await bekle(300);
     await p.keyboard.press('p'); await bekle(300); assert.equal(await p.$eval('[data-tus=fotoCik]', e => e.textContent), 'Esc / P'); await kare(p, 'denetim_foto'); await p.keyboard.press('Escape'); }),
   // Dar pencerede ve telefonda göstergeler birbirine binmez
   ...[[880, 600, false], [400, 800, false], [390, 844, true]].map(([en, boy, tel]) => () => ortam({ en, boy, tel }, async p => {

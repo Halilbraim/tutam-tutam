@@ -90,7 +90,7 @@ export const YAPILAR = [
   { id: 'bayrak', ad: t('Çatı bayrakları'), not: t('Boş duran 44 direğe takımının bayrağı çekilir'), fiyat: 3500 },
   { id: 'duvar', ad: t('Duvar ve panolar'), not: t('Solmuş duvar boyanır, reklam panoları ışıklanır'), fiyat: 9000 },
   { id: 'alt', ad: t('Alt kat koltukları'), not: t('Kırık koltuklar değişir, hepsi takım rengini alır'), fiyat: 25000 },
-  { id: 'fiskiye', ad: t('Fıskiyeler'), not: t('Saha kenarından düzenli aralıklarla sular'), fiyat: 40000 },
+  { id: 'pist', ad: t('Koşu pisti'), not: t('Solan kauçuk yenilenir, silinen çizgiler yeniden çekilir'), fiyat: 40000 },
   { id: 'isik', ad: t('Işıklar'), not: t('Akşam olunca bütün projektörler sırayla yanar'), fiyat: 90000 },
   { id: 'ust', ad: t('Üst kat koltukları'), not: t('Koltuklardan yazılan yazı yeniden okunur'), fiyat: 150000 },
   { id: 'led', ad: t('Işıklı şerit'), not: t('İki katın arasında dönen yazı'), fiyat: 800000 },

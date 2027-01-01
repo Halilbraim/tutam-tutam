@@ -93,7 +93,7 @@ function bolgeleriDenetle() {
     G.ui.bildir(T('{} bitti!', BOLGELER[b]), T('Ödül {}, satışlar kalıcı +%10', E.para(o)), true, 4); G.ses.sevinc(0.7); G.ses.duduk(1); G.cosku = 6; G.efekt.kutla(3, G.oyuncu, G.ses); const o2 = G.oyuncu, [fx, fz] = o2.ileri; G.efekt.konfeti(o2.x + fx * 4, 2, o2.z + fz * 4, 110);
   }
   const dn = donumSay(S.oran); if (dn > G.donum) { G.donum = dn; const [, ad, not] = DONUM[dn - 1]; G.ui.bildir(T(ad), T(not, G.gun()), true, 5); G.tabela(E.yuzdeKisa(S.oran), T(ad), T('{}. GÜN', G.gun()), 6); G.ses.duduk(2); G.ses.sevinc(0.8); G.cosku = Math.max(G.cosku, 8); G.efekt.kutla(5, G.oyuncu, G.ses); }
-  if (!S.kalan && !D.bitti) { if (D.torba >= 1) G.sat(true); D.bitti = true; G.sonA = undefined; G.sonT = 5.5; G.cosku = 30; G.ses.duduk(3); G.ses.sevinc(1.2); G.efekt.kutla(24, G.oyuncu, G.ses); G.ui.bildir(T('SAHA HAZIR'), T('Son tutam da kesildi!'), true, 5); G.kirli = true; }
+  if (!S.kalan && !D.bitti) { if (D.torba >= 1) G.sat(true); D.bitti = true; G.sonA = undefined; G.sonT = 5.5; G.cosku = 30; G.ses.duduk(3); G.ses.sevinc(1.2); G.efekt.kutla(24, G.oyuncu, G.ses); G.ui.bildir(T('SAHA HAZIR'), T('Son tutam da kesildi! Fıskiyeler senin için açıldı.'), true, 5); G.kirli = true; }
 }
 /** Sahanın dönüm noktaları: [oran, ad, not]. Bitişe kadar arada kutlanacak bir şey olsun */
 const DONUM = [[0.1, 'Onda biri tamam', '{}. gün. Sahanın rengi değişmeye başladı.'], [0.25, 'Çeyreği tamam', '{}. gün. Artık tribünden bakınca belli oluyor.'], [0.5, 'Devre arası', '{}. gün. Sahanın yarısı biçildi, kalan yarısı bitirdiğin kadar.'], [0.75, 'Son çeyrek', '{}. gün. Dörtte üçü bitti, aletlerin hiç bu kadar iyi olmamıştı.'], [0.9, 'Son düzlük', '{}. gün. Onda biri kaldı, sahanın çizgileri görünüyor.']], donumSay = o => DONUM.filter(q => o >= q[0]).length;
@@ -182,7 +182,7 @@ G.sil = () => { G.kapali = true; kayit.sil(); location.reload(); };
 /** Tutam sıklığını değiştirir: harita, dokular ve ekonomi birlikte */
 function zorlukKur(z, kat = E.ZORLUKLAR[z].kat) { boyutKur(z, kat); E.zorlukSec(z, kat); if (G.saha?.h.length === TOPLAM && G.saha.kat === KAT) return; G.saha = new Saha(); G.cim?.sahaKur(G.saha); }
 /** Kayıttaki oyun. Eski kayıtlarda eksik olanlar tamamlanır; 2.2 ve öncesi tek kat çimle sürer */
-const kayittan = d => ({ ...E.yeniOyun(), bant: 0, ...d });
+const kayittan = d => ({ ...E.yeniOyun(), bant: 0, ...d, yapi: (d.yapi || []).map(i => i === 'fiskiye' ? 'pist' : i) }); // 3.1 ve öncesinde fıskiye satın alınırdı; yerine pist geldi, parası boşa gitmez
 function dunyaKur(veri) {
   G.sonT = 0; G.cosku = 0; G._ey = null; /* tabeladaki sayı yeni sahanınki olsun: yüzde ikisinde de 0 olabilir */ // önceki sahanın bekleyen "Saha hazır" ekranı içeri alınan kayıtta açılmasın
   G.saha.desenYon = (x, z) => G.gorev.yon(x, z); G.saha.kur(G.D.tohum, veri, !G.D.bant); G.D.bant = 1; G.donum = donumSay(G.saha.oran); G.cim.yukle(); esyaKur(); G.stad.sure = G.D.ist.sezonSure; G.stad.donem('gunduz'); G.stad.yak(); G.alet.isik(G.stad); G.gorev.kur(); G.gece.kur(); G.yapilacak = null; const y = G.D.yer, o = G.oyuncu; if (y) { [o.x, o.z, o.yon] = y; if (Math.abs(o.z) > 41) o.z = Math.sign(o.z) * 36.5; /* 1.4.1 ve öncesi: otururken yazılmış kayıt */ } else { [o.x, o.z] = GIRIS[GIRIS.length - 1]; o.yon = Math.PI - 0.25; o.egim = -0.62; } o.oturan = null; o.govde = o.yon; o.vx = o.vz = 0; G.ui.gosterPara = G.D.para;

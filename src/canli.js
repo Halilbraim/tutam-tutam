@@ -18,20 +18,23 @@ void main() { float a = vRenk.a * (1. - smoothstep(.25, 1., abs(vD.x) * 2.)) * s
 function damla(n, kod, uniforms, renderOrder) {
   const g = new THREE.InstancedBufferGeometry(), r = new Float32Array(n * 4); for (let i = 0; i < r.length; i++) r[i] = Math.random();
   g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iR', new THREE.InstancedBufferAttribute(r, 4)); g.instanceCount = n;
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...ortak, ...uniforms }, vertexShader: `${ORTAK_KOD} in vec4 iR; out vec4 vRenk; out vec2 vD; ${kod}`, fragmentShader: KISA_F })); m.frustumCulled = false; m.visible = false; m.renderOrder = renderOrder; return m;
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...ortak, ...uniforms }, vertexShader: `${ORTAK_KOD} in vec4 iR; out vec4 vRenk; out vec2 vD; ${kod}`, fragmentShader: kod.includes('float e = ') ? KISA_F.replace(/float a = .*?; if/, 'float q = length(vD - vec2(0., .5)) * 2., a = vRenk.a * (1. - q) * (1. - q) * step(q, 1.); if') : KISA_F })); m.frustumCulled = false; m.visible = false; m.renderOrder = renderOrder; return m;
 }
 const YAGIS_V = `uniform float uYag; void main() { vD = position.xy;
   vec3 B = vec3(26., 14., 26.), v = vec3(1.2, -9.8, .6) * (.85 + .3 * iR.w); vec3 p = iR.xyz * B + v * uZaman;
   p = mod(p - uGoz, B) - B * .5 + uGoz; float u = distance(p, uGoz), a = step(iR.w, uYag) * smoothstep(.5, 1.6, u) * (1. - smoothstep(9., 13., u)) * step(yuvKutu(p.xz, vec2(73.5, 51.5), 25.5), 0.) * step(0., p.y);
   vec3 d = normalize(v), y = normalize(cross(d, p - uGoz)); p += y * position.x * (.007 + u * .0014) + d * position.y * .55;
   vRenk = vec4(uOrtam * 1.15 + uGunesRenk * .25, a * .55); gl_Position = a > 0. ? projectionMatrix * viewMatrix * vec4(p, 1.) : vec4(2., 2., 2., 1.); }`;
-// Fıskiye: damla, atıldığı andaki başlık açısıyla uçar; su perdesi böylece kendiliğinden kıvrılır
-const SU_V = `uniform float uAc, uYan; void main() { vD = position.xy;
-  float n = floor(iR.x * 4.), yas = fract(uZaman * .62 + iR.y) * 1.62, te = uZaman - yas; vec2 o = vec2(-39. + n * 26., 36.95) * vec2(1., uYan);
-  float ko = floor(iR.z * 5.) < 1. ? .55 : 1., a = sin(te * .55 + n * 1.9) * 1.25 - uYan * 1.5708 + (iR.z - .5) * .07 * (1. + yas), hiz = 14.6 * ko * (.93 + .10 * iR.w), yk = .56 - .10 * fract(iR.w * 7.); float s = (1. - exp(-yas * .32)) / .32;
+// Fıskiye (uYan: suyun geldiği yan, 0 iki yandan birden): damla, atıldığı andaki başlık açısıyla uçar; su perdesi böylece kendiliğinden kıvrılır
+const SU = pus => `uniform float uAc, uYan; void main() { vD = position.xy;
+  float yan = uYan == 0. ? (fract(iR.x * 4.) < .5 ? -1. : 1.) : uYan, n = floor(iR.x * 4.), yas = fract(uZaman * .62 + iR.y) * 1.62, te = uZaman - yas; vec2 o = vec2(-39. + n * 26., 36.95) * vec2(1., yan);
+  float ko = floor(iR.z * 5.) < 1. ? .55 : 1., a = sin(te * .55 + n * 1.9) * 1.25 - yan * 1.5708 + (iR.z - .5) * .07 * (1. + yas), hiz = (uYan == 0. ? 17.2 : 14.6) * ko * (.93 + .10 * iR.w), yk = (uYan == 0. ? .80 : .56) - .10 * fract(iR.w * 7.); float s = (1. - exp(-yas * .32)) / .32;
   vec3 v0 = vec3(cos(a) * cos(yk), sin(yk), sin(a) * cos(yk)) * hiz, p = vec3(o.x, .16, o.y) + v0 * s - vec3(0., 4.9 * yas * yas * .92, 0.), v = v0 * exp(-yas * .32) - vec3(0., 9.4 * yas, 0.);
-  float u = distance(p, uGoz), ac = step(fract(iR.w * 13.), uAc) * step(0., p.y) * smoothstep(.4, 1.2, u); vec3 d = normalize(v), y = normalize(cross(d, p - uGoz)); p += y * position.x * (.010 + .016 * yas + u * .0016) + d * position.y * (.16 + .16 * yas);
-  vec3 r = uOrtam * .9 + uGunesRenk * .75 * golge(p.xz); vRenk = vec4(sisle(r, u), ac * .62 * (1. - .40 * yas)); gl_Position = ac > 0. ? projectionMatrix * viewMatrix * vec4(p, 1.) : vec4(2., 2., 2., 1.); }`;
+  float u = distance(p, uGoz), ac = step(fract(iR.w * 13.), uAc) * step(0., p.y) * smoothstep(.4, 1.2, u); vec3 b = normalize(p - uGoz); ${pus ? `vec3 x = normalize(cross(b, vec3(0., 1., 0.))), y = cross(x, b); float e = .25 + 1.15 * yas; p += x * position.x * e * 1.5 + y * (position.y - .5) * e; ac *= smoothstep(1.5, 5., u) * smoothstep(0., .25, yas) * .11;`
+    : 'vec3 d = normalize(v), y = normalize(cross(d, b)); p += y * position.x * (.007 + .012 * yas + u * .0023) + d * position.y * (.16 + .16 * yas + u * .004); ac *= .74;'}
+  // güneşi arkana alınca suyun içinde gökkuşağı: güneşin tersine 42 derece
+  float ga = acos(clamp(dot(b, -uGunes), -1., 1.)) * 57.3 - 41.5; vec3 gk = clamp(vec3(1. - abs(ga - 1.4) * .9, 1. - abs(ga) * .9, 1. - abs(ga + 1.4) * .9), 0., 1.) * golge(p.xz);
+  vec3 r = uOrtam * .9 + uGunesRenk * .75 * golge(p.xz) + gk * uGunesRenk * ${pus ? '1.1' : '.5'}; vRenk = vec4(sisle(r, u), ac * (1. - .40 * yas)); gl_Position = ac > 0. ? projectionMatrix * viewMatrix * vec4(p, 1.) : vec4(2., 2., 2., 1.); }`;
 const lekeG = new THREE.CircleGeometry(1, 16).rotateX(-PI / 2), lekeM = new THREE.MeshBasicMaterial({ color: 0x0a1406, transparent: true, opacity: 0.32, depthWrite: false });
 // Saksağanın siyahı bakış açısına göre yeşilden mora döner
 // Yem yerken gövde kalçadan eğilir, boyun kıvrılır, bacaklar yerde kalır. Eğilme payı (0-1) örnek matrisinin boş duran köşesinde, binde bir olarak taşınır.
@@ -45,7 +48,7 @@ const KUS = 1.3, FISKIYE = [-1, 1].flatMap(s => [0, 1, 2, 3].map(n => [-39 + n *
 export class Canli {
   constructor(G) {
     this.G = G; const tel = G.tel, s = G.sahne; this.t = 0; this.yag = 0; this.yagIs = false; this.yagT = rnd(260, 380); this._ht = 0;
-    this.yagisM = damla(tel ? 420 : 1300, YAGIS_V, { uYag: this.uYag = { value: 0 } }, 6); this.su = damla(tel ? 700 : 2200, SU_V, { uAc: this.uAc = { value: 0 }, uYan: this.uYan = { value: 1 } }, 4); s.add(this.yagisM, this.su); this.suT = rnd(15, 30); this.suIs = false;
+    this.yagisM = damla(tel ? 420 : 1300, YAGIS_V, { uYag: this.uYag = { value: 0 } }, 6); const su = { uAc: this.uAc = { value: 0 }, uYan: this.uYan = { value: 1 } }; this.su = damla(tel ? 1400 : 7000, SU(false), su, 4); this.pus = damla(tel ? 160 : 700, SU(true), su, 4); s.add(this.yagisM, this.su, this.pus); this.suT = 0; this.suIs = false; this.cik = 0;
     this.basliklar = modelCok('fiskiye', FISKIYE.map(([x, y, z]) => [x, y, z, z < 0 ? PI : 0, 1]), { bol: 1, golge: false }); s.add(...this.basliklar);
     // saksağanlar: iki sürü
     const N = this.kusN = tel ? 7 : 11, cok = (g, m = kusMal) => { const q = new THREE.InstancedMesh(g, m, N); q.frustumCulled = false; q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); s.add(q); return q; };
@@ -76,12 +79,12 @@ export class Canli {
     this.yag = Math.max(0, Math.min(1, this.yag + (this.yagIs ? d / 9 : -d / 12))); this.uYag.value = Math.max(0, this.yag * 1.35 - 0.35); this.yagisM.visible = this.uYag.value > 0; ortak.uIslak.value = Math.max(this.yag, ortak.uIslak.value - d / 70);
     st.sure = G.D.ist.sezonSure; if ((this._ht -= d) > 0) return; this._ht = 0.2; const h = gunAni(st.sure, st.ad), y = this.yag * 0.9; if (Math.abs(h.x - st.hal.x) > 4e-4 || Math.abs(y - st.yag) > 0.004) { st.hal = h; st.yag = y; st.isikla(); }
   }
-  /** Dükkândaki resim için: alınmamış fıskiyeler de görünür. Dönen işlev eski hâle getirir. */
-  poz() { const l = this.basliklar, v = l.map(m => m.visible); for (const m of l) m.visible = true; return () => l.forEach((m, i) => { m.visible = v[i]; }); }
+  /** Fıskiyeler saha bitince topraktan çıkar: önce iki yandan birden, sonra arada bir sırayla sular */
   fiskiye(d) {
-    const st = this.G.stad, var_ = st.yapi.fiskiye !== false, ol = var_ && this.yag < 0.1; for (const m of this.basliklar) m.visible = var_;
-    this.suT -= d; if (!ol) { this.suIs = false; if (this.suT < 5) this.suT = 5; } else if (this.suT <= 0) { this.suIs = !this.suIs; if (this.suIs) this.uYan.value *= -1; this.suT = this.suIs ? 30 : rnd(50, 80); }
-    this.uAc.value = Math.max(0, Math.min(1, this.uAc.value + (this.suIs ? d / 2 : -d / 1.5))); this.su.visible = this.uAc.value > 0;
+    const D = this.G.D, b = D.bitti, ilk = this._D !== D, ol = b && this.yag < 0.1; if (ilk) { this._D = D; this.cik = +b; this.suIs = false; this.suT = 6; this.uYan.value = 1; } // açılan kayıtta bitmişse baştan yerindedir
+    if (b && !ilk && !this.cik) { this.suIs = true; this.suT = 45; this.uYan.value = 0; } this.cik = Math.max(0, Math.min(1, this.cik + (b ? d / 1.6 : -d))); for (const m of this.basliklar) { m.visible = this.cik > 0; m.position.y = (this.cik - 1) * 0.2; }
+    this.suT -= d; if (!ol) { this.suIs = false; if (this.suT < 5) this.suT = 5; } else if (this.suT <= 0) { this.suIs = !this.suIs; if (this.suIs) this.uYan.value = this.uYan.value > 0 ? -1 : 1; this.suT = this.suIs ? 30 : rnd(50, 80); }
+    this.uAc.value = Math.max(0, Math.min(1, this.uAc.value + (this.suIs && this.cik === 1 ? d / 2 : -d / 1.5))); this.su.visible = this.pus.visible = this.uAc.value > 0;
   }
 
   // ---- Saksağanlar

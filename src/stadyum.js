@@ -154,15 +154,19 @@ export class Stadyum {
   zemin() {
     // Çimin çevresindeki tartan pist; ortası oyuk değil, sahanın altında kalır
     const g = new THREE.PlaneGeometry(EN + 40, BOY + 40).rotateX(-Math.PI / 2).translate(0, -0.03, 0);
-    const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: ortak,
+    const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...ortak, uPist: this.uPist = { value: 1 } },
       vertexShader: 'out vec2 vP; void main() { vP = position.xz; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
-      fragmentShader: `${ORTAK_KOD} in vec2 vP; out vec4 pc_fragColor; uniform sampler2D uDetay;
+      fragmentShader: `${ORTAK_KOD} in vec2 vP; out vec4 pc_fragColor; uniform sampler2D uDetay; uniform float uPist;
 #define gl_FragColor pc_fragColor
         void main() { float u = distance(uGoz, vec3(vP.x, 0., vP.y)), yk = exp(-u * .12);
           vec3 r = vec3(.42, .145, .085) * (.86 + .2 * gur(vP * 1.3) + (uGV > .5 ? 0. : (gur(vP * 95.) - .5) * .6 * yk)); vec4 ta = vec4(.5), tb = vec4(.5); vec2 eg = vec2(0.); float ty = 0.;
           if (uGV > .5) { ty = exp(-u * .10); vec2 q = vP * 1.15; ta = texture(uDetay, q); tb = texture(uDetay, vP * .16 + .3); float t2 = texture(uDetay, vP.yx * 2.9).r; eg = vec2(texture(uDetay, q + vec2(.0012, 0.)).r, texture(uDetay, q + vec2(0., .0012)).r) - ta.r; r *= 1. + (tb.b - .5) * .35; r = mix(r, vec3(.60, .27, .19), smoothstep(.60, .80, ta.r) * .55 * ty); r = mix(r, vec3(.17, .055, .04), smoothstep(.42, .22, ta.r) * .60 * ty); r *= 1. + (t2 - .5) * .35 * ty; }
-          float k = yuvKutu(vP, vec2(57.6, 36.), .01); r = mix(vec3(.55, .54, .5), r, smoothstep(.24, .26, k));
-          r = mix(r, vec3(.8, .78, .72), (1. - smoothstep(.03, .06, abs(yuvKutu(vP, vec2(61.2, 39.6), 13.2)))) * (uGV > .5 ? .62 + .5 * smoothstep(.25, .6, ta.r * .6 + tb.b * .5) : .8)); r *= clamp(1. - dot(eg, uGunes.xz) * 2.6 * ty, .55, 1.6);
+          float k = yuvKutu(vP, vec2(57.6, 36.), .01), es = 1. - uPist, bo = 0.; // bakımsız pist: güneşten solmuş, yer yer asfaltı çıkmış, çatlamış, kenarları yosunlu
+          if (es > .001) { float y1 = gur(vP * .31 + 7.), y2 = gur(vP * 1.7 + 3.), y3 = gur(vP * 8.), yu = exp(-u * .05); vec2 cq = vP * .62 + vec2(gur(vP * 1.9 + 11.), gur(vP * 1.9 + 47.)) * .55 + vec2(gur(vP * 11.), gur(vP * 11. + 5.)) * .07, ci = floor(cq), cf = fract(cq); float c1 = 9., c2 = 9.; for (int a = -1; a < 2; a++) for (int b = -1; b < 2; b++) { vec2 h = vec2(a, b); float cu = length(h + rast(ci + h).xy - cf); if (cu < c1) { c2 = c1; c1 = cu; } else c2 = min(c2, cu); }
+            r = mix(r, vec3(dot(r, vec3(.33))) * 1.05 + vec3(.085, .042, .030), es * (.42 + .40 * y1)); r = mix(r, vec3(.155, .150, .140) * (.75 + .5 * y3), es * .88 * smoothstep(.60, .67, y1 * .58 + y2 * .30 + y3 * .12));
+            r *= 1. - es * .55 * yu * smoothstep(.012 + u * .0012, .002, c2 - c1) * smoothstep(.38, .56, gur(vP * .5 + 31.) * .7 + gur(vP * 2.3) * .3); r = mix(r, vec3(.085, .105, .040) * (.7 + .6 * y3), es * .80 * smoothstep(1.3, .25, k - y2 * .9 - y3 * .3)); bo = es * (.45 + .5 * smoothstep(.35, .6, y2)); }
+          r = mix(vec3(.55, .54, .5), r, smoothstep(.24, .26, k));
+          r = mix(r, vec3(.8, .78, .72), (1. - smoothstep(.03, .06, abs(yuvKutu(vP, vec2(61.2, 39.6), 13.2)))) * (uGV > .5 ? .62 + .5 * smoothstep(.25, .6, ta.r * .6 + tb.b * .5) : .8) * (1. - bo)); r *= clamp(1. - dot(eg, uGunes.xz) * 2.6 * ty, .55, 1.6);
           float su = uIslak * (.55 + .45 * smoothstep(.35, .7, gur(vP * .55))); r *= 1. - .42 * su;
           float gl = golge(vP); if (uGV > .5) gl *= mix(.12, 1., yakinGolge(vec3(vP.x, -.02, vP.y), rast1(gl_FragCoord.xy + uKare * 7.))); r = isik(r, gl, 1.); float bak = normalize(uGoz - vec3(vP.x, 0., vP.y)).y; r = mix(r, uSis * .9, su * .55 * pow(1. - bak, 4.));
           gl_FragColor = vec4(sisle(r, u), 1.);
@@ -394,6 +398,7 @@ export class Stadyum {
     const e = 1 - k, c = (m, yeni, eski) => karis(m.color, yeni, eski, e);
     if (id === 'kulube') { this.eski.kulube.value = e; c(this.mCamK, 0xbfe0e8, 0x8d836a); this.mCamK.opacity = 0.16 + 0.4 * e; this.mCamK.roughness = 0.06 + 0.7 * e; }
     else if (id === 'bayrak') this.bayrak.count = 4 + Math.round(BLOK_N * k);
+    else if (id === 'pist') this.uPist.value = k;
     else if (id === 'duvar') { this.duvarK = k; c(this.mDuvar, 0xf2f1ec, 0x8d8474); c(this.mDij, 0xffffff, 0x9a917f); }
     else if (id === 'alt' || id === 'ust') { const kat = this.kolt[id === 'alt' ? 0 : 1], n = Math.round(BLOK_N * k), l = []; for (let i = 0; i < BLOK_N; i++) { const b = (TUNEL + (i % 2 ? -1 : 1) * Math.ceil(i / 2) + BLOK_N) % BLOK_N, v = +(i < n); if (kat[b] !== v) { kat[b] = v; l.push(b); } } if (this.koltukYazi) for (const b of l) this.blokBoya(b); }
     else if (id === 'isik') { this.isikK = k; renkler.uSaglam.value = 0.3 + 0.71 * k; }
