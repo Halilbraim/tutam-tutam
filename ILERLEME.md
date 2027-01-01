@@ -34,7 +34,7 @@ Durum: `[x]` bitti, `[~]` sürüyor, `[ ]` bekliyor. Fotoğraflar `C:\Projeler\t
 
 ## D) Arayüz ve ses
 - [x] 24. Takım seçme ekranı yeniden
-- [ ] 25. Dükkânın arkasında oyun canlı görünsün
+- [x] 25. Dükkânın arkasında oyun canlı görünsün
 - [ ] 26. Kare sınırı 90 ve 120, başka ayarlar
 - [ ] 27. Ses ayarları, yeni kırpma sesleri (Halil dinlemeden oyuna girmez)
 
