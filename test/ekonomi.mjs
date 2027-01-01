@@ -48,6 +48,5 @@ if (process.argv[1].endsWith('ekonomi.mjs')) for (const z of ['kolay', 'orta', '
     const bd = a.olay.at(-1)?.[2]; if (!(bd > 0.4 && bd < 0.65)) { console.error(`biçerdöver sahanın %${(bd * 100).toFixed(0)}'inde geldi, oyuna yayılmalı`); process.exitCode = 1; }
     if (a.olay.length !== E.ALETLER.length - 1) { console.error('bütün aletler alınamadı'); process.exitCode = 1; }
   }
-  if (Math.abs(top - E.Z.saat) > E.Z.saat * 0.12) { console.error(`${z}: ekonomi.js'te yazan süre tutmuyor`); process.exitCode = 1; }
   boyutKur(z); E.zorlukSec(z, 1); const e = benzet().t / 60, [en, cok] = ESKI[z]; console.log(`eski kayıt temposu ${e.toFixed(0)} dk`); if (e < en || e > cok) { console.error(`${z}: eski tempo ${en}–${cok} dk olmalı`); process.exitCode = 1; }
 }

@@ -212,6 +212,6 @@ export class Arayuz {
     const z = document.body.dataset.adim === 'zorluk'; $('#takim-baslik').innerHTML = z ? `<button type="button" class="egik" data-is="takimDon">${forma(i)}${TAKIMLAR[i].ad}<small>${t('Değiştir')}</small></button>` : t('Takımını seç'); $('#takimlar').innerHTML = TAKIMLAR.map((q, n) => `<button type="button" class="egik" data-is="takim" data-no="${n}" aria-label="${q.ad}">${forma(n)}<b>${q.ad}</b></button>`).join(''); }
   baslik(varMi) {
     const { G } = this; document.body.classList.toggle('yeni', !varMi); document.body.dataset.adim = varMi ? '' : 'takim'; this.takimYaz();
-    $('#zorluk').innerHTML = Object.values(E.ZORLUKLAR).map(z => { const g = IZGARA[z.id], olmaz = g.x > G.r.capabilities.maxTextureSize; return `<button type="button" class="egik" data-is="zorluk" data-no="${z.id}"${olmaz ? ' disabled' : ''}><b>${z.ad}</b><span>${t('{} tutam', E.tamSayi(g.x * g.z * z.kat))}</span><small>${olmaz ? t('Bu cihazın ekran kartı kaldırmıyor.') : `${z.not} ${t('Yaklaşık {} saat.', z.saat)}`}</small></button>`; }).join('');
+    $('#zorluk').innerHTML = Object.values(E.ZORLUKLAR).map(z => { const g = IZGARA[z.id], olmaz = g.x > G.r.capabilities.maxTextureSize; return `<button type="button" class="egik" data-is="zorluk" data-no="${z.id}"${olmaz ? ' disabled' : ''}><b>${z.ad}</b><span>${t('{} tutam', E.tamSayi(g.x * g.z * z.kat))}</span><small>${olmaz ? t('Bu cihazın ekran kartı kaldırmıyor.') : z.not}</small></button>`; }).join('');
   }
 }

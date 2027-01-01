@@ -3,12 +3,12 @@
 import { t, YER, EN } from './dil.js';
 
 // Zorluk. kat: sahanın her noktasında üst üste kaç tutam var (makas her geçişte birini alır); sik: bir katın metrekaresindeki tutam; alan: bir tutamın para ve torba ağırlığı.
-// kes: el aletlerinin çapı; derin: küçük makasların bir basışta aldığı kat; mg: makinelerin eni; guc: bütün aletlerin saniyede kestiği tutam (orta = 1); yard: yardımcıların hızı; saat: sahanın yaklaşık süresi.
+// kes: el aletlerinin çapı; derin: küçük makasların bir basışta aldığı kat; mg: makinelerin eni; guc: bütün aletlerin saniyede kestiği tutam (orta = 1); yard: yardımcıların hızı. Sahanın süresini test/ekonomi.mjs ölçer.
 // Aynı yer dibine kadar biçilince her zorlukta aynı para kazanılır; fark o yeri biçmenin ne kadar sürdüğündedir.
 export const ZORLUKLAR = {
-  kolay: { id: 'kolay', ad: t('Kolay'), not: t('Kalın tutamlar, geniş aletler.'), kat: 3, sik: 156.25, alan: 2.56 / 3, kes: 1.24, derin: 1, mg: 0.8, guc: 0.46, yard: 0.46, ilk: 40, saat: 9 },
-  orta: { id: 'orta', ad: t('Orta'), not: t('Oyunun asıl hâli.'), kat: 8, sik: 400, alan: 1 / 8, kes: 1, derin: 2, mg: 0.68, guc: 0.9, yard: 0.9, ilk: 100, saat: 30 },
-  zor: { id: 'zor', ad: t('Zor'), not: t('İncecik tutamlar, dar aletler. Sabır ister.'), kat: 15, sik: 1600, alan: 0.25 / 15, kes: 0.7, derin: 2, mg: 0.5, guc: 2, yard: 2, ilk: 200, saat: 100 },
+  kolay: { id: 'kolay', ad: t('Kolay'), not: t('Kalın tutamlar, geniş aletler.'), kat: 3, sik: 156.25, alan: 2.56 / 3, kes: 1.24, derin: 1, mg: 0.8, guc: 0.46, yard: 0.46, ilk: 40 },
+  orta: { id: 'orta', ad: t('Orta'), not: t('Oyunun asıl hâli.'), kat: 8, sik: 400, alan: 1 / 8, kes: 1, derin: 2, mg: 0.68, guc: 0.9, yard: 0.9, ilk: 100 },
+  zor: { id: 'zor', ad: t('Zor'), not: t('İncecik tutamlar, dar aletler. Sabır ister.'), kat: 15, sik: 1600, alan: 0.25 / 15, kes: 0.7, derin: 2, mg: 0.5, guc: 2, yard: 2, ilk: 200 },
 };
 // 2.2 ve öncesinin kayıtları: tek kat çim, hızlı aletler. O sahalar başladıkları tempoda biter. mv: makinelerin hızı
 const ESKI = {

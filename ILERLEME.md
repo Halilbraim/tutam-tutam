@@ -17,7 +17,7 @@ Durum: `[x]` bitti, `[~]` sürüyor, `[ ]` bekliyor. Fotoğraflar `C:\Projeler\t
 
 ## B) Kaldırılacaklar
 - [x] 11. Sezonlar kalksın, eski kayıtlar bozulmasın
-- [ ] 12. Zorluk seçimindeki saat yazıları
+- [x] 12. Zorluk seçimindeki saat yazıları
 - [ ] 13. Kedi
 - [ ] 14. 1, 2, 3 ve 6. aletlerde ortadaki daire (foto 182956)
 - [ ] 15. Panoların üstündeki yazılı bant, alt ve üst kat (foto 184746, 185310)
