@@ -38,7 +38,7 @@ export const ALETLER = [
 /** Kat kat çimde el aletlerinin geliştirmesiz gücü (tutam/sn, orta zorluk). Makaslarınki çaplarından gelir. */
 const GUC = { orak: 100, tirpan: 122, misina: 140 };
 /** Kat kat çimde makineler: uzun çimin içindeki geliştirmesiz hızı (m/sn) ve bir geçişte aldığı kat. Gücü bu ikisiyle eninden çıkar */
-const UZUN_V = { itmeli: 0.43, motorlu: 0.38, traktor: 1.8, bicer: 1.6 }, UZUN_D = { itmeli: 2, motorlu: 2, traktor: 2, bicer: 2 };
+const UZUN_V = { itmeli: 1.35, motorlu: 1.65, traktor: 1.8, bicer: 1.6 }, UZUN_D = { itmeli: 2, motorlu: 2, traktor: 2, bicer: 2 };
 /** Uzun oyunun fiyatları: makineler oyuna yayılır, biçerdöver sahanın yarısına doğru gelir */
 const FIYAT = {
   kolay: { misina: 150000, itmeli: 330000, motorlu: 700000, traktor: 1700000, bicer: 4500000 },
