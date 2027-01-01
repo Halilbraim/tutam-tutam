@@ -72,7 +72,7 @@ Oyuncunun karakteri açık lisanslı (CC0) [MakeHuman](https://www.makehumancomm
 - **Tırpanın alanı.** Halka dilimi `A = α·(r₂² − r₁²)`; bıçak genişliği yarıçapı büyüttükçe kazanç doğrusal değil karesel artar.
 - **Akıllı ölçekleme.** DLSS'in fikri, yapay zekâ olmadan: sahne düşük çözünürlükte, her karede piksel altı kadar kaydırılarak çizilir; önceki kareler `yeni = (1-a)·eski + a·şimdi` ile üst üste birikir ve büyük, temiz bir görüntü çıkar. Kamera dönünce eski piksel, hareket kadar geri taşınarak bulunur.
 - **Bulutlar üç boyutludur.** Gökyüzü boyunca ışın yürütülür, her adımda yoğunluk toplanır; ışık `e^(-yoğunluk)` ile söner (Beer yasası).
-- **Eldiven bir uzaklık fonksiyonudur.** El, `f(p) < 0` içeride olacak şekilde kapsüllerin yumuşak birleşimiyle tarif edilir; yüzeyin normali `∇f`'dir. Bilek her karede kolu omza çeviren dönüşle bükülür.
+- **Eldiven gerçek bir elden çıkar.** MakeHuman'ın eli, parmak eklemleri aletin sapına oturacak şekilde poza sokulur; sonra bir uzaklık fonksiyonuna (`f(p) < 0` içeride) çevrilip yumuşatılır ve kalınlaştırılır. Dikişler elin açık duruşuna göre hesaplanır, poz ne olursa olsun aynı yerden geçer. Bilek her karede kolu omza çeviren dönüşle bükülür.
 - **Müzik ve sesler hesaplanır.** Notalar kodda durur, çalgıların dalgası oyun açılırken üretilir. Çimin sesi art arda kopan yüzlerce ince sap, metalin sesi birbirine katı olmayan titreşimlerin toplamıdır.
 - **Ekonomi.** Aletin hızı da fiyatı da üstel büyür. `test/ekonomi.mjs` bütün oyunu saniye saniye benzetip aletlerin ne zaman alındığını ölçer.
 

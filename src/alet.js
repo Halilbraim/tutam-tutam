@@ -31,7 +31,7 @@ export class Alet {
     this.makine = a.tur === 'makine' || a.tur === 'arac';
     MAKINE.tel = !!G.tel; this.m = this.makine ? MAKINE[a.id](a.g * g) : EL_ALETI[a.id]();
     if (!this.makine) this.m.g.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = o.receiveShadow = true; }); (this.makine ? G.sahne : this.kok).add(this.m.g);
-    this.dm?.g.removeFromParent(); this.dm = null; if (!this.makine && !G.tel) { this.dm = EL_ALETI[a.id](); for (const e of this.dm.eller) e.kes(0.062); this.yaya.dk.add(this.dm.g); } this.yaya.k.eller = this.dm?.eller || [];
+    this.dm?.g.removeFromParent(); this.dm = null; if (!this.makine && !G.tel) { this.dm = EL_ALETI[a.id](); for (const e of this.dm.eller) e.kes(0.070); this.yaya.dk.add(this.dm.g); } this.yaya.k.eller = this.dm?.eller || [];
     if (yeni) { this.p = 0; this.cek = 0; this.bek = 0.25; G.oyuncu.govde = G.oyuncu.yon; }
   }
   /** Eldeki aletin kendi üstüne düşen gölgesi */
