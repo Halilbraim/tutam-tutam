@@ -2,7 +2,7 @@
 import Isci from './isci.js?worker&inline';
 
 const SIRA = { baslik: ['baslik'], gunduz: ['gunes', 'ikindi', 'baslik'], gece: ['gece', 'safak'] };
-const MOTOR = { misina: [0.16, 0.62, 1.12], motorlu: [0.30, 0.74, 1.05], traktor: [0.36, 0.72, 1], bicer: [0.40, 0.72, 1], itmeli: [0.20, 0, 0.7] }; // [ses, boşta hız, çalışırken hız]
+const MOTOR = { akulu: [0.11, 0, 1.75, 'misina'], budayici: [0.17, 0.50, 0.92, 'misina'], silindirli: [0.30, 0.66, 0.90, 'motorlu'], sifir: [0.33, 0.80, 1.14, 'traktor'], kanatli: [0.38, 0.64, 0.88, 'traktor'], misina: [0.16, 0.62, 1.12], motorlu: [0.30, 0.74, 1.05], traktor: [0.36, 0.72, 1], bicer: [0.40, 0.72, 1], itmeli: [0.20, 0, 0.7] }; // [ses, boşta hız, çalışırken hız, sesini ödünç aldığı motor]
 /** Ayrı ayrı kısılabilen dallar. Ses adı burada yoksa `efekt` dalından çalar. */
 export const DALLAR = ['kesim', 'motor', 'adim', 'ortam', 'bildirim'];
 const DAL = { tirnak: 'kesim', kagit: 'kesim', cim: 'kesim', orak: 'kesim', tirpan: 'kesim', adimCim: 'adim', adimBeton: 'adim', kus: 'ortam', tik: 'bildirim' };
@@ -49,7 +49,7 @@ export class Ses {
   /** Kulak yorulmasın: durmadan kesilirse kesme sesi yarım dakikada yarıya iner, birkaç saniye susunca geri gelir */
   kisik(pay) { if (!this.c) return 1; const t = this.c.currentTime, ara = t - (this._kt ?? t); this._kt = t; this.yorgun = ara > 1.6 ? Math.max(0, this.yorgun - ara / 8) : Math.min(1, this.yorgun + pay); return this.duzey.kis === false ? 1 : 1 - 0.5 * this.yorgun; }
   /** `seri` 0-1: ritim yükseldikçe kesme sesi hafifçe incelir */
-  kes(id, seri = 0) { this.sonKes = id; this.cal(id, ({ tirnak: 0.34, kagit: 0.4, cim: 0.46, orak: 0.5, tirpan: 0.55 }[id] || 0.4) * this.kisik(id === 'orak' ? 0.02 : id === 'tirpan' ? 0.035 : 0.01), (0.95 + Math.random() * 0.1) * (1 + 0.1 * seri)); }
+  kes(id, seri = 0) { const cit = id === 'cit'; if (cit) id = 'cim'; /* çit makası: çim makasının sesi, biraz kalın */ this.sonKes = id; this.cal(id, ({ tirnak: 0.34, kagit: 0.4, cim: 0.46, orak: 0.5, tirpan: 0.55 }[id] || 0.4) * this.kisik(id === 'orak' ? 0.02 : id === 'tirpan' ? 0.035 : 0.01), (0.95 + Math.random() * 0.1) * (1 + 0.1 * seri) * (cit ? 0.84 : 1)); }
   /** Çim biçilirken hışırtı (makineler) */
   bic(n) { if (this.c && this.c.currentTime - (this._b || 0) > 0.07) { this._b = this.c.currentTime; this.cal('orak', Math.min(0.15, 0.04 + n * 0.001) * this.kisik(0.0025), 1.1 + Math.random() * 0.5); } }
   adim(cim, guc = 1) { this.cal(cim ? 'adimCim' : 'adimBeton', (cim ? 0.12 : 0.1) * guc, 0.9 + Math.random() * 0.2); }
@@ -68,8 +68,8 @@ export class Ses {
   tribun(o) { if (this.c) this.ug.gain.setTargetAtTime(0.006 + 0.06 * o, this.c.currentTime, 0.6); }
   motor(id, calis, hiz) {
     if (!this.c) return; const T = MOTOR[id];
-    if (this.mId !== id) { this.motorKapat(); this.mId = id; } if (!T) return; if (!this.mt) { const l = this.d['motor-' + id]; if (!l) return; const s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = l[0]; s.loop = true; g.gain.value = 0; s.connect(g).connect(this.dal.motor); s.start(); this.mt = { s, g }; }
-    const t = this.c.currentTime, it = id === 'itmeli'; this.mt.g.gain.setTargetAtTime(T[0] * (calis ? 1 : it ? 0 : 0.42), t, 0.09); this.mt.s.playbackRate.setTargetAtTime(it ? Math.max(0.3, T[2] * hiz / 1.9) : calis ? T[2] + hiz * 0.045 : T[1], t, 0.16);
+    if (this.mId !== id) { this.motorKapat(); this.mId = id; } if (!T) return; if (!this.mt) { const l = this.d['motor-' + (T[3] || id)]; if (!l) return; const s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = l[0]; s.loop = true; g.gain.value = 0; s.connect(g).connect(this.dal.motor); s.start(); this.mt = { s, g }; }
+    const t = this.c.currentTime, it = id === 'itmeli'; this.mt.g.gain.setTargetAtTime(T[0] * (calis ? 1 : T[1] ? 0.42 : 0), t, 0.09); this.mt.s.playbackRate.setTargetAtTime(it ? Math.max(0.3, T[2] * hiz / 1.9) : calis || !T[1] ? T[2] + hiz * 0.045 : T[1], t, 0.16);
   }
   /** Ayarlarda kaydırırken o daldan bir örnek */
   ornek(dal, alet) { if (dal === 'kesim') this.cal(['tirnak', 'kagit', 'cim', 'orak', 'tirpan'].includes(alet) ? alet : 'cim', 0.45); else if (dal === 'adim') this.adim(true, 1.6); else if (dal === 'ortam') this.cal('kus', 0.09); else if (dal === 'efekt') this.cal('para', 0.2); else if (dal === 'motor') { const l = this.d['motor-motorlu']; if (!l || this._om > this.c.currentTime) return; const c = this.c, s = c.createBufferSource(), g = c.createGain(), t = c.currentTime; this._om = t + 0.5; s.buffer = l[0]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.3, t + 0.06); g.gain.setTargetAtTime(0, t + 0.4, 0.08); s.connect(g).connect(this.dal.motor); s.start(); s.stop(t + 0.8); } else this.tik(); }

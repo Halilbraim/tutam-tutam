@@ -99,7 +99,8 @@ ${RUZGAR}vec3 sisle(vec3 r, float u) { return mix(uSis, r, exp(-u * uSisYog)); }
 bool nisanda(vec2 p) {
   if (uN.w < .5) return false;
   if (uN.w < 1.5) return distance(p, uN.xy) < uN.z;
-  vec2 d = p - uN.xy; float m = length(d); if (m < uN2.x || m > uN2.y) return false;
+  vec2 d = p - uN.xy; if (uN.w > 2.5) { vec2 f = vec2(cos(uN2.z), sin(uN2.z)); return abs(dot(d, f)) < uN2.y && abs(d.x * f.y - d.y * f.x) < uN.z; } // çit makasının şeridi
+  float m = length(d); if (m < uN2.x || m > uN2.y) return false;
   float a = atan(cos(uN2.z) * d.y - sin(uN2.z) * d.x, dot(d, vec2(cos(uN2.z), sin(uN2.z)))); return abs(a) < uN2.w;
 }
 `;

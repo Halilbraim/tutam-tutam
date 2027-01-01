@@ -13,10 +13,10 @@ const _bas = new THREE.Vector3();
 function catiGolge(x, z) { const g = ortak.uGunes.value, k = 23 / g.y, qx = Math.abs(x + g.x * k) - 74 + 26, qz = Math.abs(z + g.z * k) - 52 + 26, d = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - 26, t = Math.max(0, Math.min(1, (d + 1.5) / 3)); return t * t * (3 - 2 * t); }
 
 /** Dışarıdan görünen karakterin elindeki alet: göze göre [y, z, aşağı eğimi (rad), x, gövdenin dönüşü]. Kendi gözünden bakarken alet ayrıca, kameraya göre çizilir. */
-const DUNYADA = { tirnak: [-0.30, 0.02, -0.55], kagit: [-0.30, 0.02, -0.55], cim: [-0.22, 0.06, -0.62], orak: [-0.24, 0.02, -0.55], tirpan: [-0.12, 0.30, -0.56, -0.26, -0.5], misina: [-0.30, 0.48, -0.43, -0.20, -0.45] }, sar = a => Math.atan2(Math.sin(a), Math.cos(a));
+const DUNYADA = { tirnak: [-0.30, 0.02, -0.55], kagit: [-0.30, 0.02, -0.55], cim: [-0.22, 0.06, -0.62], cit: [-0.22, 0.08, -0.62], akulu: [-0.30, 0.04, -0.50], budayici: [-0.26, 0.14, -0.40, -0.10, -0.30], orak: [-0.24, 0.02, -0.55], tirpan: [-0.12, 0.30, -0.56, -0.26, -0.5], misina: [-0.30, 0.48, -0.43, -0.20, -0.45] }, sar = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** Egzozun ağzı (yana, yukarı, öne; m), dumanın boyu ve saniyedeki nefes sayısı */
-const EGZOZ = { motorlu: [0.22, 0.36, 0.05, 0.10, 5], traktor: [0.40, 1.06, 0.42, 0.13, 7], bicer: [-0.5, 3.32, -2.2, 0.24, 9] };
+const EGZOZ = { motorlu: [0.22, 0.36, 0.05, 0.10, 5], silindirli: [0.16, 0.48, 0.10, 0.10, 5], sifir: [0.26, 0.50, -1.10, 0.11, 7], kanatli: [0.25, 1.62, -0.72, 0.15, 8], traktor: [0.40, 1.06, 0.42, 0.13, 7], bicer: [-0.5, 3.32, -2.2, 0.24, 9] };
 
 export class Alet {
   constructor(G) {
@@ -52,7 +52,7 @@ export class Alet {
     const E = o.goz, u = GOZ[1] + GOZ[2] * Math.max(0, -Math.sin(egim)) * (dis ? 0 : 1), sn = Math.sin(Y.yon), cs = Math.cos(Y.yon); Y.g.position.set(o.x + Math.sin(o.yon) * u, 0, o.z + Math.cos(o.yon) * u); Y.g.rotation.y = Y.yon; K.oturmus = !!o.oturan;
     if (o.oturan) { const y = E - GOZ[0] - 0.53, z = -0.05; K.otur({ kalca: [y, z], egim: -5, diz: [0.125, y + 0.05, z - 0.42], bilek: [0.125, Math.max(0.1, y - 0.37), z - 0.43] }); }
     else { const e = Math.max(2, Math.min(44, (1.62 - E) * 112)), r = e * Math.PI / 180; K.yuru(d, o.vx * cs - o.vz * sn, o.vx * sn + o.vz * cs, Math.sin(r) * 0.53 + 0.01, e, o.adim / (2 * Math.PI) % 1, E - GOZ[0] - 0.53 * Math.cos(r), Math.sin(r) * 0.26, Y.don); }
-    const D = DUNYADA[a.id], dm = this.dm; if (dm && D) { Y.dk.visible = !o.oturan; Y.dk.position.set(D[3] || 0, Math.min(E, 1.62) + D[0], D[1] - GOZ[1]); K.burk = dis && !o.oturan && D[4] || 0; Y.dk.rotation.set(D[2], f * 0.6, 0, 'YXZ'); dm.oyna(this.p, this.t, this.calis); Y.dk.updateMatrixWorld(true); } K.eller = o.oturan || !dm ? [] : dm.eller;
+    const D = DUNYADA[a.id], dm = this.dm; if (dm && D) { Y.dk.visible = !o.oturan; Y.dk.position.set(D[3] || 0, Math.min(E, 1.62) + D[0], D[1] - GOZ[1]); K.burk = dis && !o.oturan && D[4] || 0; Y.dk.rotation.set(D[2], f * 0.6, 0, 'YXZ'); dm.oyna(this.p, this.t, this.calis, this.dir); Y.dk.updateMatrixWorld(true); } K.eller = o.oturan || !dm ? [] : dm.eller;
     K.basE = Math.max(-0.5, Math.min(0.5, egim * 0.5 + 0.2)); K.sev = Math.max(0, K.sev - d * 3); K.guncelle(d, 0, dis ? null : f); K.birinci(!dis, Y.dk); if (G.tel && !dis) K.kolGoster(false); else if (G.tel) K.kolGoster(true); // telefonda ekran dar: kollar yalnız aletle çizilir
   }
   /** Saha bitince karakter kupanın yanında sevinir, yüzü kameraya döner */
@@ -67,17 +67,17 @@ export class Alet {
     if (a.tur === 'nokta') {
       const r = a.r * g, n = o.nisan;
       // Yalnız bakılan yer kesilir ve parlar: yerde halka yoktur, işaret yandaki çime kaymaz
-      N.set(n.x, n.z, o.oturan ? 0 : r, o.oturan ? 0 : 1);
-      if (bas && this.bek <= 0) { if (yer < 1) { G.torbaDolu(); this.bek = 0.3; } else { S.sifirla(a.derin); G.kesildi(S.daire(o.nisan.x, o.nisan.z, r, yonKod(fx, fz), yer), o.nisan.x, o.nisan.z, true); this.bek = a.sure / h; this.p = 0.0001; G.ses.kes(a.id, G.ritimOran()); } }
+      N.set(n.x, n.z, o.oturan ? 0 : r, o.oturan ? 0 : a.boy ? 3 : 1); if (a.boy) N2.set(0, a.boy * g, aci, 0);
+      if (bas && this.bek <= 0) { if (yer < 1) { G.torbaDolu(); this.bek = 0.3; } else { S.sifirla(a.derin); G.kesildi(a.boy ? S.serit(n.x, n.z, n.x, n.z, aci, r, a.boy * g, yonKod(fx, fz), yer) : S.daire(n.x, n.z, r, yonKod(fx, fz), yer), n.x, n.z, true); this.bek = a.sure / h; this.p = 0.0001; G.ses.kes(a.id, G.ritimOran()); } }
       if (this.p > 0) { this.p += d * h / a.sure * 1.05; if (this.p >= 1) this.p = 0; }
     } else if (a.tur === 'yay') {
       // yayın ortası bakılan yere gelir: merkezi oyuncunun önüne ya da arkasına kayar, biçilen alan değişmez
-      const r1 = a.r0 + (a.r1 - a.r0) * g, ac = a.aci * g, kay = Math.max(0.55, Math.hypot(o.nisan.x - o.x, o.nisan.z - o.z)) - (a.r0 + r1) / 2, mx = o.x + fx * kay, mz = o.z + fz * kay; N.set(mx, mz, 0, 2); N2.set(a.r0, r1, aci, ac);
-      if (bas && this.p === 0 && this.bek <= 0) { if (yer < 1) { G.torbaDolu(); this.bek = 0.3; } else { this.p = 0.0001; this.kesti = 0; G.ses.kes(a.id, G.ritimOran()); } }
+      const pay = a.cift ? 1 : 0.62, r1 = a.r0 + (a.r1 - a.r0) * g, ac = a.aci * g, kay = Math.max(0.55, Math.hypot(o.nisan.x - o.x, o.nisan.z - o.z)) - (a.r0 + r1) / 2, mx = o.x + fx * kay, mz = o.z + fz * kay; N.set(mx, mz, 0, 2); N2.set(a.r0, r1, aci, ac);
+      if (bas && this.p === 0 && this.bek <= 0) { if (yer < 1) { G.torbaDolu(); this.bek = 0.3; } else { this.p = 0.0001; this.kesti = 0; if (a.cift) this.dir = -this.dir; else { this.dir = 1; G.ses.kes(a.id, G.ritimOran()); } } } calis = bas && !!a.cift;
       if (this.p > 0) {
-        const e = Math.min(1, this.p / 0.62); this.p += d * h / a.sure; const s = Math.min(1, this.p / 0.62), f = x => x * x * (3 - 2 * x);
-        if (e < 1) { // bıçak sağdan sola giderken geçtiği dilimi biçer
-          const a1 = ac - 2 * ac * f(e), a0 = ac - 2 * ac * f(s), c = aci + (a0 + a1) / 2, uz = KAT > 1; S.sifirla(uz ? a.derin : undefined); S.yay(mx, mz, aci, s >= 1 ? -ac : a0, a1 + (uz ? 0 : 0.02), a.r0, r1, yonKod(fx, fz), yer);
+        const e = Math.min(1, this.p / pay); this.p += d * h / a.sure; const s = Math.min(1, this.p / pay), f = x => x * x * (3 - 2 * x);
+        if (e < 1) { // bıçak sağdan sola giderken geçtiği dilimi biçer; budayıcı dönerken soldan sağa da
+          const ters = this.dir < 0, b1 = ac - 2 * ac * f(e), b0 = s >= 1 ? -ac : ac - 2 * ac * f(s), a1 = ters ? -b0 : b1, a0 = ters ? -b1 : b0, c = aci + (a0 + a1) / 2, uz = KAT > 1; S.sifirla(uz ? a.derin : undefined); S.yay(mx, mz, aci, a0, a1 + (uz ? 0 : 0.02), a.r0, r1, yonKod(fx, fz), yer);
           if (S.s.n) G.kesildi(S.s, mx + Math.cos(c) * (a.r0 + r1) / 2, mz + Math.sin(c) * (a.r0 + r1) / 2, true);
         }
         if (this.p >= 1) this.p = 0;
@@ -89,16 +89,16 @@ export class Alet {
     } else {
       N.set(0, 0, 0, 0); const [gx, gz] = o.govdeIleri, x = o.x + gx * a.on, z = o.z + gz * a.on, w = a.g * g; calis = o.hiz > 0.15;
       if (!this.eski || Math.hypot(x - this.eski[0], z - this.eski[1]) > 3) this.eski = [x, z, gx, gz];
-      if (calis && G.kip === 'oyun') { if (KAT > 1) { S.sifirla(a.derin); S.gecis(this.eski, x, z, gx, gz, w, yonKod(gx, gz), yer); } else { S.sifirla(); S.serit(this.eski[0], this.eski[1], x, z, Math.atan2(gz, gx), w, 0.12, yonKod(gx, gz), yer); } if (S.s.n) G.kesildi(S.s, x, z, false, w); if (yer < 1 && !S.acik(x + gx * 0.4, z + gz * 0.4)) G.torbaDolu(); }
+      if (calis && G.kip === 'oyun') { if (KAT > 1) { S.sifirla(a.derin); if (a.id === 'silindirli') S.damaKur(); S.gecis(this.eski, x, z, gx, gz, w, yonKod(gx, gz), yer); } else { S.sifirla(); if (a.id === 'silindirli') S.damaKur(); S.serit(this.eski[0], this.eski[1], x, z, Math.atan2(gz, gx), w, 0.12, yonKod(gx, gz), yer); } if (S.s.n) G.kesildi(S.s, x, z, false, w); if (yer < 1 && !S.acik(x + gx * 0.4, z + gz * 0.4)) G.torbaDolu(); }
       this.eski = [x, z, gx, gz];
-      const mo = a.tur === 'arac' ? 0 : a.on; m.g.position.set(o.x + gx * mo, 0, o.z + gz * mo); m.g.rotation.y = o.govde; m.oyna((o.vx * gx + o.vz * gz), d, this.t, o.don); const q = EGZOZ[a.id]; if (q && G.kip === 'oyun' && (this.eg = (this.eg || 0) - d * (0.55 + Math.min(1, o.hiz / 3))) <= 0) { this.eg = 1 / q[4]; const px = m.g.position.x - gz * q[0] + gx * q[2], pz = m.g.position.z + gx * q[0] + gz * q[2]; G.efekt.duman(px, q[1], pz, o.vx * 0.35 - gz * q[0] * 0.8, 0.7 + Math.random() * 0.4, o.vz * 0.35 + gx * q[0] * 0.8, q[3]); }
+      const mo = a.tur === 'arac' ? 0 : a.on; m.g.position.set(o.x + gx * mo, 0, o.z + gz * mo); m.g.rotation.y = o.govde; m.oyna((o.vx * gx + o.vz * gz), d, this.t, o.don, o.bosta); const q = EGZOZ[a.id]; if (q && G.kip === 'oyun' && (this.eg = (this.eg || 0) - d * (0.55 + Math.min(1, o.hiz / 3))) <= 0) { this.eg = 1 / q[4]; const px = m.g.position.x - gz * q[0] + gx * q[2], pz = m.g.position.z + gx * q[0] + gz * q[2]; G.efekt.duman(px, q[1], pz, o.vx * 0.35 - gz * q[0] * 0.8, 0.7 + Math.random() * 0.4, o.vz * 0.35 + gx * q[0] * 0.8, q[3]); }
     }
-    if (!this.makine) { m.oyna(this.p, this.t, calis); const s = Math.min(1, o.hiz / 3.3), c = 1 - this.cek, k = o.k.rotation, sn = v => Math.max(-0.09, Math.min(0.09, v)), y = Math.min(1, d * 10);
+    if (!this.makine) { m.oyna(this.p, this.t, calis, this.dir); const s = Math.min(1, o.hiz / 3.3), c = 1 - this.cek, k = o.k.rotation, sn = v => Math.max(-0.09, Math.min(0.09, v)), y = Math.min(1, d * 10);
       // Dönerken alet geride kalır, dururken nefesle oynar
       let dy = k.y - (this.ky ?? k.y); if (dy > Math.PI) dy -= 2 * Math.PI; else if (dy < -Math.PI) dy += 2 * Math.PI; const dx = k.x - (this.kx ?? k.x); this.ky = k.y; this.kx = k.x; const dd = Math.max(d, 0.004);
       this.sy = (this.sy || 0) + (sn(-dy / dd * 0.022) - (this.sy || 0)) * y; this.sx = (this.sx || 0) + (sn(-dx / dd * 0.022) - (this.sx || 0)) * y; const nf = Math.sin(this.t * 1.7) * 0.0022 * (1 - s);
       this.kok.position.set(Math.sin(o.adim) * 0.009 * s, Math.abs(Math.cos(o.adim)) * 0.010 * s - c * c * (o.oturan ? 0.6 : 0.35) + nf, 0); this.kok.visible = !(o.oturan && this.cek <= 0); this.kok.rotation.set(this.sx - c * c * 0.5 + nf * 1.5, this.sy, this.sy * 0.7 + Math.sin(o.adim) * 0.012 * s); }
     this.kisiGoster(d); if (!this.makine) for (const e of m.eller) e.uy(OMUZ, this.kok);
-    this.calis = calis; G.ses.motor(a.id, calis && !(yer < 1 && a.tur === 'misina'), o.hiz, this.makine);
+    this.calis = calis; G.ses.motor(a.id, calis && !(yer < 1 && !this.makine), o.hiz, this.makine);
   }
 }

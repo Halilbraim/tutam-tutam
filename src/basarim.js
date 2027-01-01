@@ -2,7 +2,7 @@
 // `id` Steam'deki API adıdır, yayımlandıktan sonra değiştirilmez.
 import { t } from './dil.js';
 import { ESYALAR } from './modeller.js';
-import { YAPILAR, ALETLER, seviye, ustalik } from './ekonomi.js';
+import { YAPILAR, ALETLER, NO, seviye, ustalik } from './ekonomi.js';
 const YER = 'tutam-tutam:basarim';
 /** say: [şimdi, gereken]; sayfada ne kadar kaldığını gösterir */
 const B = (id, simge, ad, not, bak, say) => ({ id, simge, ad: t(ad), not: t(not), bak, say });
@@ -10,10 +10,10 @@ export const BASARIMLAR = [
   B('ILK_KESIM', 'alet', 'İlk tutam', 'İlk tutamını kes', (D, S) => S.kesilen > 0),
   B('ILK_SATIS', 'sepet', 'Esnaf', 'Çimi ilk kez sat', D => D.ist.satis > 0),
   B('INATCI', 'hiz', 'İnat', 'İlk bir saati yalnız tırnak makasıyla geçir', D => D.sahip === 0 && D.ist.sure >= 3600),
-  B('ORAK', 'orak', 'Hasat vakti', 'Orağı al', D => D.sahip >= 3),
-  B('MOTOR', 'motor', 'Kontağı çevir', 'Motorlu tırpanı al', D => D.sahip >= 5),
-  B('TRAKTOR', 'motor', 'Oturarak çalışma', 'Çim traktörünü al', D => D.sahip >= 8),
-  B('BICERDOVER', 'motor', 'Tarladan stada', 'Biçerdöveri al', D => D.sahip >= 9),
+  B('ORAK', 'orak', 'Hasat vakti', 'Orağı al', D => D.sahip >= NO.orak),
+  B('MOTOR', 'motor', 'Kontağı çevir', 'Motorlu tırpanı al', D => D.sahip >= NO.misina),
+  B('TRAKTOR', 'motor', 'Oturarak çalışma', 'Çim traktörünü al', D => D.sahip >= NO.traktor),
+  B('BICERDOVER', 'motor', 'Tarladan stada', 'Biçerdöveri al', D => D.sahip >= NO.bicer),
   B('ALTIN', 'altin', 'Sarraf', 'Altın bir tutam kes', D => D.ist.altin > 0),
   B('ALTIN_YUZ', 'altin', 'Kuyumcu', '100 altın tutam kes', D => D.ist.altin >= 100, D => [D.ist.altin, 100]),
   B('MILYON', 'marka', 'Yedi haneli', 'Toplam 1.000.000 tutam kes', D => D.ist.kesilen >= 1e6, D => [D.ist.kesilen, 1e6]),

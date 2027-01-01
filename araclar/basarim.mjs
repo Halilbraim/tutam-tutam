@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { ac, bekle } from '../test/tarayici.mjs';
 const kok = new URL('../', import.meta.url).pathname.replace(/^\/([A-Z]:)/i, '$1'), yer = kok + 'magaza/basarim/', sim = kok + 'magaza/simge/'; mkdirSync(yer, { recursive: true }); mkdirSync(sim, { recursive: true });
 /** Simge yerine oyundaki modelin resmi, ya da simgenin köşesine sayı */
-const MODEL = { ILK_KESIM: 0, ORAK: 3, MOTOR: 5, TRAKTOR: 8, BICERDOVER: 9, SURU: 'koyun', ROBOT: 'robot' }, SAYI = { ALTIN_YUZ: '100', MILYON: '1M', ON_MILYON: '10M', GOL_OTUZ: '30', EKSIKSIZ: '%', ESYA_HEPSI: '16', USTA: '5', YARI: '½', SURU: '8' };
+const MODEL = { ILK_KESIM: 0, ORAK: 5, MOTOR: 8, TRAKTOR: 13, BICERDOVER: 15, SURU: 'koyun', ROBOT: 'robot' }, SAYI = { ALTIN_YUZ: '100', MILYON: '1M', ON_MILYON: '10M', GOL_OTUZ: '30', EKSIKSIZ: '%', ESYA_HEPSI: '16', USTA: '5', YARI: '½', SURU: '8' };
 const { b, p, hata } = await ac({ en: 1280, boy: 720 }); await p.evaluate(() => { OYUN.test = { kayitsiz: 1 }; OYUN.yeniBasla('orta'); }); await bekle(800);
 const L = await p.evaluate(async MODEL => {
   const [{ BASARIMLAR }, { simge }, { resim }, E, I] = await Promise.all(['basarim', 'simge', 'resim', 'ekonomi', 'ingilizce'].map(f => import(`/src/${f}.js`))), S = Object.values(I).find(v => v && typeof v === 'object');

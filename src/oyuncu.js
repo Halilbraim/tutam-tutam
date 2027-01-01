@@ -6,7 +6,7 @@ import { SAHA } from './saha.js';
 import { adimBoy } from './kisi.js';
 
 /** Araçta 3. şahıs kamera: [uzaklık, bakılan noktanın yerden yüksekliği] */
-const DIS = { traktor: [4.6, 1.4], bicer: [9.6, 2.6] };
+const DIS = { sifir: [4.4, 1.3], traktor: [4.6, 1.4], kanatli: [6.2, 1.7], bicer: [9.6, 2.6] };
 /** Kamera burada durabilir mi: tribün duvarının içinde, kulübe ve kalenin dışında */
 /** Tribün duvarının içinde kalan en yakın yer */
 function iceri(x, z, m = 1) { const px = IC.x - m, pz = IC.z - m, r = IC.r - m, cx = Math.max(-(px - r), Math.min(px - r, x)), cz = Math.max(-(pz - r), Math.min(pz - r, z)), u = Math.hypot(x - cx, z - cz); return u > r ? [cx + (x - cx) / u * r, cz + (z - cz) / u * r, u - r] : [x, z, 0]; }
@@ -17,7 +17,7 @@ function bos(x, y, z) {
 }
 
 // Makinelerin yere izdüşümü: [önden arkaya uzaklık (öne +), yarı genişlik]. Bıçağın genişliği geliştirmeyle büyür (b: tabla)
-const GOVDE = { itmeli: { on: 1.6, b: 0.09, l: [[0.9, 0.28]] }, motorlu: { on: 2.0, b: 0.09, l: [[1.45, 0.34], [0.95, 0.3]] }, traktor: { on: 1.55, w: 0.42, b: 0.12, t: 0.35, l: [[1.0, 0.55], [-0.4, 0.77], [-1.0, 0.72], [-1.5, 0.45]] }, bicer: { on: 4.0, b: 0.08, t: 3.2, l: [[1.5, 1.0], [0.5, 1.25], [-0.5, 1.15], [-1.5, 0.95], [-2.4, 0.92], [-3.2, 0.8]] } };
+const GOVDE = { itmeli: { on: 1.6, b: 0.09, l: [[0.9, 0.28]] }, motorlu: { on: 2.0, b: 0.09, l: [[1.45, 0.34], [0.95, 0.3]] }, silindirli: { on: 2.1, b: 0.05, l: [[1.45, 0.34], [0.95, 0.3]] }, sifir: { on: 1.04, w: 0.46, b: 0.10, t: 0.32, l: [[0.7, 0.44], [-0.1, 0.62], [-0.75, 0.66], [-1.18, 0.34]] }, kanatli: { on: 1.82, b: 0.03, t: 0.80, l: [[0.68, 0.70], [-0.05, 0.68], [-0.75, 0.60], [-1.45, 0.52]] }, traktor: { on: 1.55, w: 0.42, b: 0.12, t: 0.35, l: [[1.0, 0.55], [-0.4, 0.77], [-1.0, 0.72], [-1.5, 0.45]] }, bicer: { on: 4.0, b: 0.08, t: 3.2, l: [[1.5, 1.0], [0.5, 1.25], [-0.5, 1.15], [-1.5, 0.95], [-2.4, 0.92], [-3.2, 0.8]] } };
 /** Makinenin çevresindeki noktalar (öne, yana): duvar ve engeller hepsine bakar */
 function cevre(a, g) {
   const c = GOVDE[a.id], w = a.g * g + c.b, o = [], sira = (z, w) => { const n = Math.max(1, Math.ceil(2 * w / 0.36)); for (let i = 0; i <= n; i++) o.push([z, -w + 2 * w * i / n]); };
@@ -37,7 +37,7 @@ function cikis(kut, x, z, fx, fz, [mx, mz, my, w, h], az = 0.1) {
 }
 const sar = a => Math.atan2(Math.sin(a), Math.cos(a));
 /** Boşta itilen makinenin en çok hızı (koşunun üçte ikisi) ve araçların gaza basınca hızı (m/sn) */
-const ITIS = 3.3, GAZ = { traktor: 5.6, bicer: 4.8 };
+const ITIS = 3.3, GAZ = { sifir: 5.4, traktor: 5.6, kanatli: 5.3, bicer: 4.8 };
 export class Oyuncu {
   constructor(G, kamera) {
     this.G = G; this.k = kamera; kamera.rotation.order = 'YXZ'; this.x = 0; this.z = 34.6; this.yon = 0; this.egim = -0.55; this.goz = 1.5; this.vx = this.vz = 0; this.hiz = 0; this.adim = 0; this.govde = 0; this.don = 0; this.sars = 0; this.nisan = new THREE.Vector3(); this.oturan = null; this.egimD = -0.24; this.uz = 0;
@@ -80,13 +80,13 @@ export class Oyuncu {
     const gore = (makine || arac) && a.yv ? this.uzunda(a) : 1; // kat kat çimde: bıçağın önünün ne kadarı uzun
     let v = makine || arac ? (a.yv ? 1 / (gore / a.yv + (1 - gore) / (a.v * 1.15)) : a.v) * kesHizi(D) : (g.kos ? 5.0 : 3.3) * deger(D, 'ayak');
     if (!makine && !arac && g.kes) v *= 0.62;
-    // Çimin dışında (ya da dolu torbayla): makineyi iten hızlı yürür ama koşamaz, araç gaza basınca koşandan hızlıdır
-    const bos_ = (makine || arac) && (D.torba >= G.torbaBoy() && !G.gorev.torbasiz || a.yv && !gore); if (makine) { const it = ITIS * deger(D, 'ayak'); v = Math.min(v, it); if (bos_ && g.kos) v = it; } else if (arac && bos_ && g.kos) v = Math.max(v, GAZ[a.id] * (0.5 + 0.5 * kesHizi(D)));
+    this.bosta = false; // Çimin dışında (ya da dolu torbayla): makineyi iten hızlı yürür ama koşamaz, araç gaza basınca koşandan hızlıdır
+    const bos_ = (makine || arac) && (D.torba >= G.torbaBoy() && !G.gorev.torbasiz || a.yv && !gore); if (makine) { const it = ITIS * deger(D, 'ayak'); v = Math.min(v, it); if (bos_ && g.kos) v = it; } else if (arac && bos_ && g.kos) this.bosta = true, v = Math.max(v, GAZ[a.id] * (0.5 + 0.5 * kesHizi(D)));
     const [fx, fz] = arac ? this.govdeIleri : this.ileri, sx = -fz, sz = fx, yan = arac ? 0 : g.x;
     let hx = (fx * g.y + sx * yan) * v, hz = (fz * g.y + sz * yan) * v; if (g.y < 0 && (makine || arac)) { hx *= 0.55; hz *= 0.55; }
     const k = 1 - Math.exp(-d * (arac ? 2.6 : makine ? 6 : 11)); this.vx += (hx - this.vx) * k; this.vz += (hz - this.vz) * k;
     this.x += this.vx * d; this.z += this.vz * d; this.hiz = Math.hypot(this.vx, this.vz);
-    const fark = sar(this.yon - this.govde), dn = arac ? -this.dum * d * (0.75 + 0.45 * Math.min(2, this.hiz)) : Math.sign(fark) * Math.min(Math.abs(fark), d * 5); if (arac) { this.yon = sar(this.yon + dn); if (this.bakT > 2 && g.y > 0.3 && this.hiz > 0.12) this.yon = sar(this.yon - fark * Math.min(1, d * Math.min(2, this.bakT - 2))); } this.govde = sar(this.govde + dn); this.don += ((d ? dn / d : 0) - this.don) * Math.min(1, d * 8);
+    const fark = sar(this.yon - this.govde), dn = arac ? -this.dum * d * (a.id === 'sifir' ? 2.3 - 0.2 * Math.min(4, this.hiz) /* iki tekeri ters döner: dururken de olduğu yerde çevrilir */ : 0.75 + 0.45 * Math.min(2, this.hiz)) : Math.sign(fark) * Math.min(Math.abs(fark), d * 5); if (arac) { this.yon = sar(this.yon + dn); if (this.bakT > 2 && g.y > 0.3 && this.hiz > 0.12) this.yon = sar(this.yon - fark * Math.min(1, d * Math.min(2, this.bakT - 2))); } this.govde = sar(this.govde + dn); this.don += ((d ? dn / d : 0) - this.don) * Math.min(1, d * 8);
     if (d) { const [ix, iz] = this.govdeIleri; G.yardim.carp(this, makine || arac ? this._kut : null, arac, ix, iz, d); } // koyun ve robot: içinden geçilmez
     // tribün duvarı ve alım makineleri
     const px = IC.x - 0.9, pz = IC.z - 0.9, r = IC.r - 0.9, cx = Math.max(-(px - r), Math.min(px - r, this.x)), cz = Math.max(-(pz - r), Math.min(pz - r, this.z)), ux = this.x - cx, uz = this.z - cz, u = Math.hypot(ux, uz); if (u > r) { this.x = cx + ux / u * r; this.z = cz + uz / u * r; }

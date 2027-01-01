@@ -2,7 +2,7 @@ import { t } from './dil.js';
 // Desen siparişlerinin hesabı. Her hücrede biçilme yönü (0-7) zaten kayıtlıdır; desen o yönlerin nasıl dizileceğini söyler.
 // Ekran kodu yoktur, test/desen.mjs tarayıcısız dener.
 import { GX, GZ, K1X, K1Z, K2X, K2Z, H, EN, BOY, KAT, yonKod } from './saha.js';
-import { aletBilgi, deger, kesHizi, guc, Z } from './ekonomi.js';
+import { aletBilgi, deger, kesHizi, guc, Z, noktaAlan } from './ekonomi.js';
 
 export const DESENLER = {
   dama: { ad: t('Damalı desen'), el: true }, serit: { ad: t('Düz şeritler') }, capraz: { ad: t('Çapraz şeritler') }, halka: { ad: t('İç içe halkalar') },
@@ -39,8 +39,8 @@ export function olc(g, S) {
 export const tutamHizi = D => alanHizi(D) * KAT / (H * H);
 /** Eldeki aletle saniyede dibine kadar biçilen alan (m²), kabaca */
 export function alanHizi(D) {
-  const a = aletBilgi(D.alet), g = deger(D, 'genislik'), h = kesHizi(D); if (KAT > 1) return guc(D) * { nokta: 0.42, yay: 0.45, misina: 0.8 }[a.tur] * H * H / KAT || guc(D) * 0.6 * H * H / KAT;
-  if (a.tur === 'nokta') return Math.PI * (a.r * g) ** 2 * h / a.sure * 0.42; if (a.tur === 'yay') return a.aci * g * ((a.r0 + (a.r1 - a.r0) * g) ** 2 - a.r0 ** 2) * h / a.sure * 0.4;
+  const a = aletBilgi(D.alet), g = deger(D, 'genislik'), h = kesHizi(D); if (KAT > 1) return guc(D) * { nokta: 0.42, yay: a.cift ? 0.5 : 0.45, misina: 0.7 }[a.tur] * H * H / KAT || guc(D) * 0.6 * H * H / KAT;
+  if (a.tur === 'nokta') return noktaAlan(a, g) * h / a.sure * 0.42; if (a.tur === 'yay') return a.aci * g * ((a.r0 + (a.r1 - a.r0) * g) ** 2 - a.r0 ** 2) * h / a.sure * 0.4;
   if (a.tur === 'misina') return Math.min(a.hiz * h * g * 0.0025 * Z.alan, 3) * 0.8; return 2 * a.g * g * a.v * h * 0.42;
 }
 /** Bıçağın saniyede bir kez üstünden geçtiği alan (m²): sipariş bununla biter */
@@ -49,7 +49,7 @@ export const gecisHizi = D => KAT > 1 ? alanHizi(D) * KAT / (aletBilgi(D.alet).d
 export function desenKur(D, S, o, tur, rs = Math.random) {
   const a = aletBilgi(D.alet), g = deger(D, 'genislik'), makine = a.tur === 'makine' || a.tur === 'arac', el = Object.keys(DESENLER).filter(t => makine ? !DESENLER[t].el : t !== 'serit'); if (!el.includes(tur)) tur = el[Math.floor(rs() * el.length)];
   // iz = kat kat çimde yönün tutulduğu öbeğin kenarı: çapraz şerit üç, dama karesi iki öbekten dar olursa doğru kesen de tutturamaz
-  const iz = KAT > 1 ? H * 3 : 0, enAz = Math.max(a.tur === 'nokta' ? a.r * g * 4.5 : a.tur === 'yay' ? 1.15 : a.tur === 'misina' ? a.r * g * 3 : a.g * g * 2.15, tur === 'capraz' ? iz * 2.9 : tur === 'dama' ? iz * 2 : 0); let n = tur === 'dama' ? 3 : tur === 'halka' ? 2 : 4, e = Math.max(0.9, Math.min(17, Math.sqrt(gecisHizi(D) * 80))); const kat = tur === 'halka' ? 2 : 1;
+  const iz = KAT > 1 ? H * 3 : 0, enAz = Math.max(a.boy ? a.boy * g * 2.2 : a.tur === 'nokta' ? a.r * g * 4.5 : a.tur === 'yay' ? 1.15 : a.tur === 'misina' ? a.r * g * 3 : a.g * g * 2.15, tur === 'capraz' ? iz * 2.9 : tur === 'dama' ? iz * 2 : 0); let n = tur === 'dama' ? 3 : tur === 'halka' ? 2 : 4, e = Math.max(0.9, Math.min(17, Math.sqrt(gecisHizi(D) * 80))); const kat = tur === 'halka' ? 2 : 1;
   while (n > 2 && e / n / kat < enAz) n--; e = Math.min(24, Math.max(e, n * kat * enAz)); if (tur === 'dama' && e / 4 > Math.max(enAz * 1.3, iz * 4)) n = 4; if (tur === 'halka' && e / 6 > enAz * 1.2) n = 3;
   const O = H * 9, dolu = (x, z) => { const i0 = Math.floor((x - e / 2 + EN / 2) / O), i1 = Math.floor((x + e / 2 + EN / 2) / O), j0 = Math.floor((z - e / 2 + BOY / 2) / O), j1 = Math.floor((z + e / 2 + BOY / 2) / O); if (i0 < 0 || j0 < 0 || i1 >= K2X || j1 >= K2Z) return false; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (S.n2[j * K2X + i] < 81) return false; return true; };
   for (let i = 0; i < 240; i++) {

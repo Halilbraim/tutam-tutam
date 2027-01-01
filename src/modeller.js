@@ -32,10 +32,26 @@ export const MAKINE = {
     const t = [...tekerler('motorlu_teker', 0.12, w + 0.05, -0.30), ...tekerler('motorlu_teker', 0.12, w + 0.05, 0.30)], e = gidon(0.175, 1.03, 1.13), m = grup(parca('motorlu_tabla', 0, 0, 0, w / 0.26), parca('motorlu_govde'), ...e.map(q => q.g));
     return { eller: e, g: grup(m, ...t), kisi: new Kisi(m, e, MAKINE.tel), dur: [1.57, 12], oyna(v, d, z) { yuvarla(t, v * d); m.position.y = Math.sin(z * 95) * 0.0016; } };
   },
+  silindirli(w) { // önde çim kutusu, arkada şeritleri basan çelik merdane
+    const k = w / 0.36, s = parca('itmeli_silindir', 0, 0.125, 0, w / 0.2 * 0.96), me = parca('silindirli_merdane', 0, 0.13, 0.34, k), e = gidon(0.175, 1.03, 1.13), m = grup(parca('silindirli_tabla', 0, 0, 0, k), parca('silindirli_govde'), ...e.map(q => q.g));
+    return { eller: e, g: grup(m, s, me), kisi: new Kisi(m, e, MAKINE.tel), dur: [1.57, 12], oyna(v, d, z) { me.rotation.x -= v * d / 0.13; s.rotation.x -= v * d * 15; m.position.y = Math.sin(z * 92) * 0.0015; } };
+  },
+  sifir(w) { // iki sürüş kolu arka tekerlekleri ayrı ayrı sürer, öndeki serbest tekerler gidilen yöne döner
+    const ar = tekerler('sifir_teker', 0.27, 0.52, 0.46), ca = [-1, 1].map(s => parca('sifir_catal', s * 0.405, 0.285, -0.88)), kl = [-1, 1].map(s => { const q = modelMesh('sifir_kol'), el = new El('el_yumruk', s < 0).tut([s * -0.170, 0.345, -0.115], [-s, 0, 0], [0, 0.35, 1]), g = grup(q, el.g); q.scale.x = s; g.position.set(s * 0.370, 0.722, -0.055); return [g, el, s]; }), e = [kl[1][1], kl[0][1]];
+    const m = grup(parca('sifir'), parca('sifir_tabla', 0, 0, 0, w / 0.4), ...kl.map(q => q[0])), sr = new Kisi(m, e, MAKINE.tel); sr.otur({ kalca: [0.853, 0.115], egim: -2, diz: [0.205, 0.945, -0.270], bilek: [0.205, 0.590, -0.515] });
+    return { kisi: sr, eller: e, g: grup(m, ...ar, ...ca), oyna(v, d, t, don) {
+      ar.forEach((q, i) => { q.rotation.x -= (v + (i ? 1 : -1) * don * 0.52) * d / 0.27; }); for (const [g, , s] of kl) g.rotation.x += (Math.max(-0.30, Math.min(0.22, -(v + s * don * 0.9) * 0.085)) - g.rotation.x) * Math.min(1, d * 9);
+      if (Math.hypot(v, don * 0.88) > 0.12) { const y = Math.atan2(don * 0.88, v); for (const q of ca) { const f = Math.atan2(Math.sin(y - q.rotation.y), Math.cos(y - q.rotation.y)); q.rotation.y += f * Math.min(1, d * 7); } } m.position.y = Math.sin(t * 78) * 0.0016; } };
+  },
   traktor(w) {
     const on = tekerler('traktor_tekerA', 0.22, 0.44, -0.85), ar = tekerler('traktor_tekerB', 0.345, 0.52, 0.5), e = direksiyon(0.19), d = grup(modelMesh('direksiyon'), ...e.map(q => q.g)); d.position.set(0, 1.22, -0.2); d.rotation.x = -0.75;
     const m = grup(parca('traktor'), parca('traktor_tabla', 0, 0, 0, w / 0.4), d), sr = new Kisi(m, e, MAKINE.tel); sr.otur({ kalca: [0.960, 0.360], egim: -2, diz: [0.225, 1.02, -0.035], bilek: [0.300, 0.555, -0.100] });
     return { kisi: sr, eller: e, g: grup(m, ...on, ...ar), oyna(v, dt, t, don) { const k = Math.max(-0.6, Math.min(0.6, don * 0.45)); yuvarla(on, v * dt, k); yuvarla(ar, v * dt); d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 70) * 0.0018; } };
+  },
+  kanatli(w) { // kalk: biçmeden giderken yan tablalar kanat gibi kalkar
+    const k = w / 0.95, on = tekerler('traktor_tekerB', 0.345, 0.52, -0.35), ar = tekerler('traktor_tekerA', 0.22, 0.44, 0.95), e = direksiyon(0.19), d = grup(modelMesh('direksiyon'), ...e.map(q => q.g)), kn = [-1, 1].map(s => { const q = modelMesh('kanatli_kanat'), g = grup(q); q.scale.x = s * k; g.position.set(s * 0.356 * k, 0.235, 0); return g; }); d.position.set(0, 1.30, -0.585); d.rotation.x = -0.75;
+    const m = grup(parca('kanatli'), d), sr = new Kisi(m, e, MAKINE.tel); sr.otur({ kalca: [1.046, -0.025], egim: -2, diz: [0.205, 1.115, -0.420], bilek: [0.205, 0.672, -0.490] }); let ac = 0;
+    return { kisi: sr, eller: e, g: grup(m, parca('kanatli_tabla', 0, 0, 0, k), ...kn, ...on, ...ar), oyna(v, dt, t, don, kalk) { yuvarla(on, v * dt); yuvarla(ar, v * dt, Math.max(-0.55, Math.min(0.55, -don * 0.5))); ac += ((kalk ? 1.2 : 0) - ac) * Math.min(1, dt * 3.2); kn.forEach((q, i) => { q.rotation.z = (i ? 1 : -1) * ac + Math.sin(t * 9 + i * 2) * 0.006 * Math.min(1, Math.abs(v)); }); d.rotation.z += (don * 0.9 - d.rotation.z) * Math.min(1, dt * 6); m.position.y = Math.sin(t * 66) * 0.0018; } };
   },
   bicer(w) {
     const k = w / 0.85, on = tekerler('bicer_tekerA', 0.74, 0.84, -0.5), ar = tekerler('bicer_tekerB', 0.46, 0.7, 1.9), c = parca('bicer_dolap', 0, 0.68, -3.4, k), h = parca('bicer_helezon', 0, 0.33, -2.95, k), e = direksiyon(0.2), q = modelMesh('direksiyon'), d = grup(q, ...e.map(a => a.g)); q.scale.setScalar(1.03); d.position.set(0, 2.38, -1.02); d.rotation.x = -0.7;

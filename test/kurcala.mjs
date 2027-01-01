@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ac, oyunaGir, bekle, kare } from './tarayici.mjs';
 const tohum = +process.argv[2] || 1, sn = +process.argv[3] || 45; let s = tohum * 7919; const r = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, sec = l => l[Math.floor(r() * l.length)];
 const { b, p, hata } = await ac({ en: 1280, boy: 720 }), D = k => p.evaluate(k), iz = [];
-await oyunaGir(p); await D(`(() => { const G = OYUN, D = G.D; D.sahip = 9; D.alet = ${tohum % 10}; D.para = 5e6; D.ist.sezonSatis = 1; D.yuk = { koyun: 3, robot: 2, kurye: 2, nokta: 3 }; for (let x = -57; x < 5; x += 2) { G.saha.sifirla(); G.saha.serit(x, -36, x, 36, Math.PI / 2, 1.01, .1, 2); } G.sil = () => {}; G.disariVer = () => {}; G.yaz(); })()`);
+await oyunaGir(p); await D(`(() => { const G = OYUN, D = G.D; D.sahip = 15; D.alet = ${tohum % 16}; D.para = 5e6; D.ist.sezonSatis = 1; D.yuk = { koyun: 3, robot: 2, kurye: 2, nokta: 3 }; for (let x = -57; x < 5; x += 2) { G.saha.sifirla(); G.saha.serit(x, -36, x, 36, Math.PI / 2, 1.01, .1, 2); } G.sil = () => {}; G.disariVer = () => {}; G.yaz(); })()`);
 const TUS = ['w', 'a', 's', 'd', 'Shift', 'e', 'q', 'r', 'f', 'v', 'p', 'Escape', 'Tab', 'Enter', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', '1'];
 const isler = {
   tus: async () => { const k = sec(TUS); iz.push(k); await p.keyboard.press(k, { delay: r() * 120 }); }, yuru: async () => { const k = sec(['w', 'a', 's', 'd']); iz.push('tut ' + k); await p.keyboard.down(k); await bekle(200 + r() * 700); if (r() < 0.5) await p.keyboard.press(sec(TUS)); await p.keyboard.up(k); },

@@ -1,5 +1,6 @@
 # Elde tutulan aletler. Noktalar oyunun eksenlerinde yazılır (x sağ, y yukarı, -z ileri), T() Blender'a çevirir.
 from araclar import *
+from satis import civata
 
 T = lambda x, y, z: Vector((x, -z, y))
 
@@ -150,3 +151,79 @@ def misina_kafa(m):  # dönen başlık, ekseni y
     m.torna([(0, .030), (.034, .030), (.046, .018), (.046, -.012), (.036, -.026), (.014, -.034), (0, -.034)], 20, ['siyah', 'turuncu'], (0, 0, 0), (90, 0, 0), matfn=lambda c, n: 'turuncu' if c.z < -.022 else 'siyah')
     for i in range(8): a = i * math.pi / 4; m.kutu((.008, .012, .024), (.044 * math.cos(a), .044 * math.sin(a), 0), (0, 0, math.degrees(a)), 'koyu', .002)
     for s in (-1, 1): m.boru([(s * .044, 0, 0), (s * .12, s * .012, -.004), (s * .215, s * .040, -.012)], .0016, 'sari', 5)
+
+# ================================================================ çit makası: cim ile aynı sap ekseni, uzun ve ince dalgalı ağız
+from makine import kutular
+DN = lambda a, e: Matrix.Rotation(math.radians(a), 4, e)
+
+
+@model('alet')
+def cit_a(m):
+    N = 44; s, k = [], []
+    for i in range(N + 1):
+        t = i / N; z = .016 - .452 * t; s.append((.0165 * (1 - t) ** .55 + .0012, .003, z)); k.append((-.0155 * (1 - t) ** .42 - .0008 + .0016 * math.sin(t * 62) * min(1, t * 9) * (1 - t) ** .3, .003, z))
+    bicak(m, s, k, .0050, oran=.60); m.levha([(-.017, .018), (.018, .018), (.025, -.022), (.036, -.060), (.022, -.066), (.002, -.034)], .0068, 'koyu', T(0, .003, 0), pah=.0016, duzlem='xy')
+    hat(m, [(.0120, .0062, -.02), (.0100, .0062, -.16), (.0062, .0062, -.30)], .0014, 'celik2', 6)  # sırt boyunca sertleştirme oluğu
+    hat(m, [(.0250, .002, .050), (.0330, .001, .078), (.0420, 0, .105)], .0074, 'celik', 10); m.torna([(0, .017), (.0125, .017), (.0140, .010), (.0125, .002), (.0090, 0), (0, 0)], 16, 'lastik', T(.0095, 0, .070), (0, 0, 90))
+    cubuk(m, (.0405, 0, .098), (.0835, 0, .345), [(0, 0), (0, .0125), (.03, .0150, 'takimB'), (.10, .0160, 'takimB'), (.13, .0150, 'takimB'), (.14, .0165, 'lastik'), (.24, .0182, 'lastik'), (.50, .0194, 'lastik'), (.74, .0180, 'lastik'), (.88, .0200, 'lastik'), (.92, .0215, 'takimB'), (.975, .0200, 'takimB'), (1.0, .010, 'takimB'), (1.0, 0, 'takimB')], 'celik', 18)
+    for i in range(9): t = .27 + i * .066; cubuk(m, (.0405 + .043 * t, 0, .098 + .247 * t), (.0405 + .043 * (t + .012), 0, .098 + .247 * (t + .012)), [(0, 0), (0, .0200), (1, .0200), (1, 0)], 'takimA' if i in (0, 8) else 'siyah', 16)
+
+
+# ================================================================ akülü çim makası: tek elle tutulan gövde, önde geniş dişli bıçak
+def disler(n, en, boy, kok):
+    """düz kenarlı tarak: (x, z) çokgeni; z ileri"""
+    P = [(-en, 0), (-en, kok)]; w = 2 * en / n
+    for i in range(n): x = -en + i * w; P += [(x + w * .12, kok), (x + w * .36, kok + boy), (x + w * .64, kok + boy), (x + w * .88, kok)]
+    return P + [(en, kok), (en, 0)]
+
+
+@model('alet')
+def akulu(m):
+    G = [(-.118, .020, .020, .004), (-.108, .030, .030, .003), (-.060, .034, .034, -.002), (.010, .034, .032, -.006), (.060, .032, .028, -.012), (.100, .034, .020, -.021), (.122, .040, .012, -.028), (.130, .038, .008, -.030)]; Y = Yuzey(G, us=3.2); m.govde(Y.sik(30), 32, 'takimB', us=3.2, yumusak=60)
+    # üstteki tutamak: önde ve arkada gövdeye iner
+    hat(m, [(0, .020, .104), (0, .048, .108), (0, .074, .092), (0, .083, .060), (0, .084, .010), (0, .080, -.036), (0, .060, -.064), (0, .020, -.070)], .0125, 'takimB', 14); cubuk(m, (0, .0835, .070), (0, .0815, -.030), [(0, .010), (0, .0150), (.06, .0165), (.5, .0172), (.94, .0165), (1, .0150), (1, .010)], 'lastik', 18)
+    m.kutu((.014, .040, .014), T(0, .066, -.004), (3, 0, 0), 'takimA', .005, seg=2); m.silindir(.0052, .036, T(0, .083, -.046), (0, 0, 90), 'takimA', 12)
+    # akü, göstergesi, havalandırma, bıçak yuvası
+    m.kutu((.052, .066, .040), T(0, -.004, .098), mat='siyah', pah=.008, seg=3); m.kutu((.030, .010, .008), T(0, .018, .116), mat='koyu', pah=.002)
+    for i in range(3): m.kutu((.0045, .0022, .0045), T(-.008 + i * .008, .0035, .1318), mat='isikY', pah=0)
+    for s in (-1, 1): [m.kutu((.003, .0035, .022), T(s * .0338, -.002, .046 - i * .008), mat='siyah') for i in range(5)]; m.levha([(-.050, -.006), (.050, .002), (.050, .006), (-.050, 0)], .0014, 'takimA', T(s * .0343, 0, -.02), pah=0, duzlem='yz')
+    m.levha([(-.040, .100), (.040, .100), (.064, .138), (.066, .158), (-.066, .158), (-.064, .138)], .016, 'koyu', T(0, -.030, 0), pah=.004, duzlem='xy'); m.levha(disler(7, .070, .034, .164), .0026, 'celik', T(0, -.0365, 0), pah=.0006, duzlem='xy')
+    for s in (-1, 1): m.silindir(.0042, .004, T(s * .040, -.0215, -.146), (90, 0, 0), 'krom', 8)
+
+
+@model('alet')
+def akulu_bicak(m): m.levha(disler(6, .062, .032, .164), .0024, 'krom', T(0, -.0338, 0), pah=.0006, duzlem='xy')
+
+
+# ================================================================ motorlu çit budayıcı: arkada motor ve tetik, önde halka tutamak, iki yanı dişli uzun lama
+BK, BU = (.045, -.125, -.215), (-.020, -.500, -1.130)  # lamanın kökü ve ucu
+
+
+def lama(m, kal, en, kay, mat, dis, yuk):
+    a, b = T(*BK), T(*BU); L = (b - a).length; f = (b - a).normalized(); x = Vector((1, 0, 0)); x = (x - f * x.dot(f)).normalized(); R = Matrix((x, f, x.cross(f))).transposed().to_4x4(); M = Matrix.Translation(a) @ R
+    n = 24; P, Q = [(en, 0)], [(-en, L * .985)]
+    for i in range(n): y = .05 + kay + i * (L - .07) / n; P += [(en, y), (en + dis, y + .006), (en + dis, y + .016), (en, y + .022)]; Q += [(-en, L + .05 - .07 - y + .022), (-en - dis, L + .05 - .07 - y + .016), (-en - dis, L + .05 - .07 - y + .006), (-en, L + .05 - .07 - y)]
+    bm = bmesh.new(); C = P + [(en, L * .985), (en * .4, L)] + [(-en * .4, L)] + [q for q in Q if q[1] > .03] + [(-en, 0)]; us, al = [[bm.verts.new(M @ Vector((u, v, yuk + s * kal / 2))) for u, v in C] for s in (1, -1)]
+    bm.faces.new(us); bm.faces.new(al[::-1]); k = len(C); [bm.faces.new((us[i], al[i], al[(i + 1) % k], us[(i + 1) % k])) for i in range(k)]; m.ekle(bm, mat, .0006); return M, L
+
+
+@model('alet')
+def budayici(m):
+    M, L = lama(m, .0042, .0165, 0, 'celik2', .016, -.0035); kutular(m, [((.020, L * .90, .0050), M @ Matrix.Translation((0, L * .47, .0055)))], 'celik', .0012); kutular(m, [((.010, .010, .004), M @ Matrix.Translation((0, .10 + i * .15, .0092)) @ DN(45, 'Z')) for i in range(6)], 'krom', .001)
+    kutular(m, [((.064, .020, .018), M @ Matrix.Translation((0, L + .004, 0)))], 'siyah', .005)
+    # dişli kutusu, motor, fan kapağı, depo
+    kutular(m, [((.088, .125, .046), M @ Matrix.Translation((0, -.018, .006)))], 'celik', .014); civata(m, [M @ Vector((s * .032, y, .030)) for s in (-1, 1) for y in (-.060, .030)], 'z', 'krom', .009)
+    m.kutu((.150, .170, .125), T(.055, -.070, -.045), mat='turuncu', pah=.030, seg=4); m.kutu((.128, .120, .070), T(.055, .012, -.040), mat='koyu', pah=.022, seg=3); m.kutu((.120, .085, .070), T(.055, -.115, .060), mat='beyaz', pah=.020, seg=3); m.torna([(0, .010), (.014, .010), (.016, .002), (.016, 0), (0, 0)], 16, 'siyah', T(-.008, -.110, .062), (0, 0, 90))
+    for i in range(7): m.kutu((.100, .0045, .078), T(.055, .010, -.088 + i * .0105), mat='celik2', pah=.001)
+    m.torna([(0, .012), (.030, .012), (.056, .006), (.062, -.004), (0, -.004)], 30, 'turuncu', T(.131, -.070, -.045), (0, 0, -90)); kutular(m, [((.006, .034, .006), Matrix.Translation(T(.1425, -.070, -.045)) @ DN(i * 36, 'X') @ Matrix.Translation((0, .034, 0))) for i in range(10)], 'siyah', .001); m.kutu((.012, .030, .012), T(.143, -.030, -.005), mat='siyah', pah=.004)
+    m.kutu((.042, .070, .050), T(-.030, -.040, -.060), mat='celik', pah=.010, seg=2); [m.kutu((.004, .010, .040), T(-.052, -.040, -.082 + i * .014), mat='karanlik') for i in range(4)]
+    # arka tutamak (tetikli) ve öndeki halka
+    hat(m, [(.060, -.060, .075), (.062, .000, .098), (.064, .034, .130), (.066, .030, .215), (.066, -.010, .262), (.064, -.080, .262), (.060, -.118, .215), (.058, -.125, .100)], .0150, 'koyu', 14); cubuk(m, (.0645, .0345, .125), (.066, .0265, .225), [(0, .012), (0, .0180), (.08, .0195), (.5, .0200), (.92, .0195), (1, .0180), (1, .012)], 'lastik', 18); m.kutu((.013, .050, .020), T(.065, .008, .165), (4, 0, 0), 'kirmizi', .005, seg=2)
+    hat(m, [(-.055, -.135, -.190), (-.066, -.060, -.205), (-.050, .006, -.220), (.000, .030, -.226), (.090, .030, -.226), (.145, .006, -.220), (.160, -.060, -.205), (.150, -.135, -.190)], .0105, 'koyu', 12); cubuk(m, (-.012, .0305, -.226), (.100, .0305, -.226), [(0, .010), (0, .0165), (.05, .0178), (.95, .0178), (1, .0165), (1, .010)], 'lastik', 16)
+    bm = bmesh.new(); H = [[bm.verts.new(T(x, y, -.262 - .018 * math.cos((x - .05) * 9) + (y + .05) * .10)) for x in (-.085 + i * .027 for i in range(11))] for y in (-.110, -.060, -.005, .030)]
+    for a, b in zip(H, H[1:]): [bm.faces.new((a[i], a[i + 1], b[i + 1], b[i])) for i in range(10)]
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=.004); m.ekle(bm, 'siyah', yumusak=60); m.kutu((.060, .002, .020), T(.050, -.030, -.283), mat='sari')
+
+
+@model('alet')
+def budayici_bicak(m): lama(m, .0036, .0150, .012, 'krom', .0165, .0010)

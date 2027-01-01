@@ -125,6 +125,21 @@ export const EL_ALETI = {
     const [a, e1] = yari(1), [b, e2] = yari(-1), g = grup(a, b, aletMesh('cim_pim'));
     return { g, eller: [e1, e2], oyna(p) { const k = kirp(p), r = uzan(p), s = silk(p), ac = 0.02 + 0.27 * k; a.rotation.y = ac; b.rotation.y = -ac; g.position.set(0.02, -0.195 - 0.035 * r + 0.015 * s, -0.60 - 0.13 * r + 0.04 * s); g.rotation.set(0.22 - 0.12 * r + 0.08 * s, 0.05, 0.03 * s); } };
   },
+  cit() { // çim makasının uzunu: kapanınca bütün ağzı boyunca keser
+    const yari = s => { const el = new El().tut([0.0615, 0, 0.222], [-0.172, 0, -0.985], [0.62, 0.78, 0.1]), m = aletMesh('cit_a'), h = grup(m, el.g); if (s < 0) { h.scale.x = -1; m.scale.y = -1; el.solda = true; } return [h, el]; };
+    const [a, e1] = yari(1), [b, e2] = yari(-1), g = grup(a, b, aletMesh('cim_pim'));
+    return { g, eller: [e1, e2], oyna(p) { const k = kirp(p), r = uzan(p), s = silk(p), ac = 0.01 + 0.19 * k; a.rotation.y = ac; b.rotation.y = -ac; g.position.set(0.02, -0.20 - 0.03 * r + 0.015 * s, -0.56 - 0.10 * r + 0.04 * s); g.rotation.set(0.16 - 0.10 * r + 0.08 * s, 0.05, 0.03 * s); } };
+  },
+  akulu() { // bıçağı durmadan gidip gelir
+    const el = new El().tut([0, 0.081, 0.030], [0, 0.34, -1], [0.22, 0.7, 1]), g0 = modelMesh('akulu'), b = modelMesh('akulu_bicak'), g = grup(g0, b, el.g); let hiz = 0, son = 0;
+    return { g, eller: [el], oyna(p, t, calis) { const dt = Math.min(0.05, Math.max(0, t - son)); son = t; hiz += ((calis ? 1 : 0) - hiz) * Math.min(1, dt * (calis ? 12 : 6)); b.position.x = Math.sin(t * 150) * 0.008 * hiz; const s = 0.0016 * hiz; g.position.set(0.14 + Math.sin(t * 97) * s, -0.215 - 0.030 * hiz + Math.cos(t * 83) * s, -0.52 - 0.07 * hiz); g.rotation.set(0.40 - 0.14 * hiz, 0.22, -0.10 + Math.sin(t * 71) * s); } };
+  },
+  budayici() { // uzun bıçak bir sağa bir sola süpürür: dir 1 sağdan sola, -1 soldan sağa
+    const e1 = new El().tut([0.0655, 0.030, 0.178], [0, 0.10, -1], [0.35, 1, 0.55]), e2 = new El('el_yumruk', true).tut([0.030, 0.0305, -0.226], [1, 0, 0], [-0.2, 0.45, 1]), b = modelMesh('budayici_bicak'), g = grup(modelMesh('budayici'), b, e1.g, e2.g), yon = V(-0.065, -0.375, -0.915).normalize(); let hiz = 0, son = 0, ac = 0;
+    return { g, eller: [e1, e2], oyna(p, t, calis, dir = 1) {
+      const dt = Math.min(0.05, Math.max(0, t - son)), q = p > 0 && p < 1; son = t; hiz += ((calis || q ? 1 : 0.05) - hiz) * Math.min(1, dt * (calis ? 9 : 3)); ac += ((q ? dir * (1 - 2 * yum(p)) * 0.46 : 0) - ac) * Math.min(1, dt * (q ? 22 : 4)); b.position.copy(yon).multiplyScalar(Math.sin(t * 130) * 0.012 * hiz);
+      const s = 0.0008 + 0.0022 * hiz; g.position.set(0.10 + Math.sin(t * 91) * s + ac * 0.10, -0.26 + Math.cos(t * 79) * s, -0.66 - 0.03 * hiz); g.rotation.set(0.22 - 0.05 * hiz, -ac, ac * 0.18 + Math.sin(t * 85) * s * 0.7); } };
+  },
   orak() {
     const el = new El().tut([0, -0.012, 0], [0, 1, 0], [0.12, 0, 1]), m = grup(aletMesh('orak'), el.g), g = grup(m); m.rotation.set(-1.15, 0, 0.15);
     return { g, eller: [el], oyna(p) { // savur, sonunda bileği çevir, kaldırarak geri gel

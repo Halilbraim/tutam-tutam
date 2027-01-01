@@ -9,11 +9,11 @@ await p.evaluate(() => {
 await p.evaluate(() => { window.sy = OYUN.stad.satisYeri(0); });
 const cek = async (ad, f, ...a) => { if (!var_(ad)) return; await p.evaluate(f, ...a); await bekle(60); await kare(p, 'y_' + ad); };
 // makineler: oyuncunun elindeyken dışarıdan
-for (const [ad, i, uz, yuk] of [['itmeli', 6, 1.9, 0.6], ['motorlu', 7, 2.1, 0.55], ['traktor', 8, 3.4, 0.7], ['bicer', 9, 8.2, 1.9]]) for (const [y, a] of [['on', 0.75], ['arka', 2.45]]) await cek(`${ad}_${y}`, (i, a, uz, yuk) => {
-  const G = OYUN, o = G.oyuncu; G.D.sahip = 9; G.D.alet = i; o.x = 0; o.z = 0; o.yon = o.govde = 0; o.egim = -0.2; ilerle(3); G.dis = true; G.alet.guncelle(1e-3); /* dışarıdan bakılıyor: karakterin başı da çizilsin */ cek(Math.sin(a) * uz, yuk * 1.5, -Math.cos(a) * uz + (i === 9 ? -0.8 : 0), 0, yuk, i === 9 ? -0.6 : i < 8 ? 0 : -0.1, 48);
+for (const [ad, i, uz, yuk] of [['itmeli', 9, 1.9, 0.6], ['motorlu', 10, 2.1, 0.55], ['silindirli', 11, 2.1, 0.55], ['sifir', 12, 3.2, 0.7], ['traktor', 13, 3.4, 0.7], ['kanatli', 14, 5, 0.9], ['bicer', 15, 8.2, 1.9]]) for (const [y, a] of [['on', 0.75], ['arka', 2.45]]) await cek(`${ad}_${y}`, (i, a, uz, yuk) => {
+  const G = OYUN, o = G.oyuncu; G.D.sahip = 15; G.D.alet = i; o.x = 0; o.z = 0; o.yon = o.govde = 0; o.egim = -0.2; ilerle(3); G.dis = true; G.alet.guncelle(1e-3); /* dışarıdan bakılıyor: karakterin başı da çizilsin */ cek(Math.sin(a) * uz, yuk * 1.5, -Math.cos(a) * uz + (i === 15 ? -0.8 : 0), 0, yuk, i === 15 ? -0.6 : i < 12 ? 0 : -0.1, 48);
 }, i, a, uz, yuk);
 // makineler: sürücü gözünden
-for (const [ad, i] of [['itmeli', 6], ['motorlu', 7], ['traktor', 8], ['bicer', 9]]) await cek(`${ad}_goz`, i => { const G = OYUN; G.D.sahip = 9; G.D.alet = i; const o = G.oyuncu; delete o.guncelle; o.x = 0; o.z = 0; o.yon = o.govde = 0; o.egim = -0.38; o.vx = o.vz = 0; for (let k = 0; k < 90; k++) G.adim(1 / 60); G.kam.fov = 72; G.kam.updateProjectionMatrix(); G.ciz(); }, i);
+for (const [ad, i] of [['itmeli', 9], ['motorlu', 10], ['silindirli', 11], ['sifir', 12], ['traktor', 13], ['kanatli', 14], ['bicer', 15]]) await cek(`${ad}_goz`, i => { const G = OYUN; G.D.sahip = 15; G.D.alet = i; const o = G.oyuncu; delete o.guncelle; o.x = 0; o.z = 0; o.yon = o.govde = 0; o.egim = -0.38; o.vx = o.vz = 0; for (let k = 0; k < 90; k++) G.adim(1 / 60); G.kam.fov = 72; G.kam.updateProjectionMatrix(); G.ciz(); }, i);
 await cek('koyun', () => { const G = OYUN; G.D.alet = 0; G.D.yuk.koyun = 4; G.D.yuk.robot = 1; G.D.yuk.kurye = 1; ilerle(4); G.yardim.l.forEach((y, i) => { y.x = -1.2 + i * 1.0; y.z = -1 - (i % 2) * 0.8; }); ilerle(40); G.yardim.l.forEach(y => y.m.uzaklik?.(2)); const y = G.yardim.l[1]; cek(y.x + 1.2, 0.95, y.z + 1.7, y.x + 0.1, 0.4, y.z, 50); });
 await cek('robot', () => { const y = OYUN.yardim.l.find(y => y.Y.id === 'robot'); if (y) cek(y.x + 0.7, 0.6, y.z - 0.9, y.x, 0.12, y.z, 45); });
 // satış makinesi

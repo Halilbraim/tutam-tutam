@@ -16,12 +16,12 @@ for (const [Z, kat] of [['kolay', 1], ['orta', 1], ['zor', 1], ['kolay', 3], ['o
   }
   // istenen yönde kesilince tam puan, tek yönde kesilince düşük puan
   for (const tur of Object.keys(DESENLER)) for (const dogru of [true, false]) {
-    S.kur(5); const D = { ...E.yeniOyun(), alet: tur === 'serit' ? 7 : 2 }, g = desenKur(D, S, { x: 0, z: 0, yon: 0 }, tur, rs); assert.equal(g.tur, tur); assert.equal(olc(g, S).kes, 0);
+    S.kur(5); const D = { ...E.yeniOyun(), alet: tur === 'serit' ? 10 : 2 }, g = desenKur(D, S, { x: 0, z: 0, yon: 0 }, tur, rs); assert.equal(g.tur, tur); assert.equal(olc(g, S).kes, 0);
     for (let x = g.x - g.e / 2 + 1e-4; x < g.x + g.e / 2; x += H * 0.6) for (let z = g.z - g.e / 2 + 1e-4; z < g.z + g.e / 2; z += H * 0.6) { const d = istenen(g, x, z); S.desenYon = (a, b) => istenen(g, a, b); if (d >= 0) { if (KAT > 1) S.sifirla(1); S.daire(x, z, H * 0.75, dogru ? d : 0); } } S.desenYon = null;
     const t0 = performance.now(), o = olc(g, S); assert.ok(performance.now() - t0 < 25, 'ölçüm yavaş'); assert.ok(o.kes > o.top * 0.985, `${tur} tam kesilmedi ${o.kes}/${o.top}`); if (dogru) assert.ok(o.iyi / o.top > 0.9, `${tur} doğru kesildi, puan ${o.iyi / o.top}`); else assert.ok(o.iyi / o.top < 0.75, `${tur} yanlış kesildi, puan ${o.iyi / o.top}`);
   }
   if (KAT > 1) { // izler kayda girip aynı döner; yeni siparişte eski izler sayılmaz
-    S.kur(5); const g = desenKur({ ...E.yeniOyun(), alet: 7 }, S, { x: 0, z: 0, yon: 0 }, 'serit', rs); S.sifirla(1); S.daire(g.x, g.z, g.e, 3); assert.ok(olc(g, S).kes > 0); S.izler(g, 0); assert.equal(olc(g, S).kes, 0); S.sifirla(1); S.daire(g.x, g.z, g.e / 3, 3); const o = olc(g, S), iz = S.izler(g).join(''); S.izler(g, 0); S.izler(g, [...iz].map(Number)); assert.deepEqual(olc(g, S), o); assert.ok(o.kes > 0 && o.kes < o.top);
+    S.kur(5); const g = desenKur({ ...E.yeniOyun(), alet: 10 }, S, { x: 0, z: 0, yon: 0 }, 'serit', rs); S.sifirla(1); S.daire(g.x, g.z, g.e, 3); assert.ok(olc(g, S).kes > 0); S.izler(g, 0); assert.equal(olc(g, S).kes, 0); S.sifirla(1); S.daire(g.x, g.z, g.e / 3, 3); const o = olc(g, S), iz = S.izler(g).join(''); S.izler(g, 0); S.izler(g, [...iz].map(Number)); assert.deepEqual(olc(g, S), o); assert.ok(o.kes > 0 && o.kes < o.top);
   }
   // biçilmiş sahada yer yok
   S.sifirla();

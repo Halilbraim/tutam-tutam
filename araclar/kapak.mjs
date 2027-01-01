@@ -39,7 +39,7 @@ async function kapak(ad, hazir, { lg, lh, lx, ly, ufuk = 0, bul = 5, on, yer: he
   const f = hedef || `magaza/taslak/kapak_${ad}.png`; writeFileSync(kok + f, Buffer.from(v.split(',')[1], 'base64')); console.log(f);
 }
 await kapak('traktor', () => {
-  const G = OYUN; G.D.yuk.koyun = 8; bicDik(-57, -35.9, -0.8, 36, 1.6); yer(0.6, 4, 0, -0.2, 8); ilerle(60); const Y = [[4.1, 3.2, 2.5], [5.9, 5.6, 0.7], [3.4, 7.2, 1.4], [8.2, 7.4, 2.9], [10.4, 9.8, 0.3], [6.6, 10.5, 2], [12.5, 13, 2.4], [9.6, 14, 1]];
+  const G = OYUN; G.D.yuk.koyun = 8; bicDik(-57, -35.9, -0.8, 36, 1.6); yer(0.6, 4, 0, -0.2, 13); ilerle(60); const Y = [[4.1, 3.2, 2.5], [5.9, 5.6, 0.7], [3.4, 7.2, 1.4], [8.2, 7.4, 2.9], [10.4, 9.8, 0.3], [6.6, 10.5, 2], [12.5, 13, 2.4], [9.6, 14, 1]];
   ilerle(10); G.yardim.l.forEach((k, i) => { [k.x, k.z, k.yon] = Y[i % 8]; }); ilerle(2); kamera(-2.2, 0.98, -2.9, 2.75, 1.75, 4, 40);
 }, { lg: 47, lx: 27.5, ly: 26, ufuk: 0.62, on: v => { const G = OYUN; G.alet.m.g.visible = v; for (const y of G.yardim.l) y.m.g.visible = v; } });
 const makas = () => { const G = OYUN; bicDik(-57, -35.9, 57, -4, 1.6); yer(0.6, 16, 0.14, 0.1, 0); ilerle(40); G.alet.el.visible = true; G.kam.position.y = 0.55; G.kam.fov = 56; G.kam.updateProjectionMatrix(); G.ciz(); }, elGizle = v => { OYUN.alet.el.visible = v; };

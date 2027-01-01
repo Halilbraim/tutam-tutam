@@ -63,6 +63,7 @@ export class Saha {
     }
     this.kirli = new Uint8Array(PX * PZ);
     this.bant = Uint8Array.from({ length: GX }, (_, k) => bantYon((k + 0.5) * H - EN / 2));
+    this.dama = null; // silindirli makine: şeritler enine de bölünür (damaKur)
     this.desenYon = null; // sipariş varsa: (x, z) -> istenen yön ya da -1 (gorev.js)
     this.satir = new Array(GZ); this.satirKirli = new Uint8Array(GZ);
     this.kalan = 0; this.bolgeKalan = new Array(8).fill(0);
@@ -100,7 +101,9 @@ export class Saha {
   get oran() { return this.kesilen / TUTAM; }
 
   /** Her kesimden önce. derin: hücre başına en çok kaç kat alınacağı (verilmezse dibine kadar). Sahanın son parçasında her geçiş dibine iner, dağınık kalan tutamlar uzamasın */
-  sifirla(derin = Infinity) { const s = this.s; s.n = s.altin = 0; s.bolge.fill(0); this.derin = this.oran > 0.985 ? Infinity : derin; return s; }
+  sifirla(derin = Infinity) { const s = this.s; s.n = s.altin = 0; s.bolge.fill(0); this.dama = null; this.derin = this.oran > 0.985 ? Infinity : derin; return s; }
+  /** Silindirli makinenin bastığı dama deseni: boyuna şeritler her altı metrede bir enine yer değiştirir (2 ile 6'nın farkı 4'tür). sifirla'dan sonra çağrılır */
+  damaKur() { this.dama = this._dama ||= Uint8Array.from({ length: GZ }, (_, j) => { const z = Math.abs((j + 0.5) * H - BOY / 2); return Math.floor((z + 3) / 6) & 1 ? 4 : 0; }); }
   /** Öbeğin dördüncü baytı: 128 = altın, altındaki yedi bit = uzun kalanların ortalama boyu */
   _boy(k, a, n, m) { const p = a * 4 + 3; k[p] = n ? (k[p] & 128) + Math.round(127 * m / (n * KAT)) : 0; }
 
@@ -117,7 +120,7 @@ export class Saha {
   }
 
   /** Siparişin içinde oyuncunun yönü sayılır (bir adım sapma düzeltilir, desen keskin çıksın); dışında zemin kendi şeridini alır */
-  _yon(k, j, yon) { const d = this.desenYon ? this.desenYon((k + 0.5) * H - EN / 2, (j + 0.5) * H - BOY / 2) : -1; if (d < 0) return this.bant[k]; const f = (yon - d) & 7; return f < 2 || f > 6 ? d : yon; }
+  _yon(k, j, yon) { const d = this.desenYon ? this.desenYon((k + 0.5) * H - EN / 2, (j + 0.5) * H - BOY / 2) : -1; if (d < 0) return this.dama ? this.bant[k] ^ this.dama[j] : this.bant[k]; const f = (yon - d) & 7; return f < 2 || f > 6 ? d : yon; }
   _kes(k, j, yon, sinir = Infinity) {
     const i = j * GX + k, v = this.h[i], s = this.s, r = KAT - (v & 63), n = Math.min(r, this.derin, sinir);
     const b = this.bolge[i], a1 = ((j / 3) | 0) * K1X + ((k / 3) | 0), a2 = ((j / 9) | 0) * K2X + ((k / 9) | 0);

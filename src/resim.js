@@ -8,19 +8,21 @@ import { ALETLER } from './ekonomi.js';
 const KARA = new THREE.Color(0), AK = new THREE.Color(0xffffff);
 // Modelin karedeki duruşu (x, y, z dönüşü; önce y). Makinelerin önü -z'dedir.
 const DURUS = {
-  tirnak: [0.75, -0.9, 0.25], kagit: [1.25, -1.0, 0], cim: [1.05, -1.0, 0], orak: [1.2, 0.2, 0.5], tirpan: [0.5, -0.75, 0.1], misina: [0.35, -1.15, 0],
-  itmeli: [0.3, 2.45, 0], motorlu: [0.35, 2.45, 0], traktor: [0.28, 2.5, 0], bicer: [0.22, 2.5, 0], koyun: [0.18, 2.3, 0], robot: [0.5, 2.5, 0], dron: [0.3, 0.5, 0],
+  tirnak: [0.75, -0.9, 0.25], kagit: [1.25, -1.0, 0], cim: [1.05, -1.0, 0], cit: [1.05, -1.0, 0], akulu: [0.45, 2.2, 0], budayici: [0.35, -1.15, 0], orak: [1.2, 0.2, 0.5], tirpan: [0.5, -0.75, 0.1], misina: [0.35, -1.15, 0],
+  itmeli: [0.3, 2.45, 0], motorlu: [0.35, 2.45, 0], silindirli: [0.35, 2.45, 0], sifir: [0.28, 2.5, 0], kanatli: [0.24, 2.5, 0], traktor: [0.28, 2.5, 0], bicer: [0.22, 2.5, 0], koyun: [0.18, 2.3, 0], robot: [0.5, 2.5, 0], dron: [0.3, 0.5, 0],
 };
 // Kayıp eşyaların duruşu; yazılmayanlar hafif yandan
 const ESYA_DURUS = { 5: [1.15, 0.35, 0], 6: [1.15, -0.35, 0], 11: [1.15, 0.3, 0], 10: [1.0, 0.4, 0], 4: [0.75, 0.5, 0], 15: [0.12, 0.4, 0], 9: [0.25, 0.4, 0] };
 const YAP = { koyun, robot, dron }, l = new Map(), esya = n => { const g = new THREE.Group(); g.add(esyaModel(n)); return { g }; }; let s, k, dis;
 
+/** Resimdeki bıçak genişliği: modelin esnemediği hâl */
+const EN_ = { silindirli: 0.36, sifir: 0.4, kanatli: 0.95 };
 /** Ürünün resmi (data URL). İlk istekte çizilir. Çizim döngüsünün dışında çağrılmalı: ana tuvale yazar, sonraki kare üstünü örter. */
 export function resim(G, ad, kat = 1) {
   const an = ad + kat, EN = kat > 1 ? 960 : 384, BOY = kat > 1 ? 480 : 240, en = /^esya(\d+)$/.exec(ad); if (l.has(an)) return l.get(an);
   if (!s) { s = new THREE.Scene(); const g = new THREE.DirectionalLight(0xfff4e0, 3), h = new THREE.HemisphereLight(0xeaf3ff, 0x5d6b52, 2.1), arka = new THREE.DirectionalLight(0xffffff, 2.4); g.position.set(-0.5, 0.9, 0.8); arka.position.set(0.9, 0.7, -0.6); s.add(g, h, arka); k = new THREE.OrthographicCamera(); dis = new THREE.Group(); s.add(dis); }
   s.environment = G.stad.cevre.texture; s.environmentIntensity = 0.7;
-  const a = ALETLER.find(q => q.id === ad), m = a ? a.g ? MAKINE[ad](a.g) : EL_ALETI[ad]() : en ? esya(+en[1]) : YAP[ad](); for (const e of m.eller || []) e.g.visible = false; if (m.kisi) m.kisi.g.visible = false; /* makineyi kullanan karakter resme girmez */
+  const a = ALETLER.find(q => q.id === ad), m = a ? a.g ? MAKINE[ad](EN_[ad] || a.g) : EL_ALETI[ad]() : en ? esya(+en[1]) : YAP[ad](); for (const e of m.eller || []) e.g.visible = false; if (m.kisi) m.kisi.g.visible = false; /* makineyi kullanan karakter resme girmez */
   if (ad === 'koyun') m.oyna(0, 0, false); // bacaklar yerine otursun
   if (m.eller && !a.g) { m.oyna(0, 0, false); m.g.position.set(0, 0, 0); m.g.rotation.set(0, 0, 0); }
   const [x, y, z] = en ? ESYA_DURUS[en[1]] || [0.6, 0.6, 0] : DURUS[ad]; dis.rotation.set(0, 0, 0); dis.rotation.order = 'ZXY'; dis.rotation.set(x, y, z); dis.add(m.g); dis.updateMatrixWorld(true);
