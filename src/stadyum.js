@@ -25,19 +25,19 @@ const TRIBUN = [['SARI KIRMIZI', 'ASLAN', 'ASLAN', 'SARI KIRMIZI AŞK', 'aslan']
 const R = (a, b = 1, c = 1) => new THREE.Color(a, b, c);
 export const DONEM = {
   gunduz: { gunes: [0.45, 0.62, -0.35], isik: R(1.12, 1.03, 0.86), ortam: R(0.5, 0.57, 0.66), sis: 0xc3dbe8, yog: 0.0021, golge: 0.55, tepe: 0x2f7fc4, ufuk: 0xc7e0ec, gun: 0xfff3cf, kok: 0x16290d, uc: 0x8fae3c, kuru: 0xc9b65c, kisaA: 0x38752a, kisaB: 0x4b9035, dir: 2.7, hem: 1.7 },
-  aksam: { gunes: [0.72, 0.36, -0.3], isik: R(1.35, 0.84, 0.5), ortam: R(0.46, 0.45, 0.58), sis: 0xe9c3a0, yog: 0.0028, golge: 0.6, tepe: 0x46608f, ufuk: 0xf6bd84, gun: 0xffd08a, kok: 0x2b210c, uc: 0xc99a35, kuru: 0xd46f2a, kisaA: 0x5c8a2a, kisaB: 0x78a336, dir: 2.7, hem: 1.4 },
   gece: { gunes: [0.2, 0.9, -0.25], isik: R(0.95, 1.02, 1.1), ortam: R(0.3, 0.36, 0.5), sis: 0x0e1626, yog: 0.0032, golge: 0.12, tepe: 0x050a18, ufuk: 0x18243d, gun: 0x9fb2d8, kok: 0x0b1a0c, uc: 0x7aa345, kuru: 0xa3ab5c, kisaA: 0x35852f, kisaB: 0x4aa03c, dir: 2.0, hem: 0.9 },
-  kis: { gunes: [0.5, 0.42, -0.42], isik: R(1.0, 0.98, 0.98), ortam: R(0.66, 0.72, 0.82), sis: 0xdfe7ee, yog: 0.0045, golge: 0.35, tepe: 0x9fb6c9, ufuk: 0xe6edf2, gun: 0xffffff, kok: 0x26301f, uc: 0x93a56a, kuru: 0xb8b28a, kisaA: 0x47813c, kisaB: 0x5c994c, dir: 1.9, hem: 2.1 },
 };
 
+/** Bir günün süresi (sn) */
+export const GUN = 1500;
 /** Gün akışı: oynama süresine göre 13 dakika gündüz, 3 dakika akşam, 6 dakika gece, 3 dakika şafak. s güneş, l projektör ışığı, x gecenin payı.
  *  Çimin kendi renkleri değişmez, yalnız üstüne düşen ışık değişir. */
 export function gunAni(sure, ad) {
   if (ad === 'gece') return { s: 0, l: 1, x: 1, kizil: 0, sira: 1 };
-  const t = sure % 1500, x = t < 780 ? 0 : t < 960 ? (t - 780) / 180 : t < 1320 ? 1 : 1 - (t - 1320) / 180;
+  const t = sure % GUN, x = t < 780 ? 0 : t < 960 ? (t - 780) / 180 : t < 1320 ? 1 : 1 - (t - 1320) / 180;
   return { s: 1 - yum(0.12, 0.7, x), l: yum(0.3, 0.74, x), x, kizil: yum(0, 0.32, x) * (1 - yum(0.62, 0.95, x)), sira: Math.max(0, Math.min(1, (x - 0.24) / 0.42)) }; // projektörler güneş batmadan yanar, arada karanlık boşluk kalmaz
 }
-const PARLAK = { gunduz: 0, aksam: 0.75, gece: 1, kis: 0.3 }, _a = new THREE.Color(), _b = new THREE.Color();
+const PARLAK = { gunduz: 0, gece: 1 }, _a = new THREE.Color(), _b = new THREE.Color();
 const karis = (h, a, b, t) => h.set(a).lerp(_b.set(b), t);
 
 // ---- Tribün yolu: s = 0 doğu kenarının ortası, saat yönünün tersine (önce +z)
@@ -163,7 +163,6 @@ export class Stadyum {
           if (uGV > .5) { ty = exp(-u * .10); vec2 q = vP * 1.15; ta = texture(uDetay, q); tb = texture(uDetay, vP * .16 + .3); float t2 = texture(uDetay, vP.yx * 2.9).r; eg = vec2(texture(uDetay, q + vec2(.0012, 0.)).r, texture(uDetay, q + vec2(0., .0012)).r) - ta.r; r *= 1. + (tb.b - .5) * .35; r = mix(r, vec3(.60, .27, .19), smoothstep(.60, .80, ta.r) * .55 * ty); r = mix(r, vec3(.17, .055, .04), smoothstep(.42, .22, ta.r) * .60 * ty); r *= 1. + (t2 - .5) * .35 * ty; }
           float k = yuvKutu(vP, vec2(57.6, 36.), .01); r = mix(vec3(.55, .54, .5), r, smoothstep(.24, .26, k));
           r = mix(r, vec3(.8, .78, .72), (1. - smoothstep(.03, .06, abs(yuvKutu(vP, vec2(61.2, 39.6), 13.2)))) * (uGV > .5 ? .62 + .5 * smoothstep(.25, .6, ta.r * .6 + tb.b * .5) : .8)); r *= clamp(1. - dot(eg, uGunes.xz) * 2.6 * ty, .55, 1.6);
-          if (uKar > .5) { float kn = gur(vP * .32) * .55 + gur(vP * 1.6) * .30 + gur(vP * 6.5) * .15, ku = smoothstep(.47, .68, kn + .16 * smoothstep(3.2, .3, k) + (ta.r - .5) * .22 * ty); r = mix(r, vec3(.70, .76, .85) * (.80 + .24 * tb.b + .16 * ta.r), ku * .84); } // kışın pistte rüzgârın savurduğu kar
           float su = uIslak * (.55 + .45 * smoothstep(.35, .7, gur(vP * .55))); r *= 1. - .42 * su;
           float gl = golge(vP); if (uGV > .5) gl *= mix(.12, 1., yakinGolge(vec3(vP.x, -.02, vP.y), rast1(gl_FragCoord.xy + uKare * 7.))); r = isik(r, gl, 1.); float bak = normalize(uGoz - vec3(vP.x, 0., vP.y)).y; r = mix(r, uSis * .9, su * .55 * pow(1. - bak, 4.));
           gl_FragColor = vec4(sisle(r, u), 1.);
@@ -403,12 +402,13 @@ export class Stadyum {
     else if (id === 'cati') { this.eski.cati.value = e; c(this.mSac, 0xffffff, 0xa98f6d); c(this.mSacAlt, 0x9aa3a8, 0x7d6c55); c(this.mPoli, 0xe6f1f5, 0xa8935e); this.mPoli.opacity = 0.62 + 0.25 * e; }
   }
 
-  /** Projektörleri sırayla yakar (sezon açılışı) */
+  /** Projektörleri sırayla yakar (oyun açılışı) */
   yak() { this.yakT = 0; }
 
+  /** 'gunduz': gün akar; 'gece': hep gece (ekran görüntüsü ve testler) */
   donem(ad) {
     const d = DONEM[ad], c = (u, v) => ortak[u].value.set(v); this.ad = ad; this.hal = gunAni(this.sure || 0, ad);
-    c('uKok', d.kok); c('uUc', d.uc); c('uKuru', d.kuru); c('uKisaA', d.kisaA); c('uKisaB', d.kisaB); ortak.uKar.value = ad === 'kis' ? 1 : 0; this.isikla(true); this.bulut?.hepsi(this);
+    c('uKok', d.kok); c('uUc', d.uc); c('uKuru', d.kuru); c('uKisaA', d.kisaA); c('uKisaB', d.kisaB); this.isikla(true); this.bulut?.hepsi(this);
   }
   /** Ultra'da büyük gölge haritası iki kat sık çizilir */
   golgeBoy(n) { const g = this.gunes.shadow; n = Math.min(n, this.r.capabilities.maxTextureSize); if (g.mapSize.x === n) return; g.mapSize.setScalar(n); g.map?.dispose(); g.map = null; g.radius = n > 4096 ? 1.8 : 1.3; this.r.shadowMap.needsUpdate = true; }
@@ -417,7 +417,7 @@ export class Stadyum {
     if (!this.ad) return; const d = DONEM[this.ad], n = DONEM.gece, { s, l, x, kizil } = this.hal, y = this.yag, q = 0.76 + 0.24 * (this.isikK ?? 1), lamba = l > s || s === 0, yon = lamba ? n : d, U = this.gm.uniforms;
     ortak.uGunes.value.set(...yon.gunes).normalize();
     ortak.uGunesRenk.value.copy(d.isik).lerp(_a.setRGB(1.4, 0.72, 0.4), kizil * 0.75).multiplyScalar(s).add(_a.copy(n.isik).multiplyScalar(l * q)).multiplyScalar(1 - 0.55 * y);
-    ortak.uOrtam.value.copy(d.ortam).lerp(n.ortam, x).lerp(_a.setRGB(0.52, 0.47, 0.60), kizil * 0.7).multiplyScalar(1 - 0.08 * y); ortak.uBulut.value = 0.36 * s * (1 - y) * (this.ad === 'kis' ? 0.5 : 1);
+    ortak.uOrtam.value.copy(d.ortam).lerp(n.ortam, x).lerp(_a.setRGB(0.52, 0.47, 0.60), kizil * 0.7).multiplyScalar(1 - 0.08 * y); ortak.uBulut.value = 0.36 * s * (1 - y);
     ortak.uGolgeK.value = (lamba ? n.golge : d.golge * (0.35 + 0.65 * s)) * (1 - 0.65 * y); const gri = 1 - 0.8 * x;
     karis(ortak.uSis.value, d.sis, n.sis, x).lerp(_b.set(0xb98c93), kizil * 0.7).lerp(_b.setRGB(0.36 * gri, 0.40 * gri, 0.43 * gri), y * 0.75); ortak.uSisYog.value = d.yog + (n.yog - d.yog) * x + 0.0032 * y;
     this.gunes.position.copy(ortak.uGunes.value).multiplyScalar(180); this.gunes.color.copy(d.isik).lerp(_a.setRGB(1.4, 0.72, 0.4), kizil * 0.75).lerp(n.isik, lamba ? 1 : 0); this.gunes.intensity = (d.dir * s + n.dir * l * q) * (1 - 0.6 * y); this.karsi.position.set(-ortak.uGunes.value.x * 2 - 0.35, 0.55, -ortak.uGunes.value.z * 2 + 0.3); this.karsi.color.copy(n.isik); this.karsi.intensity = n.dir * l * q * 0.55 + d.dir * s * 0.06; this.gunes.shadow.intensity = Math.min(1, ortak.uGolgeK.value * 1.7); this.hem.intensity = (d.hem + (n.hem - d.hem) * x) * (1 - 0.12 * y) * (1 + 0.18 * kizil);

@@ -22,14 +22,14 @@ export const PARCALAR = {
     B: ['Dm7 | G7 | Cmaj7 | Fmaj7 | Bm7b5 | E7 | Am | E7', 'r:.5 F5:.5 E5:.5 F5:.5 A5:1.5 F5:.5 | G5:1.5 F5:.5 D5:1 B4:1 | r:.5 E5:.5 D5:.5 E5:.5 G5:1.5 E5:.5 | F5:1.5 E5:.5 C5:1 A4:1 | r:.5 D5:.5 C5:.5 D5:.5 F5:1.5 D5:.5 | E5:1 G#5:1 B5:1 G#5:1 | A5:3 G5:.5 E5:.5 | F5:.5 E5:.5 D#5:.5 E5:.5 B4:2'],
     duzen: 'gAaBAs',
   },
-  yaz: {
-    ad: 'Yaz Günü', hiz: 112, olcu: 4, ezgi: 'vibrafon', cevap: 'gitar', ritim: 'bossa', tel: 0.45, tohum: 23,
+  gunes: {
+    ad: 'Güneşli Gün', hiz: 112, olcu: 4, ezgi: 'vibrafon', cevap: 'gitar', ritim: 'bossa', tel: 0.45, tohum: 23,
     A: ['Cmaj7 | Am7 | Dm7 | G7 | Em7 | A7 | Dm7 G7 | C6', 'G4:.5 C5:.5 E5:1.5 D5:.5 C5:1 | E5:1.5 C5:.5 A4:2 | A4:.5 D5:.5 F5:1.5 E5:.5 D5:1 | F5:1.5 D5:.5 B4:2 | B4:.5 E5:.5 G5:1.5 F#5:.5 E5:1 | G5:1 E5:.5 C#5:.5 A4:1 C#5:1 | F5:1 D5:1 E5:.5 D5:.5 B4:1 | C5:3 r:1'],
     B: ['Fmaj7 | Fm6 | Em7 | Am7 | Dm7 | G7 | Cmaj7 | G7', 'A5:1.5 G5:.5 A5:.5 C6:.5 A5:1 | G#5:1.5 G5:.5 F5:1 D5:1 | G5:1.5 F#5:.5 G5:.5 B5:.5 G5:1 | E5:2 r:.5 C5:.5 D5:.5 E5:.5 | F5:1.5 E5:.5 F5:.5 A5:.5 F5:1 | D5:2 r:.5 B4:.5 C5:.5 D5:.5 | E5:1 G5:1 E5:1 C5:1 | D5:2 r:2'],
     duzen: 'gAaBABas',
   },
-  sonbahar: {
-    ad: 'Sarı Yaprak', hiz: 96, olcu: 3, ezgi: 'gitar', cevap: 'piyano', ritim: 'vals', tel: 0.9, tohum: 37,
+  ikindi: {
+    ad: 'İkindi', hiz: 96, olcu: 3, ezgi: 'gitar', cevap: 'piyano', ritim: 'vals', tel: 0.9, tohum: 37,
     A: ['Dm | Bbmaj7 | Gm7 | A7 | Dm | F | Em7b5 | Dm', 'A4:1 D5:1 F5:1 | E5:.5 F5:.5 D5:2 | Bb4:1 D5:1 G5:1 | F5:.5 G5:.5 E5:2 | A5:1.5 G5:.5 F5:1 | C5:1 F5:1 A5:1 | G5:1 E5:1 Bb4:1 | D5:3'],
     B: ['Gm7 | C7 | Fmaj7 | Bbmaj7 | Em7b5 | A7 | Dm | A7', 'Bb5:1.5 A5:.5 G5:1 | E5:1 G5:1 Bb5:1 | A5:1.5 G5:.5 F5:1 | D5:1 F5:1 A5:1 | G5:1.5 F5:.5 E5:1 | C#5:1 E5:1 G5:1 | F5:1 E5:1 D5:1 | E5:1 C#5:1 A4:1'],
     duzen: 'gAaBABas',
@@ -40,8 +40,8 @@ export const PARCALAR = {
     B: ['Am7 | D7 | Gmaj7 | Cmaj7 | F#m7b5 | B7 | Em7 | B7', 'C5:.5 E5:.5 A5:1 G5:.5 A5:.5 E5:1 | F#5:2 A4:.5 C5:.5 D5:1 | B4:.5 D5:.5 G5:1 F#5:.5 G5:.5 D5:1 | E5:2 G4:.5 B4:.5 C5:1 | A4:.5 C5:.5 F#5:1 E5:.5 F#5:.5 C5:1 | D#5:1 F#5:1 A5:1.5 G5:.5 | G5:1.5 F#5:.5 E5:2 | D#5:1 B4:2 r:1'],
     duzen: 'gABas',
   },
-  kis: {
-    ad: 'İlk Kar', hiz: 80, olcu: 4, ezgi: 'vibrafon', cevap: 'piyano', ritim: 'yok', tel: 1, tohum: 53,
+  safak: {
+    ad: 'Şafak', hiz: 80, olcu: 4, ezgi: 'vibrafon', cevap: 'piyano', ritim: 'yok', tel: 1, tohum: 53,
     A: ['G | Em7 | Cmaj7 | D7 | Bm7 | Em7 | Am7 D7 | G6', 'D5:1 B4:.5 D5:.5 G5:1.5 F#5:.5 | E5:2 G5:1 E5:1 | C5:1 E5:.5 G5:.5 B5:1.5 A5:.5 | A5:1 F#5:1 D5:2 | F#5:1 D5:.5 F#5:.5 B5:1.5 A5:.5 | G5:1.5 F#5:.5 E5:2 | C5:.5 E5:.5 A5:1 F#5:1 D5:1 | G5:3 r:1'],
     B: ['Cmaj7 | Cm6 | Bm7 | E7 | Am7 | D7 | G | D7', 'E5:1.5 G5:.5 B5:1 G5:1 | D#5:1.5 G5:.5 A5:1 G5:1 | D5:1.5 F#5:.5 B5:1 A5:1 | G#5:2 E5:1 D5:1 | C5:1 E5:1 A5:1 G5:1 | F#5:2 E5:1 D5:1 | B4:1 D5:1 G5:2 | F#5:1 A4:1 D5:2'],
     duzen: 'gAaBAs',

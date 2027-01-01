@@ -14,7 +14,7 @@ export async function hazirla(p) {
     /** Dikdörtgende yalnız son kat kalır: bir geçiş çimin tek katını aldığı için makinenin izi ancak son geçişte belli olur */
     window.sonKat = (x0, z0, x1, z1) => { S.sifirla(S.kat - 1); S._tara(x0, z0, x1, z1, 6, Infinity, () => true); S.sifirla(); };
     window.onar = () => { G.D.yapi = ['kulube', 'bayrak', 'duvar', 'alt', 'fiskiye', 'isik', 'ust', 'led', 'skor', 'cati']; G.stad.yapiKur(G.D.yapi); ilerle(2); };
-    window.donem = s => { G.stad.donem(s); G.alet.isik(G.stad); ilerle(3); }; window.hud = v => { document.querySelector('#hud').style.display = v ? '' : 'none'; };
+    /** Günün saati (sn): 60 gündüz, 850 gün batımı, 1000 gece */ window.saat = s => { G.D.ist.sezonSure = s; ilerle(20); }; window.hud = v => { document.querySelector('#hud').style.display = v ? '' : 'none'; };
   });
 }
 const yaz = (y, d) => { mkdirSync((kok + 'magaza/' + y).replace(/\/[^/]+$/, ''), { recursive: true }); writeFileSync(kok + 'magaza/' + y, d); console.log(y, (d.length / 1024).toFixed(0) + ' KB'); };
@@ -30,7 +30,7 @@ if (/magaza\.mjs$/.test(process.argv[1] || '')) {
   await cek('4_surunun_isi', () => { const G = OYUN; G.D.yuk.koyun = 8; G.D.yuk.robot = 3; ilerle(30); yer(-14, 12, 0.35, -0.16, 7); const l = G.yardim.l || G.yardim.liste || []; l.forEach((k, i) => { k.x = -15 + (i % 4) * 2.6 - 1; k.z = 6.5 - Math.floor(i / 4) * 2.4; }); ilerle(40); });
   await cek('5_traktor', () => { const G = OYUN; G.D.para = 9.4e6; G.D.hedef = 37; G.D.torba = 0; yer(30, 15.5, 0.95, -0.26, 8); G.girdi.fareD = true; G.girdi.tus.KeyW = 1; ilerle(600); G.girdi.birak(); });
   await cek('6_dukkan', () => { const G = OYUN; G.D.para = 264000; G.D.sahip = 4; G.D.alet = 4; G.panelAc('alet'); ilerle(3); });
-  await cek('7_gece', () => { const G = OYUN; G.don(); G.D.sezon = 3; donem('gece'); G.D.para = 5.2e6; G.D.hedef = 37; yer(-22, 11, -0.6, -0.1, 7); ilerle(40); });
-  await cek('8_kis', () => { const G = OYUN; G.D.sezon = 4; donem('kis'); G.D.hedef = 42; G.D.torba = 0; sonKat(-8, 19.1, 34, 30); yer(18, 23, 0.5, -0.12, 9); G.girdi.fareD = true; G.girdi.tus.KeyW = 1; ilerle(1800); G.girdi.birak(); });
+  await cek('7_gece', () => { const G = OYUN; G.don(); saat(1000); G.D.para = 5.2e6; G.D.hedef = 37; yer(-22, 11, -0.6, -0.1, 7); ilerle(40); });
+  await cek('8_gun_batimi', () => { const G = OYUN; saat(840); G.D.hedef = 42; G.D.torba = 0; sonKat(-8, 19.1, 34, 30); yer(18, 23, 0.5, -0.12, 9); G.girdi.fareD = true; G.girdi.tus.KeyW = 1; ilerle(1800); G.girdi.birak(); });
   console.log([...new Set(hata)].slice(0, 4).join('\n') || 'hata yok'); await b.close();
 }

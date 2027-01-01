@@ -1,8 +1,9 @@
-// Yönetici sayfası: para, alet, saha, sezon ve görev hileleri. Yalnız `node masaustu/paketle.mjs yonetici` paketine girer (vite.config.js, __YONETICI__);
+// Yönetici sayfası: para, alet, saha, günün saati ve görev hileleri. Yalnız `node masaustu/paketle.mjs yonetici` paketine girer (vite.config.js, __YONETICI__);
 // geliştirme sunucusunda adresin sonuna ?yonetici yazılır. Steam'e çıkan pakette bu dosyanın kodu yoktur. F8 ya da mola menüsündeki "Yönetici" açar.
 import * as E from './ekonomi.js';
 import { TUTAM } from './saha.js';
 import { kayit } from './kayit.js';
+import { GUN } from './stadyum.js';
 
 const YEDEK = 'tutam-tutam:yonetici-yedek', BASARIM = 'tutam-tutam:basarim', ENCOK = 1e15;
 const STIL = `.yon { padding: 14px 4px 18px; } .yon + .yon { border-top: 1px solid var(--cizik); } .yon h3 { font: 700 22px/1.2 var(--etiket); } .yon p { margin: 3px 0 0; font-size: 16.5px; line-height: 1.35; color: #cdd5cd; }
@@ -16,7 +17,9 @@ export function yoneticiKur(G) {
   /** Kayda ilk dokunuştan önce gerçek hâli saklanır. D.yonetici: hangi yedeğe bağlı olduğu */
   const yedekle = () => { const D = G.D; if (D.yonetici && yedekOku()?.an === D.yonetici) return true; const an = Date.now(); G.gorev.sakla(); try { localStorage.setItem(YEDEK, JSON.stringify({ an, metin: kayit.disari(D, G.saha), basarim: localStorage.getItem(BASARIM), ozet: `${E.para(D.para)}, ${E.yuzde(G.saha.oran)}` })); } catch { return false; } D.yonetici = an; return true; };
   const gorevSil = () => { const g = G.gorev; g.birak(); g.yuvaSil(); g.yarisSil(); g.sure = null; };
-  const gorevAc = f => { G.don(); gorevSil(); if (!f(G.gorev)) G.ui.bildir('Bu görev şimdi açılamadı', 'Köstebek ve sipariş için çevrende uygun yer olmalı, sezon görevi yazın yoktur.', false, 4); };
+  const gorevAc = f => { G.don(); gorevSil(); if (!f(G.gorev)) G.ui.bildir('Bu görev şimdi açılamadı', 'Çevrende uygun yer olmalı.', false, 4); };
+
+  const saatYap = n => { const i = G.D.ist; i.sezonSure = Math.floor(i.sezonSure / GUN) * GUN + n; G.canli._ht = 0; G.canli.hava(0); };
 
   const isler = {
     para(n) { G.D.para = Math.min(ENCOK, G.D.para + +n); son = `Kasaya ${E.para(+n)} girdi`; },
@@ -25,14 +28,13 @@ export function yoneticiKur(G) {
     aletSil() { G.D.alet = G.D.sahip = 0; son = 'Yalnız tırnak makası kaldı'; },
     yuk(ad) { const D = G.D, L = ad === 'yard' ? E.YARDIMCILAR : E.YUKSELTMELER; for (const y of L) D.yuk[y.id] = E.enCok(D, y); son = ad === 'yard' ? 'Bütün koyunlar ve robotlar geldi' : 'Bütün geliştirmeler en üstte'; },
     yukSil() { G.D.yuk = {}; son = 'Geliştirmeler ve yardımcılar sıfırlandı'; },
-    kupa(n) { G.D.kupa += +n; son = `Kupa sayısı ${G.D.kupa}`; },
     yapi() { const D = G.D, l = E.YAPILAR.map(y => y.id).filter(y => !D.yapi.includes(y)); if (l.length) { D.yapi.push(...l); G.yapilacak = [...(G.yapilacak || []), ...l]; } son = 'Oyuna dönünce stadyum yenilenecek'; },
     yapiSil() { G.D.yapi = []; G.yapilacak = null; G.stad.yapiKur([]); son = 'Stadyum eski hâline döndü'; },
     bic(o) { const S = G.saha, n = Math.round(TUTAM * o) - S.kesilen; if (n <= 0) { son = `Sahanın ${E.yuzde(S.oran)} kadarı zaten biçilmiş`; return; } S.sifirla(); S.derin = Infinity; S._tara(-1e3, -1e3, 1e3, 1e3, 0, n, () => true); son = `Sahanın ${E.yuzde(S.oran)} kadarı biçildi`; },
-    uzat() { const D = G.D; gorevSil(); D.bolum = []; D.bitti = false; G.sonT = 0; G.saha.kur(D.tohum, null); G.cim.yukle(); G.mevsim.kur(); for (const e of G.esyalar) if (!e.alindi) { e.acik = false; e.g.visible = false; } son = 'Bütün çim yeniden uzadı'; },
-    sezon(n) { G.D.sezon = +n - 1; acik = false; G.yeniSezon(); return true; },
+    uzat() { const D = G.D; gorevSil(); D.bolum = []; D.bitti = false; G.sonT = 0; G.saha.kur(D.tohum, null); G.cim.yukle(); G.gece.kur(); G.donum = 0; for (const e of G.esyalar) if (!e.alindi) { e.acik = false; e.g.visible = false; } son = 'Bütün çim yeniden uzadı'; },
+    saat(n) { saatYap(+n); son = 'Günün saati değişti'; },
     hiz(n) { G.hiz = +n; son = `Oyun ${n} kat hızda`; },
-    gorev(ad) { gorevAc({ desen: g => g.siparis(), gol: g => g.golYarisi(), hiz: g => g.hizDenemesi(), kostebek: g => g.kostebek(), sure: g => g.geriSayim(), mevsim: g => g.mevsimlik() }[ad]); return true; },
+    gorev(ad) { gorevAc({ desen: g => g.siparis(), gol: g => g.golYarisi(), hiz: g => g.hizDenemesi(), kostebek: g => g.kostebek(), sure: g => g.geriSayim(), isik: g => { saatYap(1000); return g.isikGorevi(); } }[ad]); return true; },
     yedek() {
       const y = yedekOku(), once = G.D; if (!y) return; const h = G.hiz; G.hiz = 1; acik = false; G.iceriAl(y.metin); if (G.D === once) { G.hiz = h; return true; }
       const b = G.basarim; try { const k = JSON.parse(y.basarim || '{}'); b.var = new Set(k.var || []); b.olay = k.olay || {}; } catch { /* başarımlar olduğu gibi kalır */ } b.yaz(); return true;
@@ -45,11 +47,11 @@ export function yoneticiKur(G) {
     return `<p id="yon-son">${son || `Kasa ${E.para(D.para)}`}</p>`
       + bolum('Para', `Kasada ${E.para(D.para)} var.`, dg('para', 1e5, '+100 bin'), dg('para', 1e6, '+1 milyon', 'ana'), dg('para', 1e7, '+10 milyon'), dg('para', 1e8, '+100 milyon'), dg('para', 1e9, '+1 milyar'), '<input id="yon-para" type="text" inputmode="numeric" maxlength="19" placeholder="İstediğin tutar" aria-label="İstediğin tutar">', dg('paraYaz', '', 'Kasayı buna eşitle'))
       + bolum('Aletler', 'Bastığın alet eline gelir, ondan öncekiler de senin olur.', ...E.ALETLER.map((a, i) => dg('alet', i, a.ad, i === D.alet ? 'secili' : '')), dg('aletSil', '', 'Aletleri sıfırla'))
-      + bolum('Geliştirmeler ve yardımcılar', '', dg('yuk', 'yuk', 'Hepsini en üste çıkar'), dg('yuk', 'yard', 'Bütün koyun ve robotlar'), dg('kupa', 4, '+4 kupa'), dg('yukSil', '', 'Sıfırla'))
+      + bolum('Geliştirmeler ve yardımcılar', '', dg('yuk', 'yuk', 'Hepsini en üste çıkar'), dg('yuk', 'yard', 'Bütün koyun ve robotlar'), dg('yukSil', '', 'Sıfırla'))
       + bolum('Stadyum', '', dg('yapi', '', 'Hepsini yenile'), dg('yapiSil', '', 'Eskiye döndür'))
-      + bolum('Saha', `Şimdi ${E.yuzde(G.saha.oran)} biçilmiş. %100 sezonu bitirir.`, ...[0.25, 0.5, 0.75, 0.97, 1].map(o => dg('bic', o, `%${o * 100}`)), dg('uzat', '', 'Çimi yeniden uzat'))
-      + bolum('Sezona git', 'Çim yeniden uzar; paran ve aletlerin kalır.', ...E.SEZONLAR.map((q, i) => dg('sezon', i + 1, q.ad)))
-      + bolum('Görev çağır', '', dg('gorev', 'desen', 'Desen siparişi'), dg('gorev', 'gol', 'Gol yarışı'), dg('gorev', 'hiz', 'Hız denemesi'), dg('gorev', 'kostebek', 'Köstebek'), dg('gorev', 'sure', 'Maça 5 dakika'), dg('gorev', 'mevsim', 'Sezonun görevi'))
+      + bolum('Saha', `Şimdi ${E.yuzde(G.saha.oran)} biçilmiş. %100 oyunu bitirir.`, ...[0.25, 0.5, 0.75, 0.97, 1].map(o => dg('bic', o, `%${o * 100}`)), dg('uzat', '', 'Çimi yeniden uzat'))
+      + bolum('Günün saati', 'Bir gün 25 dakika sürer.', dg('saat', 60, 'Gündüz'), dg('saat', 850, 'Gün batımı'), dg('saat', 1000, 'Gece'), dg('saat', 1400, 'Şafak'))
+      + bolum('Görev çağır', '', dg('gorev', 'desen', 'Desen siparişi'), dg('gorev', 'gol', 'Gol yarışı'), dg('gorev', 'hiz', 'Hız denemesi'), dg('gorev', 'kostebek', 'Köstebek'), dg('gorev', 'sure', 'Maça 5 dakika'), dg('gorev', 'isik', 'Gece ışığı'))
       + bolum('Oyun hızı', 'Oyunu kapatınca normale döner.', ...[1, 2, 4, 8].map(n => dg('hiz', n, `${n}×`, n === G.hiz ? 'secili' : '')))
       + bolum('Gerçek kaydın', bagli ? `İlk hileden önce yedeklendi (${y.ozet}, ${new Date(y.an).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}). Dönersen o andan sonrası silinir.` : 'Bu sayfada ilk düğmeye bastığında kaydın kendiliğinden yedeklenir.', bagli ? dg('yedek', '', 'Yedeğe dön') : '');
   };

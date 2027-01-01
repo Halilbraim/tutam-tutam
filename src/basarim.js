@@ -1,4 +1,4 @@
-// Başarımlar. Cihazda ayrı saklanır (sezon ya da kayıt silinse de kalır); masaüstü sürümünde Steam'e de bildirilir (window.MASA).
+// Başarımlar. Cihazda ayrı saklanır (kayıt silinse de kalır); masaüstü sürümünde Steam'e de bildirilir (window.MASA).
 // `id` Steam'deki API adıdır, yayımlandıktan sonra değiştirilmez.
 import { t } from './dil.js';
 import { ESYALAR } from './modeller.js';
@@ -22,7 +22,7 @@ export const BASARIMLAR = [
   B('YARI', 'saha', 'Devre arası', 'Sahanın yarısını biç', (D, S) => S.oran >= 0.5),
   B('SAHA_HAZIR', 'kupa', 'Saha hazır', 'Son tutamı da kes', D => D.bitti || D.sezon > 1),
   B('ZOR', 'kupa', 'Sabır taşı', 'Zor sahayı bitir', D => D.zorluk === 'zor' && (D.bitti || D.sezon > 1)),
-  B('DORT_MEVSIM', 'kupa', 'Dört mevsim', 'Kış sezonuna ulaş', D => D.sezon >= 4, D => [D.sezon, 4]),
+  B('EKSIKSIZ', 'kupa', 'Eksiksiz', 'Sahayı bitir, stadyumu yenile, kayıp eşyaların hepsini bul', D => D.bitti && D.yapi.length >= YAPILAR.length && D.esya.length >= ESYALAR.length),
   B('SURU', 'suru', 'Çoban', 'Sekiz koyunun olsun', D => seviye(D, 'koyun') >= 8, D => [seviye(D, 'koyun'), 8]),
   B('ROBOT', 'usta', 'Otomasyon', 'Bir robot biçici al', D => seviye(D, 'robot') >= 1),
   B('SIPARIS', 'gorev', 'Kulüp memnun', 'Bir desen siparişini tamamla', o => o.olay.siparis),
@@ -40,7 +40,7 @@ export const BASARIMLAR = [
   B('FOTO', 'foto', 'Kulüp fotoğrafçısı', 'Fotoğraf modunda bir kare çek', o => o.olay.foto),
 ];
 export class Basarimlar {
-  constructor(G) { this.G = G; this.olay = {}; this.var = new Set(); this.t = 0; try { const k = JSON.parse(localStorage.getItem(YER) || '{}'); this.var = new Set(k.var || []); this.olay = k.olay || {}; for (const i of this.var) window.MASA?.basarim?.(i); } catch { /* erişim kapalı */ } }
+  constructor(G) { this.G = G; this.olay = {}; this.var = new Set(); this.t = 0; try { const k = JSON.parse(localStorage.getItem(YER) || '{}'); this.var = new Set((k.var || []).filter(i => BASARIMLAR.some(b => b.id === i))); /* kaldırılan başarımlar sayıya girmesin */ this.olay = k.olay || {}; for (const i of this.var) window.MASA?.basarim?.(i); } catch { /* erişim kapalı */ } }
   yaz() { if (this.G.test?.kayitsiz) return; try { localStorage.setItem(YER, JSON.stringify({ var: [...this.var], olay: this.olay })); window.MASA?.kaydet(); } catch { /* erişim kapalı */ } }
   /** Sayıyla anlaşılmayan işler: kediyi sevmek, oturmak… */
   yap(ad) { if (!this.olay[ad]) { this.olay[ad] = 1; this.yaz(); } }

@@ -47,7 +47,7 @@ export class Bulut {
     this.mal = mal(KUBBE, { tG: D(t.texture), uT: D(0), uOrt: D(0.4), uKoyu: D(0), uGunes: ortak.uGunes, uIsik: D(new THREE.Color()), uTepe: D(new THREE.Color()), uUfuk: D(new THREE.Color()), uKay: D(new THREE.Vector2()), uSik: D(80) }); this.i = 0;
   }
   dilim(hedef, a, b) { const { r } = this, e = r.getRenderTarget(), o = r.autoClear; this.q.m.material = this.mal; r.autoClear = false; hedef.scissorTest = true; hedef.scissor.set(0, a, this.B, b - a); r.setRenderTarget(hedef); r.render(this.q.s, this.q.k); r.setRenderTarget(e); r.autoClear = o; }
-  ayar(st) { const U = st.gm.uniforms, u = this.mal.uniforms; u.uT.value = ortak.uZaman.value; u.uOrt.value = (st.ad === 'kis' ? 0.60 : 0.47) + 0.38 * U.kapali.value; u.uKoyu.value = U.kapali.value; u.uIsik.value.copy(ortak.uGunesRenk.value).lerp(U.gun.value, 0.35).multiplyScalar(U.gece.value > 0.5 ? 0.05 : 1.15 * (1 - 0.6 * U.kapali.value)); u.uTepe.value.copy(U.tepe.value); u.uUfuk.value.copy(U.ufuk.value); }
+  ayar(st) { const U = st.gm.uniforms, u = this.mal.uniforms; u.uT.value = ortak.uZaman.value; u.uOrt.value = 0.47 + 0.38 * U.kapali.value; u.uKoyu.value = U.kapali.value; u.uIsik.value.copy(ortak.uGunesRenk.value).lerp(U.gun.value, 0.35).multiplyScalar(U.gece.value > 0.5 ? 0.05 : 1.15 * (1 - 0.6 * U.kapali.value)); u.uTepe.value.copy(U.tepe.value); u.uUfuk.value.copy(U.ufuk.value); }
   hepsi(st) { this.hx = st.hal?.x; this.ayar(st); for (const t of this.l) this.dilim(t, 0, this.B); this.i = 0; this.bagla(st, 0); }
   bagla(st, k) { const U = st.gm.uniforms; U.tB0.value = this.l[0].texture; U.tB1.value = this.l[1].texture; U.uBk.value = k; U.uBul.value = 1; }
   /** Kubbe kaç karede yenilensin: az dilim = pahalı kare. Kademe değişince baştan başlar. */

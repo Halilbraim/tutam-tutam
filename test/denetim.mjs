@@ -27,7 +27,7 @@ const isler = [
     await p.evaluate(() => { OYUN.don(); OYUN.panelAc('basari'); }); await bekle(700); assert.deepEqual(await sek(), ['solda', true]); console.log('dar', en); })),
   // Oyunun ortasında dil değişince mola menüsüne, oradan oyuna dönülür
   () => ortam({ en: 1280, boy: 720 }, async p => {
-    await p.click('[data-is=takim][data-no="0"]'); await p.click('[data-is=zorluk][data-no=orta]'); await p.click('[data-is=sezonSec][data-no="1"]'); await bekle(1500); await kare(p, 'denetim_tunel'); await p.mouse.click(640, 360); await p.waitForFunction("OYUN.kip === 'oyun'", { timeout: 8000 });
+    await p.click('[data-is=takim][data-no="0"]'); await p.click('[data-is=zorluk][data-no=orta]'); await bekle(1500); await kare(p, 'denetim_tunel'); await p.mouse.click(640, 360); await p.waitForFunction("OYUN.kip === 'oyun'", { timeout: 8000 });
     await p.evaluate(() => { OYUN.D.para = 777; OYUN.menuAc(); }); await bekle(300); const don = p.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 20000 }); await p.click('[data-ayar=dil] [data-no="1"]'); await don; await p.waitForFunction('window.OYUN?.hazir', { timeout: 40000 }); await bekle(500);
     assert.deepEqual(await p.evaluate(() => [OYUN.kip, OYUN.D.para, document.querySelector('#menu .ana').textContent]), ['menu', 777, 'Resume']); await kare(p, 'denetim_dil'); await p.click('#menu .ana'); await bekle(500); assert.deepEqual(await p.evaluate(() => [OYUN.kip, OYUN.ses.c?.state]), ['oyun', 'running']);
     await p.evaluate(() => { OYUN.yaz(); }); await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForFunction('window.OYUN?.hazir', { timeout: 40000 }); assert.equal(await p.evaluate('OYUN.kip'), 'baslik'); console.log('dil'); }),

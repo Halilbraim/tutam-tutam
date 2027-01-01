@@ -1,13 +1,13 @@
-// 1.4.2'de düzeltilen hatalar geri gelmesin: sezon başı kaydı, fare tuşları, dokunmatik ekranlı bilgisayar, Tab, yakınlaştırma, öteki sekme, ekran kartı sıfırlanması, 30 kare sınırı, otururken kayıt.
+// 1.4.2'de düzeltilen hatalar geri gelmesin: ileri sezondaki eski kayıt, fare tuşları, dokunmatik ekranlı bilgisayar, Tab, yakınlaştırma, öteki sekme, ekran kartı sıfırlanması, 30 kare sınırı, otururken kayıt.
 // `node test/hata.mjs [sıra numaraları]`
 import { ac, bekle, oyunaGir } from './tarayici.mjs';
 const yaz = (ad, iyi, ek = '') => { if (!iyi) process.exitCode = 1; console.log(`${iyi ? 'iyi ' : 'HATA'}  ${ad}  ${ek}`); };
 const hazir = p => p.waitForFunction('window.OYUN?.hazir', { timeout: 40000 });
 const isler = [
-  async () => { // A: yeni sezonu başlatıp hiç kesmeden kapatmak
+  async () => { // A: 3.1 ve öncesinde yeni sezonu başlatıp hiç kesmeden kapatan oyuncunun kaydı
     const { b, p } = await ac({ en: 900, boy: 500 }); await oyunaGir(p);
-    await p.evaluate(() => { const G = OYUN; G.D.kupa = 7; G.D.esya = [1, 2, 3]; G.D.ist.kesilen = 3317760; G.D.bitti = true; G.yeniSezon(); G.yaz(); }); await p.reload(); await hazir(p);
-    const r = await p.evaluate(() => ({ yeni: document.body.classList.contains('yeni'), sezon: OYUN.D.sezon, kupa: OYUN.D.kupa })); if (r.yeni) await p.evaluate(() => { OYUN.test = 1; OYUN.yeniBasla('kolay'); }); r.sonra = await p.evaluate(() => [OYUN.D.sezon, OYUN.D.kupa]); yaz('A yeni sezon sonrası açılış', !r.yeni && r.sonra[1] === 7, JSON.stringify(r)); await b.close(); },
+    await p.evaluate(() => { const G = OYUN; G.D.kupa = 7; G.D.esya = [1, 2, 3]; G.D.ist.kesilen = 3317760; G.D.sezon = 2; G.D.surekli = true; G.D.sezonHedef = 4; G.saha.kur(G.D.tohum, null); G.yaz(); }); await p.reload(); await hazir(p);
+    const r = await p.evaluate(() => ({ yeni: document.body.classList.contains('yeni'), sezon: OYUN.D.sezon, kupa: OYUN.D.kupa })); if (r.yeni) await p.evaluate(() => { OYUN.test = 1; OYUN.yeniBasla('kolay'); }); r.sonra = await p.evaluate(() => [OYUN.D.sezon, OYUN.D.kupa]); yaz('A ileri sezondaki eski kayıt', !r.yeni && r.sonra[1] === 7, JSON.stringify(r)); await b.close(); },
   async () => { // B: iki tuş; H: Tab; I: ekran yoğunluğu
     const { b, p } = await ac({ en: 900, boy: 500 }); await oyunaGir(p); await p.mouse.move(400, 250); await p.mouse.down(); await p.mouse.down({ button: 'right' }); await p.mouse.up(); await p.mouse.up({ button: 'right' }); await bekle(150); yaz('B sol+sağ tuş bırakınca kesme durur', !(await p.evaluate('OYUN.girdi.fareD')));
     await p.evaluate('OYUN.girdi.fareD = false'); await p.mouse.down({ button: 'right' }); await p.mouse.down(); await bekle(80); yaz('B2 sağ basılıyken sol keser', await p.evaluate('!!OYUN.girdi.fareD')); await p.mouse.up(); await p.mouse.up({ button: 'right' });

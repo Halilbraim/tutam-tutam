@@ -8,15 +8,13 @@ import { DESENLER, istenen, oklar, olc, tutamHizi, desenKur } from './desen.js';
 import * as E from './ekonomi.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), saat = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const SIRA = ['desen', 'gol', 'hiz', 'kostebek', 'desen', 'gol', 'hiz', 'sure'], SIRA_MEVSIM = ['mevsim', 'hiz', 'desen', 'kostebek', 'mevsim', 'gol', 'desen', 'sure']; // sonbahar, gece ve kışın kendi görevi var (mevsim.js)
+const SIRA = ['desen', 'gol', 'hiz', 'kostebek', 'desen', 'gol', 'hiz', 'sure']; // geceleri araya projektörün görevi girer (gece.js)
 const DESEN_OMUR = 720; // sn; dokunulmayan sipariş kalkar, öteki görevlere yer açar
 /** Süreli yarışların yazıları: kart, süre başlamadan önce, tabela */
 const YARIS = {
   gol: { ad: w => t('{} saniyede {} gol at', w.sure, w.n), bekle: () => t('Süre ilk şutla başlar'), kalan: n => t('{} gol kaldı', n), tabela: () => t('GOL YARIŞI') },
   hiz: { ad: w => t('{} saniyede {} tutam kes', w.sure, E.sayi(w.n)), bekle: () => t('Süre ilk kesişle başlar'), kalan: n => t('{} tutam kaldı', E.tamSayi(n)), tabela: () => t('HIZ DENEMESİ') },
   isik: { ad: w => t('Işıkta {} saniyede {} tutam kes', w.sure, E.sayi(w.n)), bekle: () => t('Süre ışıktaki ilk kesişle başlar'), kalan: n => t('{} tutam kaldı', E.tamSayi(n)), tabela: () => t('PROJEKTÖR') },
-  yaprak: { ad: w => t('{} saniyede {} yaprak yığını topla', w.sure, w.n), bekle: () => t('Süre ilk yığınla başlar'), kalan: n => t('{} yığın kaldı', n), tabela: () => t('RÜZGÂR ÇIKTI') },
-  kar: { ad: w => t('{} saniyede {} parça çizgi aç', w.sure, w.n), bekle: () => t('Süre ilk çizgiyle başlar'), kalan: n => t('{} parça kaldı', n), tabela: () => t('KAR TEMİZLİĞİ') },
 };
 
 /** Tornadan çıkmış boyalı kazık: topuz, bilezikler, kırmızı şeritler, ip yuvası, dibinde sıkıştırılmış toprak */
@@ -105,14 +103,13 @@ export class Gorev {
     G.ui.bildir(t('Gol yarışı!'), t('Topları kulüp dizdi: ilk şuttan sonra {} saniyede {} gol at. Ödül {}', sure, n, E.para(this.yaris.odul)), true, 5.5); G.ses.duduk(1); return true;
   }
   /** Şu kadar saniyede şu kadar tutam: sayı eldeki alete göre. Deneme boyunca kesilen doğrudan satılır, torba dolup yarım bırakmasın. */
-  get torbasiz() { return this.yaris?.tur === 'hiz' || (this.yaris?.tur === 'isik' && this.G.mevsim.icinde); }
+  get torbasiz() { return this.yaris?.tur === 'hiz' || (this.yaris?.tur === 'isik' && this.G.gece.icinde); }
   hizDenemesi() {
     const { G } = this, hiz = tutamHizi(G.D) * (G.alet.a.tur === 'misina' ? 0.7 : KAT > 1 && G.alet.makine ? 1 : 1.5), z = (G.D.gorevler.hiz || 0) % 3, sure = [45, 30, 60][z], ham = hiz * sure, b = 10 ** Math.max(0, Math.floor(Math.log10(ham)) - 1), n = Math.max(5, Math.round(ham / b) * b); if (n > G.saha.kalan * 0.3) return false;
     this.yarisSil(); this.yaris = { tur: 'hiz', n, k: 0, sure, t: sure, basla: false, omur: 180, odul: this.deger(n * 1.1) }; G.ui.bildir(t('Hız denemesi!'), t('İlk kesişten sonra {} saniyede {} tutam kes, torban dolmaz. Ödül {}', sure, E.sayi(n), E.para(this.yaris.odul)), true, 5.5); G.ses.duduk(1); return true;
   }
-  /** Sezonun kendi görevi */
-  mevsimlik() { const { G } = this, m = G.mevsim.gorev(); if (!m) return false; this.yarisSil(); this.yaris = { tur: m.tur, n: m.n, k: 0, sure: m.sure, t: m.sure, basla: false, omur: 150, odul: m.odul }; G.ui.bildir(m.ad, m.not, true, 5.5); G.ses.duduk(1); return true; }
-  ilerle(tur) { const y = this.yaris; if (y?.tur !== tur) return; this.baslat(); y.k++; }
+  /** Projektörün altında kesme yarışı, yalnız gece */
+  isikGorevi() { const { G } = this, m = G.gece.gorev(); if (!m) return false; this.yarisSil(); this.yaris = { tur: m.tur, n: m.n, k: 0, sure: m.sure, t: m.sure, basla: false, omur: 150, odul: m.odul }; G.ui.bildir(m.ad, m.not, true, 5.5); G.ses.duduk(1); return true; }
   baslat() { const y = this.yaris; if (y && !y.basla) { y.basla = true; this.G.ses.duduk(2); } }
   sut() { if (this.yaris?.tur === 'gol') this.baslat(); }
   gol() { const y = this.yaris; if (y?.tur !== 'gol') return; this.baslat(); y.k++; }
@@ -144,11 +141,11 @@ export class Gorev {
     if (this.yuva.some(y => !y.duz) && this.yuvaT > 0) { const n = this.yuva.filter(y => y.duz).length; return { ad: t('Köstebek yuvalarını düzelt'), oran: n / this.yuvaTop, say: `${n} / ${this.yuvaTop}` }; } return null;
   }
   /** Yön okunun göstereceği yer */
-  hedef() { const o = this.G.oyuncu, g = this.desen, w = this.yaris; if (w?.tur === 'gol') { const x = w.s * (SAHA.x - SAHA.nokta); if (Math.hypot(x - o.x, o.z) > 7) return { x, z: 0, ad: t('Gol yarışı') }; } else if (w && w.tur !== 'hiz') { const h = this.G.mevsim.hedef(w.tur); if (h) return h; } if (g && Math.hypot(g.x - o.x, g.z - o.z) > g.e / 2 + 2.2) return { x: g.x, z: g.z, ad: t('Sipariş') }; let iyi = null; if (this.yuvaT > 0) for (const y of this.yuva) { const u = Math.hypot(y.x - o.x, y.z - o.z); if (!y.duz && u > 2.2 && (!iyi || u < iyi.u)) iyi = { x: y.x, z: y.z, u, ad: t('Köstebek yuvası') }; } return iyi; }
+  hedef() { const o = this.G.oyuncu, g = this.desen, w = this.yaris; if (w?.tur === 'gol') { const x = w.s * (SAHA.x - SAHA.nokta); if (Math.hypot(x - o.x, o.z) > 7) return { x, z: 0, ad: t('Gol yarışı') }; } else if (w?.tur === 'isik') { const h = this.G.gece.hedef(); if (h) return h; } if (g && Math.hypot(g.x - o.x, g.z - o.z) > g.e / 2 + 2.2) return { x: g.x, z: g.z, ad: t('Sipariş') }; let iyi = null; if (this.yuvaT > 0) for (const y of this.yuva) { const u = Math.hypot(y.x - o.x, y.z - o.z); if (!y.duz && u > 2.2 && (!iyi || u < iyi.u)) iyi = { x: y.x, z: y.z, u, ad: t('Köstebek yuvası') }; } return iyi; }
 
   guncelle(d) {
     const { G } = this; this.t += d; this.yuvalar(d); if (G.kip === 'oyun') { this.sayim(d); this.yarisSay(d); const g = this.desen; if (g && (g.t = (g.t ?? DESEN_OMUR) - d) <= 0) this.birak(); } /* dükkân açıkken süre durur */ if (this.desen && (this.bakT = (this.bakT ?? 1) - d) <= 0) { this.bakT = 1.5; this.desenBak(); }
     if (this.desen || this.yuva.length || this.sure || this.yaris || G.D.bitti || (G.test && !G.test.gorev) || !G.D.ist.sezonSatis) return; if ((this.bek -= d) > 0) return;
-    const L = G.stad.ad === 'gunduz' ? SIRA : SIRA_MEVSIM; for (let i = 0; i < L.length; i++) { const s = L[this.sira++ % L.length]; if (s === 'desen' ? G.D.sahip >= 3 && this.siparis() /* oraktan önce, küçücük makasla desen uzun sürerdi */ : s === 'mevsim' ? this.mevsimlik() : s === 'kostebek' ? this.kostebek() : s === 'gol' ? this.golYarisi() : s === 'hiz' ? this.hizDenemesi() : this.geriSayim()) return; } this.bek = 40;
+    if (G.gece.oldu && this.isikGun !== G.gun() && this.isikGorevi()) { this.isikGun = G.gun(); return; } /* her gece bir kez */ for (let i = 0; i < SIRA.length; i++) { const s = SIRA[this.sira++ % SIRA.length]; if (s === 'desen' ? G.D.sahip >= 3 && this.siparis() /* oraktan önce, küçücük makasla desen uzun sürerdi */  : s === 'kostebek' ? this.kostebek() : s === 'gol' ? this.golYarisi() : s === 'hiz' ? this.hizDenemesi() : this.geriSayim()) return; } this.bek = 40;
   }
 }

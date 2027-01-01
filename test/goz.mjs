@@ -14,6 +14,6 @@ if (!hata.length) {
   await cek('07_itmeli', 'sec(6); yer(-3, 5.5, .15, -.32)'); await cek('08_motorlu', 'sec(7); yer(3, 5, .1, -.3)'); await cek('09_traktor', 'sec(8); yer(12, 5.5, .35, -.28)'); await cek('10_bicer', 'sec(9); yer(-14, 6, -.2, -.25)');
   await cek('11_ceza', 'sec(4); yer(30, -4, -1.35, -.12)'); await cek('12_makine', 'yer(1.5, 33.5, 3.1, -.1)'); await cek('13_yardim', 'OYUN.D.yuk.koyun = 4; OYUN.D.yuk.robot = 3; yer(-10, 9, 0, -.35)', 2500);
   await cek('14_panel', "OYUN.D.para = 9e6; OYUN.panelAc('yuk')"); await cek('15_saha', "OYUN.ui.sekme = 'saha'; OYUN.ui.panel()"); await cek('16_menu', 'OYUN.don(); OYUN.menuAc()');
-  for (const [i, s] of [['17_aksam', 'aksam'], ['18_gece', 'gece'], ['19_kis', 'kis']]) await cek(i, `OYUN.kip !== 'oyun' && OYUN.don(); sec(7); yer(20, 8, .7, -.12); OYUN.stad.donem('${s}'); OYUN.alet.isik(OYUN.stad)`, 1200);
+  for (const [i, s] of [['17_aksam', 850], ['18_gece', 1000], ['19_safak', 1400]]) await cek(i, `OYUN.kip !== 'oyun' && OYUN.don(); sec(7); yer(20, 8, .7, -.12); OYUN.D.ist.sezonSure = ${s}`, 1200);
 }
 console.log(hata.length ? [...new Set(hata)].slice(0, 6).join('\n') : 'hata yok'); await b.close();

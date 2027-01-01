@@ -1,7 +1,7 @@
 // Bütün sesler ve müzik oyunun içinde üretilir; ses dosyası yoktur. Hammadde: sentez.js (efekt), beste.js (müzik), ikisi de isci.js'te çalışır.
 import Isci from './isci.js?worker&inline';
 
-const SIRA = { baslik: ['baslik'], gunduz: ['yaz', 'baslik'], aksam: ['sonbahar', 'yaz'], gece: ['gece', 'sonbahar'], kis: ['kis', 'gece'] };
+const SIRA = { baslik: ['baslik'], gunduz: ['gunes', 'ikindi', 'baslik'], gece: ['gece', 'safak'] };
 const MOTOR = { misina: [0.16, 0.62, 1.12], motorlu: [0.30, 0.74, 1.05], traktor: [0.36, 0.72, 1], bicer: [0.40, 0.72, 1], itmeli: [0.20, 0, 0.7] }; // [ses, boşta hız, çalışırken hız]
 export class Ses {
   constructor() { this.c = null; this.duzey = { ses: 0.7, muzik: 0.6, efekt: 1 }; this.d = {}; this.m = {}; this.yer = 'baslik'; this.no = 0; }
@@ -30,7 +30,8 @@ export class Ses {
 
   // ---- Ortam: rüzgâr hep, gündüz kuşlar, gece cırcır böcekleri
   ortam() { if (!this.c || !this.d.ruzgar || this.rz) return; const kur = ad => { const s = this.c.createBufferSource(), g = this.c.createGain(); s.buffer = this.d[ad][0]; s.loop = true; g.gain.value = 0; s.connect(g).connect(this.ana); s.start(); return g; }; this.rz = kur('ruzgar'); this.cr = kur('circir'); this.kusT = 2; }
-  ortamGuncelle(d, saat) { if (!this.rz) return; const t = this.c.currentTime, gece = saat === 'gece' || saat === 'aksam'; if (this._o !== saat) { this._o = saat; this.rz.gain.setTargetAtTime(saat === 'kis' ? 0.17 : 0.09, t, 1); this.cr.gain.setTargetAtTime(saat === 'gece' ? 0.035 : saat === 'aksam' ? 0.014 : 0, t, 1.5); } if ((this.kusT -= d) <= 0) { this.kusT = (saat === 'gunduz' ? 1.6 : saat === 'aksam' ? 5 : 1e9) * (0.4 + Math.random() * 1.8); if (saat !== 'kis' && !(gece && saat === 'gece')) this.cal('kus', 0.02 + Math.random() * 0.045, 0.92 + Math.random() * 0.2, 0, Math.random() * 1.8 - 0.9); } }
+  /** gece: 0 gündüz, 1 gece. Kuşlar akşama doğru seyrekleşir, cırcırlar karanlıkla başlar */
+  ortamGuncelle(d, gece) { if (!this.rz) return; const t = this.c.currentTime; if (Math.abs((this._o ?? -1) - gece) > 0.04) { this._o = gece; this.rz.gain.setTargetAtTime(0.09, t, 1); this.cr.gain.setTargetAtTime(0.035 * Math.max(0, (gece - 0.35) / 0.65), t, 1.5); } if ((this.kusT -= d) <= 0) { this.kusT = (1.6 + 5 * gece) * (0.4 + Math.random() * 1.8); if (gece < 0.6) this.cal('kus', 0.02 + Math.random() * 0.045, 0.92 + Math.random() * 0.2, 0, Math.random() * 1.8 - 0.9); } }
 
   // ---- Efektler
   /** Hazır seslerden birini rastgele bir hâliyle çalar */

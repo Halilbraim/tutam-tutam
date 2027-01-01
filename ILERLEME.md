@@ -16,7 +16,7 @@ Durum: `[x]` bitti, `[~]` sürüyor, `[ ]` bekliyor. Fotoğraflar `C:\Projeler\t
 - [x] 10. Hareketli tabelaların bazıları değişmiyor (foto 184950?)
 
 ## B) Kaldırılacaklar
-- [ ] 11. Sezonlar kalksın, eski kayıtlar bozulmasın
+- [x] 11. Sezonlar kalksın, eski kayıtlar bozulmasın
 - [ ] 12. Zorluk seçimindeki saat yazıları
 - [ ] 13. Kedi
 - [ ] 14. 1, 2, 3 ve 6. aletlerde ortadaki daire (foto 182956)

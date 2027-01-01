@@ -19,9 +19,9 @@ export async function sayfa(b, { en = 1600, boy = 900, tel = false, adres = ADRE
   await p.evaluateOnNewDocument(() => Object.defineProperty(navigator, 'language', { get: () => 'tr-TR' })); if (!process.env.GERCEK_KILIT) await p.evaluateOnNewDocument(sahteKilit); await p.goto(adres, { waitUntil: 'domcontentloaded' }); if (adres === 'about:blank') return { p, hata }; try { await p.waitForFunction('window.OYUN?.hazir', { timeout: 40000 }); } catch (e) { hata.push('AÇILMADI: ' + e.message); }
   return { p, hata };
 }
-/** Başlıktan oyuna: takım, zorluk, sezon sayısı, tünel yürüyüşünü atla */
+/** Başlıktan oyuna: takım, zorluk, tünel yürüyüşünü atla */
 export async function oyunaGir(p, tel = false) {
-  const bas = s => tel ? p.tap(s) : p.click(s); await bas('[data-is=takim][data-no="0"]'); await bas('[data-is=zorluk][data-no=orta]'); await bas('[data-is=sezonSec][data-no="1"]'); await p.waitForFunction("OYUN.kip === 'giris'", { timeout: 8000, polling: 50 }); await bekle(600);
+  const bas = s => tel ? p.tap(s) : p.click(s); await bas('[data-is=takim][data-no="0"]'); await bas('[data-is=zorluk][data-no=orta]'); await p.waitForFunction("OYUN.kip === 'giris'", { timeout: 8000, polling: 50 }); await bekle(600);
   const v = p.viewport(); if (tel) await p.touchscreen.tap(v.width / 2, v.height / 2); else await p.mouse.click(v.width / 2, v.height / 2); await p.waitForFunction("OYUN.kip === 'oyun'", { timeout: 8000, polling: 50 });
 }
 export const bekle = ms => new Promise(r => setTimeout(r, ms));

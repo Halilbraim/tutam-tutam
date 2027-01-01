@@ -16,9 +16,9 @@ export const PLAN = [
   ['suru', 3.8, () => { const G = OYUN; hud(false); G.D.yuk.koyun = 8; G.D.yuk.robot = 3; bicDik(-57, -35.9, 57, 8, 1.3); ilerle(8); yer(-14, 12, 0.35, -0.15, 7); const l = G.yardim.l || G.yardim.liste || []; l.forEach((q, i) => { q.x = -17 + (i % 4) * 2.7; q.z = 6 - Math.floor(i / 4) * 2.5; }); ilerle(30); }, () => { OYUN.girdi.bx += 0.0016; }],
   ['traktor', 3.6, () => { const G = OYUN; hud(false); G.D.yuk = { torba: 14, genislik: 10, hiz: 12 }; G.D.torba = 0; bicDik(-57, -35.9, 10, 36, 1.6); sonKat(10, -35.9, 18, 36); yer(12, 24, 0, -0.2, 8); G.girdi.fareD = true; G.girdi.tus.KeyW = 1; ilerle(600); }, k => { if (k > 40) OYUN.girdi.bx += 0.005; }],
   ['onarim', 4.4, () => { const G = OYUN; hud(false); G.D.yapi = []; G.stad.yapiKur([]); bicDik(-57, -35.9, 57, 36, 1.6); yer(8, 20, 0.35, 0.16, 4); G.alet.el.visible = false; }, (k, s) => { const G = OYUN; G.alet.el.visible = false; const l = ['alt', 'ust', 'duvar', 'cati', 'led', 'bayrak', 'skor', 'isik'], n = Math.min(l.length, Math.floor((s - 0.7) / 0.36) + 1); if (n > 0 && n !== G._vn) { G._vn = n; G.stad.yapiKur(l.slice(0, n)); } G.girdi.bx -= 0.003; }],
-  ['gece', 3.4, () => { const G = OYUN; onar(); hud(false); G.D.sezon = 3; donem('gece'); bicDik(-57, -35.9, 57, 10, 1.6); yer(-20, 12, -0.55, -0.06, 4); ilerle(20); }, () => { OYUN.girdi.bx += 0.004; }],
-  ['kis', 3.4, () => { const G = OYUN; onar(); hud(false); G.D.sezon = 4; donem('kis'); G.D.yuk = { torba: 14, genislik: 10, hiz: 12 }; G.D.torba = 0; bicDik(-57, -35.9, 57, 4, 1.6); sonKat(-8, 4, 34, 26); yer(18, 18, 0.5, -0.08, 9); G.girdi.fareD = true; G.girdi.tus.KeyW = 1; ilerle(1800); }, () => { OYUN.girdi.bx += 0.002; }],
-  ['son', 5.0, () => { const G = OYUN; onar(); hud(false); G.D.sezon = 1; donem('gunduz'); bicDik(-57, -35.9, 57, 13, 1.6); yer(2, 18.6, 0.1, -0.05, 0); G.girdi.fareD = false; }, () => { OYUN.girdi.bx += 0.0008; }],
+  ['gece', 3.4, () => { const G = OYUN; onar(); hud(false); saat(1000); bicDik(-57, -35.9, 57, 10, 1.6); yer(-20, 12, -0.55, -0.06, 4); ilerle(20); }, () => { OYUN.girdi.bx += 0.004; }],
+  ['batim', 3.4, () => { const G = OYUN; onar(); hud(false); saat(830); G.D.yuk = { torba: 14, genislik: 10, hiz: 12 }; G.D.torba = 0; bicDik(-57, -35.9, 57, 4, 1.6); sonKat(-8, 4, 34, 26); yer(18, 18, 0.5, -0.08, 9); G.girdi.fareD = true; G.girdi.tus.KeyW = 1; ilerle(1800); }, () => { OYUN.girdi.bx += 0.002; }],
+  ['son', 5.0, () => { const G = OYUN; onar(); hud(false); saat(60); bicDik(-57, -35.9, 57, 13, 1.6); yer(2, 18.6, 0.1, -0.05, 0); G.girdi.fareD = false; }, () => { OYUN.girdi.bx += 0.0008; }],
 ];
 const [is, a1 = 0, a2 = 1, dil = 'tr'] = process.argv.slice(2), K = `${V}kareler/${is === 'cek' ? dil : 'tr'}/`; mkdirSync(K, { recursive: true });
 if (is === 'cek') {
@@ -33,7 +33,7 @@ if (is === 'cek') {
   }
   console.log([...new Set(hata)].slice(0, 4).join('\n') || 'hata yok'); await b.close();
 } else if (is === 'ses') {
-  const sr = 44100, top = PLAN.reduce((s, q) => s + q[1], 0), N = Math.ceil((top + 0.2) * sr), m = cal('yaz', sr), L = new Float32Array(N), R = new Float32Array(N), S = sesler(sr), rs = (() => { let t = 5; return () => (t = (t * 16807) % 2147483647) / 2147483647; })();
+  const sr = 44100, top = PLAN.reduce((s, q) => s + q[1], 0), N = Math.ceil((top + 0.2) * sr), m = cal('gunes', sr), L = new Float32Array(N), R = new Float32Array(N), S = sesler(sr), rs = (() => { let t = 5; return () => (t = (t * 16807) % 2147483647) / 2147483647; })();
   for (let i = 0; i < N; i++) { const t = i / sr, z = Math.min(1, t / 0.4) * Math.min(1, Math.max(0, (top - t) / 2.6)); L[i] = m.L[i] * z * 0.85; R[i] = m.R[i] * z * 0.85; }
   let bas = 0; for (const [ad, sn] of PLAN) {
     const g = existsSync(`${K}${ad}.json`) ? JSON.parse(readFileSync(`${K}${ad}.json`)) : [], mot = g.filter(q => q[4] === -1 && S[q[1]]);

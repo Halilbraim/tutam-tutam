@@ -1,14 +1,13 @@
-// Bütün bir oyunu benzetir: alet ne zaman alınıyor, saha ne zaman bitiyor? Yeni sezonda her şey elde kalır.
+// Bütün bir oyunu benzetir: alet ne zaman alınıyor, saha ne zaman bitiyor?
 import * as E from '../src/ekonomi.js';
 import { TUTAM, boyutKur } from '../src/saha.js';
 import { hedefler } from '../src/hedefler.js';
 
-// 1. sezonun süresi (saat). Eski kayıtların temposu dakikayla
+// Sahanın süresi (saat). Eski kayıtların temposu dakikayla
 const SINIR = { kolay: [8, 10], orta: [27, 33], zor: [90, 110] }, ESKI = { kolay: [30, 60], orta: [55, 110], zor: [110, 220] };
 /** verim: [el aletleri, makineler]; gerçek oyuncu ıskalar, döner, bakınır */
 export function benzet(D = E.yeniOyun(), yaz = false, verim = [0.5, 0.72]) {
   let kesilen = 0, t = 0, sonAlim = 0, enUzunAra = 0, alimlar = 0, yk = 0, araYer = 0; const olay = [], kat = E.Z.kat, adim = kat > 1 ? 4 : 1;
-  if (D.sezon === 1) D.para += E.kupaDeger(D, 'miras');
   while (kesilen < TUTAM && t < 3600 * 400) {
     const a = E.aletBilgi(D.alet), h = E.kesHizi(D), makine = a.tur === 'makine' || a.tur === 'arac';
     const hc = E.guc(D) * (makine ? verim[1] : verim[0]) * (1 - 0.55 * Math.max(0, kesilen / TUTAM - 0.85) / 0.15); // sonlara doğru parçalar dağılır, verim düşer
@@ -41,17 +40,14 @@ export function benzet(D = E.yeniOyun(), yaz = false, verim = [0.5, 0.72]) {
   }
   return { t, olay, D };
 }
-/** Sezon değişince kalanlar (ana.js, yeniSezon) */
-export function sonraki(D) { D.kupa += E.KUPA_ODUL; Object.assign(D, { sezon: D.sezon + 1, surekli: true, hedef: 0, esyaSezon: [], bolum: [], torba: 0, bitti: false }); return D; }
 
 if (process.argv[1].endsWith('ekonomi.mjs')) for (const z of ['kolay', 'orta', 'zor']) {
-  boyutKur(z, E.ZORLUKLAR[z].kat); E.zorlukSec(z); console.log(`=== ${z}: ${E.tamSayi(TUTAM)} tutam`); let top = 0, D = E.yeniOyun(); const saat = [];
-  for (let s = 1; s <= 4; s++) {
-    console.log(`--- ${s}. sezon`); const a = benzet(D, true); top += a.t / 3600; saat.push(+top.toFixed(1)); D = sonraki(a.D); if (s > 1) continue;
-    const [en, cok] = SINIR[z]; if (top < en || top > cok) { console.error(`${z}: 1. sezon ${en}–${cok} saat olmalı, ${top.toFixed(1)}`); process.exitCode = 1; }
-    const bd = a.olay.at(-1)?.[2]; if (!(bd > 0.4 && bd < 0.65)) { console.error(`biçerdöver sahanın %${(bd * 100).toFixed(0)}'inde geldi, sezona yayılmalı`); process.exitCode = 1; }
+  boyutKur(z, E.ZORLUKLAR[z].kat); E.zorlukSec(z); console.log(`=== ${z}: ${E.tamSayi(TUTAM)} tutam`); const a = benzet(E.yeniOyun(), true), top = a.t / 3600;
+  {
+    const [en, cok] = SINIR[z]; if (top < en || top > cok) { console.error(`${z}: saha ${en}–${cok} saat sürmeli, ${top.toFixed(1)}`); process.exitCode = 1; }
+    const bd = a.olay.at(-1)?.[2]; if (!(bd > 0.4 && bd < 0.65)) { console.error(`biçerdöver sahanın %${(bd * 100).toFixed(0)}'inde geldi, oyuna yayılmalı`); process.exitCode = 1; }
     if (a.olay.length !== E.ALETLER.length - 1) { console.error('bütün aletler alınamadı'); process.exitCode = 1; }
   }
-  console.log('sezonlarla toplam saat', saat.join(', '), 'yazan', E.Z.saat.join(', ')); if (saat.some((v, i) => Math.abs(v - E.Z.saat[i]) > E.Z.saat[i] * 0.12)) { console.error(`${z}: başta yazan süreler tutmuyor`); process.exitCode = 1; }
+  if (Math.abs(top - E.Z.saat) > E.Z.saat * 0.12) { console.error(`${z}: ekonomi.js'te yazan süre tutmuyor`); process.exitCode = 1; }
   boyutKur(z); E.zorlukSec(z, 1); const e = benzet().t / 60, [en, cok] = ESKI[z]; console.log(`eski kayıt temposu ${e.toFixed(0)} dk`); if (e < en || e > cok) { console.error(`${z}: eski tempo ${en}–${cok} dk olmalı`); process.exitCode = 1; }
 }
