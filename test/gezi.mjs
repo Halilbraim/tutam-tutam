@@ -3,7 +3,7 @@ import { ac, bekle, kare } from './tarayici.mjs';
 const kur = p => p.evaluate(() => { const G = OYUN; G.test = { kayitsiz: 1 }; if (G.kip === 'baslik') G.yeniBasla('orta'); G.elle = true; document.querySelector('#yukleniyor').style.display = 'none'; window.ilerle = (n, d = 1 / 60) => { for (let i = 0; i < n; i++) G.adim(d); G.ciz(); }; ilerle(5); });
 const bir = async () => {
   const { b, p, hata } = await ac({ en: 1280, boy: 720 }); await kur(p); const cek = async (ad, f, ...a) => { const s = await p.evaluate(f, ...a); if (s) console.log(ad, s); await bekle(80); await kare(p, 'g_' + ad); };
-  await cek('otur', () => { const G = OYUN, o = G.oyuncu, k = G.oturak[0]; o.x = k.x; o.z = k.z + (k.z < 0 ? 1.5 : -1.5); o.yon = k.z < 0 ? 0 : Math.PI; ilerle(3); const e = G.etkiBul(); e?.yap(); ilerle(90); return e?.ad; });
+  await cek('otur', () => { const G = OYUN, o = G.oyuncu, k = G.oturak[0]; o.x = k.x; o.z = k.z + (k.z < 0 ? 1 : -1) * k.er * 0.7; o.yon = k.z < 0 ? 0 : Math.PI; ilerle(3); const e = G.etkiBul(); e?.yap(); ilerle(90); return e?.ad || 'OTURAMADI'; });
   await cek('kalk', () => { const G = OYUN; G.etkiYap(); ilerle(40); return G.oyuncu.oturan ? 'KALKMADI' : 'kalktı'; });
   await cek('gol', () => { const G = OYUN; G.gol({}, { x: 52, z: 0 }); const o = G.oyuncu; o.x = 40; o.z = 0; o.yon = -Math.PI / 2; o.egim = 0; ilerle(20); });
   for (const s of [60, 850, 1000, 1400]) await cek('saat' + s, s => { const G = OYUN; G.D.ist.sezonSure = s; const o = G.oyuncu; G.D.sahip = 9; G.D.alet = 8; o.x = -10; o.z = 20; o.yon = -0.6; o.egim = -0.1; G.saha.sifirla(); G.saha.daire(-14, 12, 7, 1); ilerle(60); return G.stad.hal.x.toFixed(2); }, s);

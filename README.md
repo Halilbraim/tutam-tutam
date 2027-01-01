@@ -1,6 +1,6 @@
 # Stadium Snip Simulator
 
-Tarayıcıda çalışan birinci şahıs çim biçme oyunu. Koca stadyumda milyonlarca tutam çim, elinde bir tırnak makası var. Takımını ve zorluğunu seç, tünelden sahaya çık; kes, sat, geliştir, bütün sahayı bitir.
+Tarayıcıda çalışan birinci şahıs çim biçme oyunu. Koca stadyumda milyonlarca tutam çim, elinde bir tırnak makası var. Takımını seç, karakterini oluştur, tünelden sahaya çık; kes, sat, geliştir, bütün sahayı bitir.
 
 ![Traktörle biçilen saha](belge/traktor.jpg)
 
@@ -14,11 +14,13 @@ Türkçe ve İngilizce. Playable in English: the language follows your browser a
 | ![Çim alım makinesi](belge/satis.jpg) | ![Stadyum](belge/stadyum.jpg) |
 | ![Yenilenmeden önceki stadyum](belge/eski.jpg) | ![Kulübün desen siparişi](belge/siparis.jpg) |
 | ![Koyunlar ve robotlar](belge/surusu.jpg) | ![Gece maçında biçerdöver](belge/gece.jpg) |
+| ![Karakter oluşturma](belge/karakter.jpg) | ![Tırpan](belge/tirpan.jpg) |
 
 ## Nasıl oynanır
 
 Çime bak ve basılı tut. Torba dolunca sarı halkaya gir, çimi makinenin teknesine boşalt, dükkândan yenisini al.
 
+- **Kendi karakterin.** Oyuna başlarken bedenini, yüzünü, saçını ve giysini seç. Aşağı bakınca, araç kamerasında ve gölgende onu görürsün; istediğin an menüden değişir.
 - **Üç zorluk.** Kolay 3.888.000, Orta 26.542.080, Zor 199.065.600 tutam. Saha aynı büyüklükte, tutamlar sıklaşır.
 - **10 alet.** Tırnak makasından kâğıt makasına, orağa, tırpana, traktöre ve biçerdövere.
 - **Geliştirmeler ve yardımcılar.** El çabukluğu, torba, bıçak genişliği, koyun sürüsü, robotlar, torbayı satışa taşıyan dron.
@@ -35,9 +37,9 @@ Türkçe ve İngilizce. Playable in English: the language follows your browser a
 - **Alet ustalığı.** Bir aletle ne kadar çok kesersen o kadar hızlanır, beş basamak.
 - **Fotoğraf modu.** `P` ile oyun durur, kamera sahanın üstünde serbestçe uçar, kare PNG olarak kaydedilir.
 - **Takım renginde arayüz.** Seçtiğin renkler menülere, formana ve stadyuma işler.
-- **Müzik.** Gündüzün, akşamın ve gecenin kendi parçaları var. Müzik, efekt ve ortam sesi ayrı ayrı ayarlanır.
-- **Ayarlar.** Görüş açısı, fare hızı, gösterge boyu, tuş değiştirme ve oyun kolu desteği.
-- **Tek saha, tek hedef.** Son tutama kadar her dönüm noktası kutlanır. Çim, stadyum, kayıp eşyalar, aletler ve başarımlar tek bir tamamlanma yüzdesinde toplanır.
+- **Müzik.** Gündüzün, akşamın ve gecenin kendi parçaları var. Müzik, kesme, motor, adım, ortam ve bildirim sesleri ayrı ayrı ayarlanır; uzun uzun kesince kesme sesi kendiliğinden kısılır.
+- **Ayarlar.** Kare sınırı, çözünürlük ölçeği, çim sıklığı, görüş açısı, fare hızı, gösterge boyu, tuş değiştirme ve oyun kolu desteği.
+- **Tek saha, tek hedef.** Son tutama kadar her dönüm noktası kutlanır; saha bitince fıskiyeler çıkar, orta yuvarlakta kupa yükselir. Çim, stadyum, kayıp eşyalar, aletler ve başarımlar tek bir tamamlanma yüzdesinde toplanır.
 - **Gece ışığı.** Karanlıkta bir projektör sahayı tarar, altında kestiğin çim bir buçuk kat eder.
 - **İlerleme silinmez.** Oyun kendiliğinden tarayıcıya kaydedilir, sayfayı kapatıp açınca kaldığın yerden sürer. Başka cihaza geçmek için menüden kaydı indirip orada yükle.
 

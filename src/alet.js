@@ -7,6 +7,8 @@ import { EL_ALETI, OMUZ } from './el.js';
 import { GOZ, Kisi } from './kisi.js';
 import { ortak } from './cim.js';
 
+const _bas = new THREE.Vector3();
+
 /** Oyuncu tribün çatısının gölgesinde mi (0-1): cim.js golge() ile aynı hesap */
 function catiGolge(x, z) { const g = ortak.uGunes.value, k = 23 / g.y, qx = Math.abs(x + g.x * k) - 74 + 26, qz = Math.abs(z + g.z * k) - 52 + 26, d = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - 26, t = Math.max(0, Math.min(1, (d + 1.5) / 3)); return t * t * (3 - 2 * t); }
 
@@ -39,8 +41,8 @@ export class Alet {
 
   /** Makineyi kullanan karakter: araçta oturur, itilen makinenin arkasında yürür. Kendi gözünden bakarken başı çizilmez. */
   kisiGoster(d = 0) {
-    if (this.G.vitrin?.acik) return this.G.vitrin.guncelle(d); const { G, m } = this, k = m?.kisi, o = G.oyuncu, gorunur = G.basladi && ['oyun', 'panel', 'menu', 'son', 'foto'].includes(G.kip), dis = !!(G.dis || G.kamUzak), c = Math.cos(o.govde), s = Math.sin(o.govde), f = o.yon - o.govde, sevinir = G.kip === 'son' && !G.kapali; this.yaya.g.visible = gorunur && (!k || sevinir); if (k) { k.g.visible = !sevinir; for (const e of k.eller) e.g.visible = !sevinir; }
-    if (sevinir) return this.sevin(d); if (!k) { if (gorunur) this.yayaGoster(d, dis); return; } k.birinci(!dis);
+    if (this.G.vitrin?.acik) return this.G.vitrin.guncelle(d); const { G, m } = this, k = m?.kisi, o = G.oyuncu, gorunur = G.basladi && ['oyun', 'panel', 'menu', 'son', 'foto'].includes(G.kip), dis = !!(G.dis || G.kamUzak), c = Math.cos(o.govde), s = Math.sin(o.govde), f = o.yon - o.govde, sevinir = G.kip === 'son' && !G.kapali, icinde = G.kip === 'foto' && (k || this.yaya.k).bas.getWorldPosition(_bas).distanceTo(G.kam.position) < 0.7; /* fotoğraf kamerası karakterin başından başlar: uzaklaşana kadar kendi yüzünün içini görmesin */ this.yaya.g.visible = gorunur && (!k || sevinir) && !icinde; if (k) { k.g.visible = !sevinir; for (const e of k.eller) e.g.visible = !sevinir; }
+    if (sevinir) return this.sevin(d); if (!k) { if (gorunur) this.yayaGoster(d, dis); return; } k.birinci(!dis || icinde);
     if (m.dur) k.yuru(d, o.vx * c - o.vz * s, o.vx * s + o.vz * c, ...m.dur, o.adim / (2 * Math.PI) % 1); k.guncelle(d, o.don || 0, dis ? null : sar(f));
   }
   /** Elinde aletle yürüyen karakter. Alçak aletlerde eğilir ve çömelir; kameranın yeri göz olacak biçimde yerleşir. */

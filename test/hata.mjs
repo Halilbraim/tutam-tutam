@@ -4,7 +4,7 @@ import { ac, bekle, oyunaGir } from './tarayici.mjs';
 const yaz = (ad, iyi, ek = '') => { if (!iyi) process.exitCode = 1; console.log(`${iyi ? 'iyi ' : 'HATA'}  ${ad}  ${ek}`); };
 const hazir = p => p.waitForFunction('window.OYUN?.hazir', { timeout: 40000 });
 const isler = [
-  async () => { // A: 3.1 ve öncesinde yeni sezonu başlatıp hiç kesmeden kapatan oyuncunun kaydı
+  async () => { // A: 2.3 ve öncesinde yeni sezonu başlatıp hiç kesmeden kapatan oyuncunun kaydı
     const { b, p } = await ac({ en: 900, boy: 500 }); await oyunaGir(p);
     await p.evaluate(() => { const G = OYUN; G.D.kupa = 7; G.D.esya = [1, 2, 3]; G.D.ist.kesilen = 3317760; G.D.sezon = 2; G.D.surekli = true; G.D.sezonHedef = 4; G.saha.kur(G.D.tohum, null); G.yaz(); }); await p.reload(); await hazir(p);
     const r = await p.evaluate(() => ({ yeni: document.body.classList.contains('yeni'), sezon: OYUN.D.sezon, kupa: OYUN.D.kupa })); if (r.yeni) await p.evaluate(() => { OYUN.test = 1; OYUN.yeniBasla('kolay'); }); r.sonra = await p.evaluate(() => [OYUN.D.sezon, OYUN.D.kupa]); yaz('A ileri sezondaki eski kayıt', !r.yeni && r.sonra[1] === 7, JSON.stringify(r)); await b.close(); },

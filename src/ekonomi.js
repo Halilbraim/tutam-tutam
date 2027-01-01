@@ -83,7 +83,7 @@ const UZUN = KISA.map(y => y.id === 'torba' ? TORBA : y.id === 'altin' ? bol(ALT
 export let YUKSELTMELER = UZUN, YARDIMCILAR = UZUN_Y;
 export const YARDIMCI_PAY = 0.6; // yardımcının kestiği çim aracıya gider, %60'ı sana kalır
 
-// Yalnız 3.1 ve öncesinin sezonlu kayıtlarında kazanılmış kupalarla alınır; yeni oyunda kupa kazanılmaz.
+// Yalnız 2.3 ve öncesinin sezonlu kayıtlarında kazanılmış kupalarla alınır; yeni oyunda kupa kazanılmaz.
 export const KUPALAR = [
   { id: 'marka', ad: t('Marka değeri'), not: t('Her satış daha kârlı'), enCok: 8, deger: l => 1 + 0.4 * l, yaz: v => t('{} fiyat', kat(v)) },
   { id: 'usta', ad: t('Usta eli'), not: t('Bütün aletler hızlanır'), enCok: 5, deger: l => 1 + 0.12 * l, yaz: v => t('{} hız', kat(v)) },
@@ -106,7 +106,7 @@ export const YAPILAR = [
 ];
 export const YAPI_PAY = 0.03;
 
-// Sezonlar kalktı: her oyunun tek sahası var. 3.1 ve öncesinin ileri sezondaki kayıtları (sezon > 1) başladıkları fiyatlarla sürsün diye çarpanları durur.
+// Sezonlar kalktı: her oyunun tek sahası var. 2.3 ve öncesinin ileri sezondaki kayıtları (sezon > 1) başladıkları fiyatlarla sürsün diye çarpanları durur.
 export const sezonDeger = n => 1 + 0.35 * (n - 1);
 export const sezonMaliyet = n => 1.6 ** (n - 1);
 

@@ -50,7 +50,7 @@ Durum: `[x]` bitti, `[~]` sürüyor, `[ ]` bekliyor. Fotoğraflar `C:\Projeler\t
 
 ## G) Son
 - [x] 34. İndirilen dosyaların adı
-- [ ] 35. Baştan sona test
+- [x] 35. Baştan sona test
 - [ ] 36. Geliştirme fikirleri özetin sonuna
 
 ## Kararlar ve notlar

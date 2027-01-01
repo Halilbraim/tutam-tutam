@@ -14,7 +14,7 @@ export const ortak = {
   uKul: { value: 0 }, uGunes: { value: new THREE.Vector3(0.45, 0.62, 0.35).normalize() }, uGunesRenk: { value: new THREE.Color(1, 1, 1) }, uOrtam: { value: new THREE.Color(1, 1, 1) },
   uSis: { value: new THREE.Color(0xbfd8e6) }, uSisYog: { value: 0.0022 }, uGolgeK: { value: 0.5 },
   uKok: { value: new THREE.Color() }, uUc: { value: new THREE.Color() }, uKuru: { value: new THREE.Color() }, uKisaA: { value: new THREE.Color() }, uKisaB: { value: new THREE.Color() },
-  uSik: { value: new THREE.Vector4(2000, 6, 0.0066, 12) }, uYak: { value: 1 },
+  uSik: { value: new THREE.Vector4(2000, 6, 0.0066, 12) }, uYak: { value: 1 }, uYap1: { value: 7 },
   uBoy: { value: 0.36 }, uIz: { value: 0 }, uBulut: { value: 0 }, uIslak: { value: 0 },
   // yakın gölge haritaları (goruntu.js): A duran eşyalar, B hareket edenler; uGV 0 ise kapalı
   uGA: { value: null }, uGB: { value: null }, uMA: { value: new THREE.Matrix4() }, uMB: { value: new THREE.Matrix4() }, uGV: { value: 0 }, uKare: { value: 0 }, uDetay: { value: null },
@@ -106,6 +106,7 @@ bool nisanda(vec2 p) {
 
 const YAPRAK_V = /* glsl */`${ORTAK_KOD}
 in vec4 aV; in vec2 aO; centroid out vec3 vRenk;
+uniform int uYap1; // 3×3 hücredeki yaprak: sabit olsaydı zorluk seçilince gölgelendiriciler baştan derlenir, oyun bir saniye donardı
 uniform vec4 uSik; // yakındaki sıklık (yaprak/m²), bu sıklığın sürdüğü uzaklık (m), yaprağın yarı eni, biçilmiş çimin menzili
 uniform float uYak; // yakınlaştırınca (fotoğraf modu) uzaklık kısalmış sayılır
 int sapma(ivec2 b, int y) { return int(rast1(vec2(b) + float(y) * 3.7 + .5) * 8.999); }
@@ -114,7 +115,7 @@ float kim(ivec2 k, int y, out ivec2 h, out int sira) {
   ivec2 b, B; int n, m; vec2 al = vec2(uHc * uHc * 9., uHc * uHc * 81.);
 #if LOD == 0
   h = k; sira = y; b = h / 3; ivec2 s = h - b * 3; n = y * 9 + ((s.x + s.y * 3) * 4 + sapma(b, y)) % 9;
-  if (n >= YAP1) return (float(n) + rast1(vec2(b) + .7)) / al.x;
+  if (n >= uYap1) return (float(n) + rast1(vec2(b) + .7)) / al.x;
 #endif
 #if LOD < 2
   #if LOD == 1
@@ -280,11 +281,11 @@ export class Cim {
     // hücre, 3×3 ve 9×9 hücre başına yaprak; yaprağın biçimi (2 = kıvrık, 1 = üçgen); en sık çimin bittiği uzaklık; yaprağın yarı eni
     const [y0, y1, y2, dil, u0, en] = [[2, 5, 7, 1, 2.3, 0.0115], [3, 7, 10, 1, 3.2, 0.0092], [4, 10, 14, 2, 4.4, 0.0076], [5, 12, 18, 2, 5.6, 0.0066]][n];
     const Y = [y0, y1, y2].map((y, i) => Math.max(i ? 3 : 1, Math.round(y * q))), M = Y.map((y, i) => y / (H * H * 9 ** i)), D = Math.min(M[0], y0 / 0.0025 * 1.25);
-    this.cicek.nitelik(n); this.R0 = u0 * Math.sqrt(1.2 * D / M[1]); this.R1 = u0 * Math.sqrt(1.2 * D / M[2]); ortak.uSik.value.set(D, u0, en, this.R0);
+    this.cicek.nitelik(n); this.R0 = u0 * Math.sqrt(1.2 * D / M[1]); this.R1 = u0 * Math.sqrt(1.2 * D / M[2]); ortak.uSik.value.set(D, u0, en, this.R0); ortak.uYap1.value = Y[1];
     this.lod = Y.map((yap, i) => {
       const ad = 3 ** i, kenar = 32 * ad * H, R = [this.R0, this.R1, 0][i] + kenar * 1.5, max = i === 2 ? Math.ceil(GX / 288) * Math.ceil(GZ / 288) : Math.ceil(2 * Math.PI * R * R / (kenar * kenar)) + 40; // en kötü hâl: bütün çember görünüyor ya da fotoğrafta uzağa yakınlaştırılmış
       const g = karoGeo(yap, i ? 1 : dil, max);
-      const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, vertexShader: YAPRAK_V, fragmentShader: RENK_F, uniforms: ortak, defines: { LOD: i, ADIM: ad, YAP1: Y[1] } });
+      const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, vertexShader: YAPRAK_V, fragmentShader: RENK_F, uniforms: ortak, defines: { LOD: i, ADIM: ad } });
       const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = -1; sahne.add(mesh);
       return { g, m: mesh, o: g.attributes.aO, max, n: 0 };
     });

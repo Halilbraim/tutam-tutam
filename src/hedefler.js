@@ -28,6 +28,6 @@ const UZUN = [
   oran(12, 30000), { ...KISA[14], odul: 50000 }, oran(15, 40000), { ...KISA[17], odul: 40000 }, alet(7, 'Benzinli biçme makinesi', 60000), oran(20, 60000), oran(25, 80000), alet(8, 'Çim traktörü', 100000), yapi(6, 100000), oran(30, 100000), bolge(2, t('İki bölgeyi bitir'), 150000), oran(40, 150000), alet(9, 'Biçerdöver', 200000),
   oran(50, 250000), bolge(4, t('Dört bölgeyi bitir'), 300000), oran(60, 300000), oran(70, 350000), oran(75, 400000), oran(80, 450000), yapi(10, 300000), bolge(6, t('Altı bölgeyi bitir'), 500000), oran(90, 600000), oran(95, 700000), oran(100, 1000000),
 ];
-/** 3.1 ve öncesinin ileri sezondaki kayıtları: aletler çoktan alınmış, hedefler yalnız sahayla ilgili */
+/** 2.3 ve öncesinin ileri sezondaki kayıtları: aletler çoktan alınmış, hedefler yalnız sahayla ilgili */
 const SONRAKI = [oran(1, 20000), oran(5, 60000), { ad: t('Çimin altında kaybolmuş bir eşya bul'), say: D => [D.esyaSezon.length, 1], odul: 40000, sekme: 'esya' }, oran(10, 100000), { ...KISA[14], odul: 150000 }, oran(20, 150000), oran(30, 200000), bolge(2, t('İki bölgeyi bitir'), 200000), oran(40, 250000), oran(50, 300000), bolge(4, t('Dört bölgeyi bitir'), 350000), oran(60, 350000), oran(75, 450000), bolge(6, t('Altı bölgeyi bitir'), 500000), oran(90, 600000), oran(100, 1000000)];
 export const hedefler = D => D.surekli ? SONRAKI : D.kat > 1 ? UZUN : KISA;

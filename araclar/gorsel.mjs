@@ -4,6 +4,7 @@ import { ac, bekle } from '../test/tarayici.mjs';
 const kok = new URL('../', import.meta.url).pathname.replace(/^\/([A-Z]:)/i, '$1'); mkdirSync(kok + 'belge', { recursive: true });
 const { b, p } = await ac({ en: 1280, boy: 720 }); const cek = (ad, k = 86) => p.screenshot({ path: kok + ad, type: 'jpeg', quality: k });
 await p.evaluate('OYUN.test = { kayitsiz: 1 }'); await bekle(2600); await cek('belge/baslik.jpg');
+await p.click('#basla'); await bekle(900); await p.click('[data-is=ileri]'); await bekle(2600); await cek('belge/karakter.jpg'); for (let i = 0; i < 2; i++) { await p.click('[data-is=geriDon]'); await bekle(700); }
 await p.evaluate("document.querySelector('#hud').style.visibility = 'hidden'; document.querySelector('#bildirim').style.display = 'none'"); await p.evaluate("document.querySelector('#hud').style.visibility = ''; OYUN.stad.yapiKur(['kulube', 'bayrak', 'duvar', 'alt', 'pist', 'isik', 'ust', 'led', 'skor', 'cati'])");
 // alet, saha hazırlığı, yer, bakış
 const sahne = async (ad, alet, oran, x, z, yon, egim, saat = 60, yrd = 0) => {

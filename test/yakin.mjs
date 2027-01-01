@@ -10,7 +10,7 @@ await p.evaluate(() => { window.sy = OYUN.stad.satisYeri(0); });
 const cek = async (ad, f, ...a) => { if (!var_(ad)) return; await p.evaluate(f, ...a); await bekle(60); await kare(p, 'y_' + ad); };
 // makineler: oyuncunun elindeyken dışarıdan
 for (const [ad, i, uz, yuk] of [['itmeli', 6, 1.9, 0.6], ['motorlu', 7, 2.1, 0.55], ['traktor', 8, 3.4, 0.7], ['bicer', 9, 8.2, 1.9]]) for (const [y, a] of [['on', 0.75], ['arka', 2.45]]) await cek(`${ad}_${y}`, (i, a, uz, yuk) => {
-  const G = OYUN, o = G.oyuncu; G.D.sahip = 9; G.D.alet = i; o.x = 0; o.z = 0; o.yon = o.govde = 0; o.egim = -0.2; ilerle(3); cek(Math.sin(a) * uz, yuk * 1.5, -Math.cos(a) * uz + (i === 9 ? -0.8 : 0), 0, yuk, i === 9 ? -0.6 : i < 8 ? 0 : -0.1, 48);
+  const G = OYUN, o = G.oyuncu; G.D.sahip = 9; G.D.alet = i; o.x = 0; o.z = 0; o.yon = o.govde = 0; o.egim = -0.2; ilerle(3); G.dis = true; G.alet.guncelle(1e-3); /* dışarıdan bakılıyor: karakterin başı da çizilsin */ cek(Math.sin(a) * uz, yuk * 1.5, -Math.cos(a) * uz + (i === 9 ? -0.8 : 0), 0, yuk, i === 9 ? -0.6 : i < 8 ? 0 : -0.1, 48);
 }, i, a, uz, yuk);
 // makineler: sürücü gözünden
 for (const [ad, i] of [['itmeli', 6], ['motorlu', 7], ['traktor', 8], ['bicer', 9]]) await cek(`${ad}_goz`, i => { const G = OYUN; G.D.sahip = 9; G.D.alet = i; const o = G.oyuncu; delete o.guncelle; o.x = 0; o.z = 0; o.yon = o.govde = 0; o.egim = -0.38; o.vx = o.vz = 0; for (let k = 0; k < 90; k++) G.adim(1 / 60); G.kam.fov = 72; G.kam.updateProjectionMatrix(); G.ciz(); }, i);
