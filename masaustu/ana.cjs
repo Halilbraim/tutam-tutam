@@ -43,7 +43,7 @@ ipcMain.on('kayit-oku', e => { e.returnValue = oku('kayit.json', null); });
 ipcMain.on('kayit-yaz', (e, v) => { yaz('kayit.json', v); e.returnValue = true; });
 ipcMain.on('tam', () => pencere?.setFullScreen(!pencere.isFullScreen())); ipcMain.on('cik', () => app.quit());
 /** Fotoğraf modu: Resimler/Stadium Snip Simulator klasörüne yazar */
-ipcMain.on('foto', (_, m) => { try { const b = Buffer.from(m); if (b.length > 6e7 || b.readUInt32BE(0) !== 0x89504e47) return; const k = join(process.env.TUTAM_RESIM || app.getPath('pictures'), 'Stadium Snip Simulator'); fs.mkdirSync(k, { recursive: true }); fs.writeFileSync(join(k, `tutam-tutam-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.png`), b); } catch (e) { console.log('foto:', e.message); } });
+ipcMain.on('foto', (_, m) => { try { const b = Buffer.from(m); if (b.length > 6e7 || b.readUInt32BE(0) !== 0x89504e47) return; const k = join(process.env.TUTAM_RESIM || app.getPath('pictures'), 'Stadium Snip Simulator'); fs.mkdirSync(k, { recursive: true }); fs.writeFileSync(join(k, `stadium-snip-simulator-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.png`), b); } catch (e) { console.log('foto:', e.message); } });
 ipcMain.on('basarim', (_, id) => { try { if (steam && /^[A-Z_]{2,40}$/.test(id) && !steam.achievement.isActivated(id)) steam.achievement.activate(id); } catch (e) { console.log('başarım:', e.message); } });
 
 app.on('second-instance', () => { if (pencere) { if (pencere.isMinimized()) pencere.restore(); pencere.focus(); } });

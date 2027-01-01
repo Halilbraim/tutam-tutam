@@ -180,7 +180,7 @@ G.eylem = is => {
 
 // ---- Kayıt
 G.yaz = () => { if (G.kapali || !G.hazir) return; const o = G.oyuncu, [yx, yz] = o.oturan ? o.oturan.eski : [o.x, o.z]; G.D.yer = G.giris ? null : [+yx.toFixed(2), +yz.toFixed(2), +o.yon.toFixed(3)]; if (G.test?.kayitsiz) return; G.gorev?.sakla(); const oldu = kayit.yaz(G.D, G.saha); G.kirli = false; if (!oldu && !G._ky) { G._ky = 1; G.ui.bildir(T('Tarayıcı kayda izin vermiyor'), T('Gizli pencere olabilir. Menüden kaydı indirebilirsin.'), false, 6); } };
-G.disariVer = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([kayit.disari(G.D, G.saha)], { type: 'text/plain' })); a.download = `tutam-tutam-${new Date().toISOString().slice(0, 10)}.tutam`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+G.disariVer = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([kayit.disari(G.D, G.saha)], { type: 'text/plain' })); a.download = `stadium-snip-simulator-${new Date().toISOString().slice(0, 10)}.tutam`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 G.iceriAl = metin => { try { const k = kayitAc(metin.trim()), z = k.D.zorluk || 'orta', kat = k.D.kat || 1; boyutKur(z, kat); try { new Saha().kur(k.D.tohum, k.saha); } catch (e) { boyutKur(G.D.zorluk, G.D.kat); throw e; } zorlukKur(z, kat); G.D = kayittan(k.D); G.kisiYap(G.D.kisi); dunyaKur(k.saha); G.stad.yapiKur(G.D.yapi); G.yaz(); G.ui.menu(); G.don(); G.ui.baslik(true); G.ui.bildir(T('Kayıt yüklendi'), T('Saha {}', E.yuzde(G.saha.oran)), true); } catch (e) { G.ui.bildir(T('Kayıt yüklenemedi'), T(e.message)); G.ses.olmaz(); } };
 G.sil = () => { G.kapali = true; kayit.sil(); location.reload(); };
 

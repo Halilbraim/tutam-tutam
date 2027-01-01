@@ -22,7 +22,7 @@ export class Foto {
   }
   cek() {
     const { G } = this, simdi = performance.now(); if (simdi - (this.son || 0) < 700) return; this.son = simdi; G.ciz(); // tuval yalnız çizildiği anda okunabilir
-    G.r.domElement.toBlob(b => { if (!b) return; if (window.MASA?.foto) b.arrayBuffer().then(m => window.MASA.foto(new Uint8Array(m))); else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `tutam-tutam-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); } this.adet = (this.adet || 0) + 1; }, 'image/png');
+    G.r.domElement.toBlob(b => { if (!b) return; if (window.MASA?.foto) b.arrayBuffer().then(m => window.MASA.foto(new Uint8Array(m))); else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `stadium-snip-simulator-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); } this.adet = (this.adet || 0) + 1; }, 'image/png');
     G.basarim.yap('foto'); G.ses.cal('kagit', 0.35, 1.5); this.e.classList.remove('cekti'); void this.e.offsetWidth; this.e.classList.add('cekti'); this.e.querySelector('output').textContent = t(window.MASA ? 'Resimler klasörüne kaydedildi' : 'İndirilenlere kaydedildi');
   }
 }

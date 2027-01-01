@@ -49,8 +49,12 @@ Durum: `[x]` bitti, `[~]` sürüyor, `[ ]` bekliyor. Fotoğraflar `C:\Projeler\t
 - [x] 33. Karakter oluşturma menüsü
 
 ## G) Son
-- [ ] 34. İndirilen dosyaların adı
+- [x] 34. İndirilen dosyaların adı
 - [ ] 35. Baştan sona test
 - [ ] 36. Geliştirme fikirleri özetin sonuna
 
 ## Kararlar ve notlar
+
+## Kaldığı yer
+
+34 bitti. Sırada 35: tam takım `npm test`, `gezi.mjs`, `ui.mjs`, botlar (30, 40, 200; `bastan.mjs zor`), `yuk.mjs` ve `docs` derlemesinin denenmesi; masaüstünde fotoğraf dosyasının yeni adı (`masaustu/dene.mjs`) henüz denenmedi. Sonra CLAUDE.md, iki Windows paketi (normal, yönetici), özet ve fikirler (36). Yeni kırpma sesleri `dinle/kirpma.html` içinde, oyunda değil: Halil'in dinleyip seçmesi bekleniyor.
