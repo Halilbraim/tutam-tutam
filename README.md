@@ -22,8 +22,8 @@ Türkçe ve İngilizce. Playable in English: the language follows your browser a
 
 - **Kendi karakterin.** Oyuna başlarken bedenini, yüzünü, saçını ve giysini seç. Aşağı bakınca, araç kamerasında ve gölgende onu görürsün; istediğin an menüden değişir.
 - **Üç zorluk.** Kolay 3.888.000, Orta 26.542.080, Zor 199.065.600 tutam. Saha aynı büyüklükte, tutamlar sıklaşır.
-- **10 alet.** Tırnak makasından kâğıt makasına, orağa, tırpana, traktöre ve biçerdövere.
-- **Geliştirmeler ve yardımcılar.** El çabukluğu, torba, bıçak genişliği, koyun sürüsü, robotlar, torbayı satışa taşıyan dron.
+- **16 alet.** Tırnak makasından akülü çim makasına, orağa, motorlu budayıcıya, dama deseni bırakan silindirli makineye, sıfır dönüşlü ve kanatlı biçiciye, biçerdövere.
+- **Geliştirmeler ve yardımcılar.** El çabukluğu, torba, bıçak genişliği, koyunlar, kafasına göre gezen keçiler, kaz sürüsü, robotlar, torbayı satışa taşıyan dron.
 - **Sahanın bölgeleri.** Orta yuvarlak, ceza sahaları ve çeyrekler ayrı ayrı biter, her biri ödül ve satış bonusu verir.
 - **Eskimiş bir stadyum.** Koltuklar solmuş, projektörlerin çoğu yanmıyor. Kazandığın parayla on yeri yenile, her biri satışlarını kalıcı artırır.
 - **Kulübün siparişleri.** Damalı, çapraz, şeritli ya da halkalı desen istenir. Okların yönüne dönerek kes, yönlerin ne kadarı tuttuysa o kadar ödül al. Arada köstebek çıkar, bazen de maça beş dakika kalır.
