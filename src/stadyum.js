@@ -238,7 +238,7 @@ export class Stadyum {
       const m = new THREE.InstancedMesh(g, modelMal, yer.length); yer.forEach(([x, y, z, d], i) => { o.position.set(x, y, z); o.rotation.y = d; o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, R(1)); }); m.computeBoundingSphere(); m.receiveShadow = true; m.userData.yer = yer; this.g.add(m); this.koltuk.push(m);
     }
   }
-  /** Koltuk renkleri: bloklar sırayla iki renk, kenar sıraları beyaz; üst katta koltuklardan takımın adı. İki kat da yenilenince karşı tribünde koltuk kartlarıyla koreografi açılır. */
+  /** Koltuk renkleri: bloklar sırayla iki renk, bloğun bütün sıraları aynı renk; üst katta koltuklardan takımın adı. İki kat da yenilenince karşı tribünde koltuk kartlarıyla koreografi açılır. */
   koltukRenk() {
     const en = 960, boy = UST * 10, ad = TRIBUN[this.takim];
     const yazi = (y, sig) => { const e = document.createElement('canvas'); e.width = en; e.height = boy; const k = e.getContext('2d', { willReadFrequently: true }); k.font = `700 ${boy * 0.86}px ${YAZI}`; k.textAlign = 'center'; k.textBaseline = 'middle'; k.translate(en / 2, boy * 0.53); k.scale(Math.min(1.9, sig / k.measureText(y).width), 1); k.fillText(y, 0, 0); return k.getImageData(0, 0, en, boy).data; };
@@ -255,15 +255,14 @@ export class Stadyum {
   }
   /** Bir tribün bloğunun koltukları. Bakımsız kat: rengi solmuş, lekeli, on beşte biri kırılıp gitmiş */
   blokBoya(b) {
-    const t = TAKIMLAR[this.takim], A = new THREE.Color(t.a), B = new THREE.Color(t.b), W = new THREE.Color('#e4e1d8'), c = new THREE.Color(), resim = this.koreo.kol[b] >= 0 ? this.koreoCiz()[this.koreo.kol[b]] : null, solgun = new THREE.Color('#8f8a7c'), en = 960, boy = UST * 10, L = this.koltukYazi, m = this.koltuk[b], o = this._ko || (this._ko = new THREE.Object3D()), hal = this.kolt[0][b] * 2 + this.kolt[1][b], yerles = m.userData.hal !== hal; m.userData.hal = hal;
+    const t = TAKIMLAR[this.takim], A = new THREE.Color(t.a), B = new THREE.Color(t.b), c = new THREE.Color(), resim = this.koreo.kol[b] >= 0 ? this.koreoCiz()[this.koreo.kol[b]] : null, solgun = new THREE.Color('#8f8a7c'), en = 960, boy = UST * 10, L = this.koltukYazi, m = this.koltuk[b], o = this._ko || (this._ko = new THREE.Object3D()), hal = this.kolt[0][b] * 2 + this.kolt[1][b], yerles = m.userData.hal !== hal; m.userData.hal = hal;
       m.userData.yer.forEach(([x0, y0, z0, d0, r, s], i) => {
-        const h = karma(i * 31 + r, Math.round(s * 7)), yeni = this.kolt[r < ALT ? 0 : 1][b], h2 = yeni ? 1 : karma(i * 17 + 5, r * 41 + b); let sari = b % 2 === 0, beyaz = false;
+        const h = karma(i * 31 + r, Math.round(s * 7)), yeni = this.kolt[r < ALT ? 0 : 1][b], h2 = yeni ? 1 : karma(i * 17 + 5, r * 41 + b); let sari = b % 2 === 0;
         if (yerles) { o.position.set(x0, y0, z0); o.rotation.y = d0; o.scale.setScalar(h2 < 0.07 ? 1e-4 : 1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }
-        if (r < ALT) beyaz = r === 0 || r === ALT - 1;
-        else {
-          const q = r - ALT; beyaz = q === 0 || q === UST - 1; for (const [orta, d, kay] of L) { let u = s - orta; if (u < -UZUN / 2) u += UZUN; const x = Math.round(en / 2 + (u - kay) * 10); if (Math.abs(u) < (orta === UZUN || orta === DUGUM[4] + KB ? 24 : 47)) { sari = d[((boy - 1 - Math.round((q + 0.5) * 10 - 0.5)) * en + Math.max(0, Math.min(en - 1, x))) * 4 + 3] > 120; break; } }
+        if (r >= ALT) {
+          const q = r - ALT; for (const [orta, d, kay] of L) { let u = s - orta; if (u < -UZUN / 2) u += UZUN; const x = Math.round(en / 2 + (u - kay) * 10); if (Math.abs(u) < (orta === UZUN || orta === DUGUM[4] + KB ? 24 : 47)) { sari = d[((boy - 1 - Math.round((q + 0.5) * 10 - 0.5)) * en + Math.max(0, Math.min(en - 1, x))) * 4 + 3] > 120; break; } }
         }
-        c.copy(beyaz ? (b % 2 && t.a > '#e' ? A : W) : sari ? A : B); if (!yeni) c.copy(h < 0.12 ? A : B).lerp(solgun, 0.42 + 0.34 * h2 + 0.16 * Math.sin(s * 0.7 + r * 0.6)).multiplyScalar(0.62 + 0.38 * karma(i, r + 7)); c.multiplyScalar(acik(SIRA[r][0], SIRA[r][1]) * (0.93 + 0.1 * h)); if (resim) { const u = Math.round((s - DUGUM[2]) * 10), q = Math.round((ALT + UST - 0.5 - r) * 10); if (u >= 0 && u < en) { const e = (q * en + u) * 4; c.setRGB(resim[e] / 255, resim[e + 1] / 255, resim[e + 2] / 255, THREE.SRGBColorSpace).multiplyScalar(acik(SIRA[r][0], SIRA[r][1]) * (0.95 + 0.08 * h)); } } m.setColorAt(i, c);
+        c.copy(sari ? A : B); if (!yeni) c.copy(h < 0.12 ? A : B).lerp(solgun, 0.42 + 0.34 * h2 + 0.16 * Math.sin(s * 0.7 + r * 0.6)).multiplyScalar(0.62 + 0.38 * karma(i, r + 7)); c.multiplyScalar(acik(SIRA[r][0], SIRA[r][1]) * (0.93 + 0.1 * h)); if (resim) { const u = Math.round((s - DUGUM[2]) * 10), q = Math.round((ALT + UST - 0.5 - r) * 10); if (u >= 0 && u < en) { const e = (q * en + u) * 4; c.setRGB(resim[e] / 255, resim[e + 1] / 255, resim[e + 2] / 255, THREE.SRGBColorSpace).multiplyScalar(acik(SIRA[r][0], SIRA[r][1]) * (0.95 + 0.08 * h)); } } m.setColorAt(i, c);
       }); m.instanceColor.needsUpdate = true; if (yerles) m.instanceMatrix.needsUpdate = true;
   }
 
