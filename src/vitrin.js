@@ -28,7 +28,7 @@ export class Vitrin {
   guncelle(d) {
     const { G } = this, Y = G.alet.yaya, K = Y.k, m = G.alet.m?.kisi; if (m) { m.g.visible = false; for (const e of m.eller) e.g.visible = false; }
     if (!this.tut) { this.yon = sar(this.yon + this.hiz * d); this.hiz *= Math.exp(-d * 5); } Y.g.visible = true; Y.dk.visible = false; Y.g.position.set(this.yer[0], 0, this.yer[1]); Y.g.rotation.y = Y.yon = this.yer[2] + Math.PI + this.yon; K.eller = []; K.oturmus = false; K.basE = K.burk = 0; K.sev = Math.max(0, K.sev - d * 1.4); K.gul = 0.42;
-    const f = -this.yon; K.yuru(d, 0, 0, 0, 0); K.guncelle(d, 0, Math.abs(f) < 1.25 ? f : 0); K.birinci(false, Y.dk); if (G.tel) for (const i of [0, 1]) for (const q of [K.ust[i], K.on[i], K.acik?.[i].g]) if (q) q.visible = true;
+    const f = -this.yon; K.yuru(d, 0, 0, 0, 0); K.guncelle(d, 0, Math.abs(f) < 1.25 ? f : 0); K.birinci(false, Y.dk); if (G.tel) K.kolGoster(true);
   }
   /** Kamera: seçilen parça panelin yanındaki boşluğun ortasında durur */
   kamera(d) {

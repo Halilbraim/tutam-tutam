@@ -1062,3 +1062,22 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+========================================================================
+MakeHuman / MPFB (karakterin bedeni, yüzleri, saçları ve giysileri
+/ character body, faces, hair and clothes)
+========================================================================
+
+https://www.makehumancommunity.org   https://github.com/makehumancommunity
+
+Oyundaki karakter, MakeHuman beden modelinden ve "makehuman system assets"
+paketindeki deri, saç, kaş, kirpik ve giysilerden türetildi. Bu parçalar
+CC0 1.0 Universal ile kamu malı olarak yayımlandı.
+
+The in-game character is derived from the MakeHuman base mesh and from the
+skins, hair, eyebrows, eyelashes and clothes of the "makehuman system assets"
+pack, released into the public domain under CC0 1.0 Universal:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Copyright (C) 2020 Data Collection AB, Joel Palmius, Jonas Hauquier
+(copyright holders at the point of the release to CC0)

@@ -13,6 +13,7 @@ import { Oyuncu } from './oyuncu.js';
 import { Alet } from './alet.js';
 import { Vitrin } from './vitrin.js';
 import { gorunumSec } from './kisi.js';
+import { insanAc } from './insan.js';
 import { gorunumTemiz } from './gorunum.js';
 import { Yardimcilar } from './yardimci.js';
 import { Efekt } from './efekt.js';
@@ -25,7 +26,7 @@ import { Gece } from './gece.js';
 import { Ses, DALLAR } from './ses.js';
 import { Arayuz, AYAR_ILK, DIL_DONUS } from './arayuz.js';
 import { ESYALAR, esyaModel } from './modeller.js';
-import { modelAc, lodGuncelle } from './model.js';
+import { modelAc, lodGuncelle, dokulu } from './model.js';
 import { hedefler } from './hedefler.js';
 import { kayit, ac as kayitAc } from './kayit.js';
 import { t as T } from './dil.js';
@@ -258,7 +259,12 @@ G.ciz = () => {
 G.hz = 0; const HIZLAR = [60, 75, 90, 100, 120, 144, 165, 180, 200, 240, 280, 300, 360], hzl = []; let hzT = 0;
 function hzOlc(t) { const q = t - hzT; hzT = t; if (q > 2 && q < 60) hzl.push(q); if (hzl.length < 90) return; hzl.sort((a, b) => a - b); const h = 1000 / hzl[30]; hzl.length = 0; G.hz = HIZLAR.reduce((a, b) => (Math.abs(b - h) < Math.abs(a - h) ? b : a)); }
 /** Sonradan görünecek gölgelendiriciler (karakter, elin ve aletin) kapak ekranı dururken arka planda derlenir; yoksa ilk göründükleri an oyun bir iki saniye donar */
-function isit() { const r = G.r, H = G.goruntuH, t = r.getRenderTarget(), b = []; try { r.setRenderTarget(G.fx ? H.tS : null); b.push(r.compileAsync(G.sahne, G.kam), r.compileAsync(G.alet.el, G.alet.kam)); } catch (e) { console.info('ısıtma:', e.message); } r.setRenderTarget(t); return Promise.race([Promise.allSettled(b), new Promise(s => setTimeout(s, 8000))]); }
+/** Sahnede hazır durmayan birleşimler: gölge ve hareket çizimlerinin iskeletli ve katı biçimi, karakter adımında açılan dev bayrağın bezi */
+function isitEk() {
+  if (G.isitS) return G.isitS; const H = G.goruntuH, k = G.alet.yaya.k, s = new THREE.Scene(), s2 = new THREE.Scene(); G.isitS = [s, s2]; /* ilki o çizimler gibi ışıksız ve sissiz derlenir */ for (const m of [H?.mDer, H?.mHiz]) if (m) { const q = new THREE.SkinnedMesh(k.yuz.geometry, m); q.bind(k.iskelet, new THREE.Matrix4()); s.add(q, new THREE.Mesh(k.botM[0].geometry, m), new THREE.Mesh(k.sac.geometry, m), new THREE.Mesh(k.gozler[0].geometry, m)); }
+  const d = new THREE.DataTexture(new Uint8Array(4), 1, 1); d.colorSpace = THREE.SRGBColorSpace; s2.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), dokulu(new THREE.MeshLambertMaterial({ map: d, side: THREE.DoubleSide }), 'bez'))); return G.isitS;
+}
+function isit() { const r = G.r, H = G.goruntuH, t = r.getRenderTarget(), b = []; try { r.setRenderTarget(G.fx ? H.tS : null); b.push(r.compileAsync(G.sahne, G.kam), r.compileAsync(G.alet.el, G.alet.kam), r.compileAsync(isitEk()[0], G.kam), r.compileAsync(G.isitS[1], G.kam, G.sahne)); } catch (e) { console.info('ısıtma:', e.message); } r.setRenderTarget(t); return Promise.race([Promise.allSettled(b), new Promise(s => setTimeout(s, 8000))]); }
 let once = 0, sira = 0; function dongu(t) { requestAnimationFrame(dongu); hzOlc(t); if (G.ayar.sinir) { const a = 1000 / G.ayar.sinir; if (t < sira - 1) return; sira = Math.max(sira + a, t); } const d = Math.min(0.05, (t - once) / 1000 || 0.016), ham = (t - once) / 1000; once = t; if (G.elle || G.kapali) return; for (let i = 0; i < G.hiz; i++) G.adim(d); kartOlc(G.ciz); if (G.kip === 'oyun') kaliteIzle(ham); }
 
 /** İlk açılışta ekran kartını ölçer: birkaç kare çizer, süresine göre kaliteyi seçer */
@@ -277,7 +283,7 @@ const dolsun = () => new Promise(r => { const e = document.querySelector('#yukle
 async function kur() {
   await yukle(0.06);
   const r = G.r = new THREE.WebGLRenderer({ canvas: document.getElementById('sahne'), antialias: !tel || devicePixelRatio < 2, powerPreference: 'high-performance' }); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1; r.debug.checkShaderErrors = !import.meta.env?.PROD;
-  await Promise.all([modelAc(), ...[...['500 20px Yayin', '600 20px Yayin', '700 20px Yayin', '600 20px "Yayin Etiket"', '700 20px "Yayin Etiket"', '800 20px "Yayin Skor"', '600 20px "Tutam Dar"', '900 20px "Tutam Genis"'].map(f => [f, 'ÇİMşğ']), ...reklamYazilari()].map(([f, m]) => document.fonts.load(f, m).catch(() => {}))]);
+  await Promise.all([modelAc(), insanAc(), ...[...['500 20px Yayin', '600 20px Yayin', '700 20px Yayin', '600 20px "Yayin Etiket"', '700 20px "Yayin Etiket"', '800 20px "Yayin Skor"', '600 20px "Tutam Dar"', '900 20px "Tutam Genis"'].map(f => [f, 'ÇİMşğ']), ...reklamYazilari()].map(([f, m]) => document.fonts.load(f, m).catch(() => {}))]);
   await yukle(0.16); const k = kayit.oku(); G.eskiKayit = !!k && !k.D.yapi; if (k) zorlukKur(k.D.zorluk || 'orta', k.D.kat || 1); else zorlukKur('orta'); G.D = k ? kayittan(k.D) : E.yeniOyun(); G.kisiYap(k ? G.D.kisi : G.ayar.kisi); /* yeni oyun, en son yapılan karakterle başlar */
   G.sahne = new THREE.Scene(); G.kam = new THREE.PerspectiveCamera(72, 1, 0.05, 420); G.saha.kur(G.D.tohum, null); await yukle(0.22);
   G.stad = new Stadyum(G.sahne, tel, r); await yukle(0.32); G.cim = new Cim(G.saha, r, G.sahne, tel); G.efekt = new Efekt(G.sahne, tel); G.top = new Toplar(G, G.stad.topYer, G.stad.mLeke); G.ses = new Ses(); G.sesAyar(); G.oyuncu = new Oyuncu(G, G.kam); G.alet = new Alet(G); G.vitrin = new Vitrin(G); G.girdi = new Girdi(document.getElementById('sahne'), G); G.girdi.duyar = G.ayar.duyar; G.yardim = new Yardimcilar(G); G.canli = new Canli(G); G.gorev = new Gorev(G); G.gece = new Gece(G); G.basarim = new Basarimlar(G); G.kol = new Kol(G); G.ui = new Arayuz(G); G.ipucu = new Ipucu(G); G.foto = new Foto(G); if (tel) G.girdi.dokunAc();
@@ -291,6 +297,6 @@ async function kur() {
   if (window.BroadcastChannel) { const b = new BroadcastChannel('tutam-tutam'), ben = Math.random(); b.onmessage = e => { if (e.data !== ben && !G.kapali) { G.kapali = true; kipYap('son'); G.girdi.coz(); G.ses.sustur(true); G.ui.baska(); } }; b.postMessage(ben); }
   navigator.storage?.persist?.().catch(() => {}); if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
   document.addEventListener('gesturestart', e => e.preventDefault());
-  await yukle(0.6); const sicak = isit(); /* ekran kartı hepsini aynı anda derlesin, ilk kare tek tek beklemesin */ for (const a of ['tirnak', 'misina', 'bicer']) resim(G, a, 2); resim(G, 'koyun'); /* resimlerin gölgelendiricileri burada derlenir, yoksa dükkân ilk açılışta yarım saniye donar */ if (__YONETICI__ && (import.meta.env.PROD || /[?&]yonetici/.test(location.search))) yoneticiKur(G); /* yalnız Halil'in paketinde */ await yukle(0.85); await sicak; G.adim(0.016); G.ciz(); await yukle(0.94); otoSec(); await yukle(1); await dolsun(); G.hazir = true; kipYap('baslik'); if (dilDonus) { G.basladi = G.dilDonus = true; G.menuAc(); addEventListener('pointerdown', () => { G.ses.ac(); G.sesAyar(); }, { once: true }); } /* oyunun ortasında dil değişti: sayfa yenilense de oyuncu mola menüsünde kalır */ requestAnimationFrame(dongu); setTimeout(isit, 250);
+  await yukle(0.6); const sicak = isit(); /* ekran kartı hepsini aynı anda derlesin, ilk kare tek tek beklemesin */ for (const a of ['tirnak', 'misina', 'bicer']) resim(G, a, 2); resim(G, 'koyun'); /* resimlerin gölgelendiricileri burada derlenir, yoksa dükkân ilk açılışta yarım saniye donar */ if (__YONETICI__ && (import.meta.env.PROD || /[?&]yonetici/.test(location.search))) yoneticiKur(G); /* yalnız Halil'in paketinde */ await yukle(0.85); await sicak; G.vitrin.ac(1); G.adim(0.016); G.ciz(); G.vitrin.kapat(); /* karakter bir kez gerçekten çizilir: dokuları ekran kartına şimdi çıkar, menüsü takılmadan açılır */ G.adim(0.016); G.ciz(); await yukle(0.94); otoSec(); await yukle(1); await dolsun(); G.hazir = true; kipYap('baslik'); if (dilDonus) { G.basladi = G.dilDonus = true; G.menuAc(); addEventListener('pointerdown', () => { G.ses.ac(); G.sesAyar(); }, { once: true }); } /* oyunun ortasında dil değişti: sayfa yenilense de oyuncu mola menüsünde kalır */ requestAnimationFrame(dongu); setTimeout(isit, 250);
 }
 kur().catch(e => { console.error(e); document.getElementById('yukleniyor').textContent = T('Bu tarayıcı oyunu açamadı. Güncel bir Chrome, Edge, Firefox ya da Safari dene.'); });

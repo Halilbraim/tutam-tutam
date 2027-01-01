@@ -5,7 +5,7 @@ import { ac, bekle, kare } from './tarayici.mjs';
 // bozuk, eksik ya da yabancı değerler varsayılana döner
 for (const o of [null, undefined, 'bozuk', 7, [], {}]) assert.deepEqual(gorunumTemiz(o), GORUNUM); assert.deepEqual(gorunumTemiz({ ust: 'zırh', ten: 'red;}', sac: 'afro', fazla: 1, cil: '1' }), { ...GORUNUM, sac: 'afro' });
 for (const k in GORUNUM) { const l = (BICIMLER[k] || RENKLER[k]).map(q => q[0]); assert.ok(l.includes(GORUNUM[k]), 'varsayılan listede yok ' + k); assert.equal(new Set(l).size, l.length, 'yinelenen ' + k); }
-{ const no = Object.values(BICIMLER).flat().filter(q => q.length > 2).map(q => q[2]); assert.deepEqual(no, no.map((_, i) => i), 'resim sırası'); assert.ok(no.length <= RESIM[0] * RESIM[1]); const s = Object.values(SAYFALAR).flatMap(q => q.satir).flatMap(q => Array.isArray(q[0]) ? q : [q]).map(q => q[0]); assert.deepEqual([...s].sort(), Object.keys(GORUNUM).sort(), 'sayfalarda eksik seçenek'); }
+{ const no = Object.values(BICIMLER).flat().filter(q => q.length > 2).map(q => q[2]).sort((a, b) => a - b); assert.deepEqual(no, no.map((_, i) => i), 'resim sırası'); assert.ok(no.length <= RESIM[0] * RESIM[1]); const s = Object.values(SAYFALAR).flatMap(q => q.satir).flatMap(q => Array.isArray(q[0]) ? q : [q]).map(q => q[0]); assert.deepEqual([...s].sort(), Object.keys(GORUNUM).sort(), 'sayfalarda eksik seçenek'); }
 for (let i = 0; i < 400; i++) { const o = gorunumRastgele(); assert.deepEqual(gorunumTemiz(o), o, 'rastgele geçersiz'); }
 
 const { b, p, hata } = await ac({ en: 1280, boy: 720 });

@@ -63,7 +63,7 @@ Telefonda "Ana ekrana ekle" dersen uygulama gibi tam ekran açılır.
 
 ## Arkasındaki matematik
 
-Kapak resmi dışında hazır model, doku ya da ses dosyası yoktur; hepsi kodla üretilir. Stadyum parçaları, traktör, biçerdöver, koyunlar, aletler ve eller `blender/` klasöründeki Python betiklerinden çıkar.
+Oyuncunun karakteri açık lisanslı (CC0) [MakeHuman](https://www.makehumancommunity.org) modellerinden türetildi. Onun ve kapak resminin dışında hazır model, doku ya da ses dosyası yoktur; hepsi kodla üretilir. Stadyum parçaları, traktör, biçerdöver, koyunlar, aletler ve eller `blender/` klasöründeki Python betiklerinden çıkar.
 
 - **Saha bir matristir.** Orta zorlukta 1440 × 2304 hücre, her hücre 5 cm ve 1 bayt (Kolay 8 cm, Zor 2,5 cm): dik mi, altın mı, hangi yönde biçildi. Ekrandaki yüzde, bu matristeki dik hücrelerin sayımıdır; hiçbir tutam göz kararı sayılmaz.
 - **İki kaba katman.** Hücreler 3 × 3 ve 9 × 9 öbeklerde toplanır. Uzaktaki çim kaba katmandan çizilir, en yakın çim de önce öbeklerde aranır.
