@@ -31,7 +31,7 @@ export const BASARIMLAR = [
   B('KOSTEBEK', 'nokta', 'Toprak sahibi', 'Bütün köstebek yuvalarını düzelt', o => o.olay.kostebek),
   B('GOL', 'top', 'Boş kaleye', 'Gol at', D => D.ist.gol >= 1),
   B('GOL_OTUZ', 'top', 'Gol kralı', '30 gol at', D => D.ist.gol >= 30, D => [D.ist.gol || 0, 30]),
-  B('KEDI', 'kedi', 'Sahanın asıl sahibi', 'Kediyi sev', o => o.olay.kedi),
+  B('GECE', 'ay', 'Gece mesaisi', 'Projektörün altında verilen işi süresinde bitir', o => o.olay.isik),
   B('MOLA', 'alt', 'Çay molası', 'Tribünde ya da kulübede otur, sahayı seyret', o => o.olay.otur),
   B('ESYA', 'esya', 'Kim düşürmüş bunu?', 'Kayıp bir eşya bul', D => D.esya.length > 0),
   B('ESYA_HEPSI', 'esya', 'Kayıp eşya bürosu', 'Kayıp eşyaların hepsini bul', D => D.esya.length >= ESYALAR.length, D => [D.esya.length, ESYALAR.length]),
@@ -42,7 +42,7 @@ export const BASARIMLAR = [
 export class Basarimlar {
   constructor(G) { this.G = G; this.olay = {}; this.var = new Set(); this.t = 0; try { const k = JSON.parse(localStorage.getItem(YER) || '{}'); this.var = new Set((k.var || []).filter(i => BASARIMLAR.some(b => b.id === i))); /* kaldırılan başarımlar sayıya girmesin */ this.olay = k.olay || {}; for (const i of this.var) window.MASA?.basarim?.(i); } catch { /* erişim kapalı */ } }
   yaz() { if (this.G.test?.kayitsiz) return; try { localStorage.setItem(YER, JSON.stringify({ var: [...this.var], olay: this.olay })); window.MASA?.kaydet(); } catch { /* erişim kapalı */ } }
-  /** Sayıyla anlaşılmayan işler: kediyi sevmek, oturmak… */
+  /** Sayıyla anlaşılmayan işler: oturmak, sipariş bitirmek… */
   yap(ad) { if (!this.olay[ad]) { this.olay[ad] = 1; this.yaz(); } }
   /** Yeni kazanılanları bulur. İlk denetimde eski kayıttan gelenler tek bildirimde toplanır. */
   denetle(d) {

@@ -6,7 +6,6 @@ const bir = async () => {
   await cek('otur', () => { const G = OYUN, o = G.oyuncu, k = G.oturak[0]; o.x = k.x; o.z = k.z + (k.z < 0 ? 1.5 : -1.5); o.yon = k.z < 0 ? 0 : Math.PI; ilerle(3); const e = G.etkiBul(); e?.yap(); ilerle(90); return e?.ad; });
   await cek('kalk', () => { const G = OYUN; G.etkiYap(); ilerle(40); return G.oyuncu.oturan ? 'KALKMADI' : 'kalktı'; });
   await cek('gol', () => { const G = OYUN; G.gol({}, { x: 52, z: 0 }); const o = G.oyuncu; o.x = 40; o.z = 0; o.yon = -Math.PI / 2; o.egim = 0; ilerle(20); });
-  await cek('kedi_sev', () => { const G = OYUN, o = G.oyuncu, k = G.canli.kedi; G.saha.sifirla(); G.saha.daire(0, 0, 9, 1); G.D.alet = 0; o.x = 0; o.z = 1.3; o.yon = 0; o.egim = -0.7; Object.assign(k, { x: 0.1, z: 0, hal: 'otur', t: 99, v: 0, yon: Math.PI }); ilerle(50); const e = G.etkiBul(); e?.yap(); ilerle(70); return e?.ad; });
   for (const s of [60, 850, 1000, 1400]) await cek('saat' + s, s => { const G = OYUN; G.D.ist.sezonSure = s; const o = G.oyuncu; G.D.sahip = 9; G.D.alet = 8; o.x = -10; o.z = 20; o.yon = -0.6; o.egim = -0.1; G.saha.sifirla(); G.saha.daire(-14, 12, 7, 1); ilerle(60); return G.stad.hal.x.toFixed(2); }, s);
   await cek('son', () => { const G = OYUN; G.D.bitti = false; G.saha.sifirla(); G.saha.daire(0, 0, 200, 0); G.D.alet = 4; ilerle(420); return `${G.kip} ${G.saha.kalan} ${JSON.stringify(G.D.bolum)}`; });
   console.log([...new Set(hata)].filter(h => !/icon from/.test(h)).slice(0, 5).join('\n') || 'hata yok'); await b.close();

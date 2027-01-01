@@ -11,7 +11,7 @@ const RENK = `float ky = clamp((vM.y - .9) * 10., 0., 1.); vec3 kp = mat3(.36, .
   mr *= mix(1., mix(uKil.x > .02 ? .74 : .70, uKil.x > .02 ? 1.62 : 1.12, vK) * (.88 + .24 * kh), min(1., ky * 2.5) * vKk);`;
 
 export class Kurk {
-  constructor(tel, msaa, { kil = [0.0088, 560, 0, 1], uz = 6.5, n = 12, dag = 0.88 } = {}) {
+  constructor(tel, msaa, { kil, uz, n, dag }) {
     this.n = tel ? 5 : n; this.uz = uz; this.u = { uKil: { value: new THREE.Vector4(...kil) }, uKUz: { value: uz }, uKeskin: { value: msaa ? 0.05 : 0.5 }, uDag: { value: dag } }; this.l = new Map();
     this.mal = modelMalzeme({ ad: 'kurk', vt: 'attribute float iK; centroid varying float vK, vKk; uniform float uKUz; uniform vec4 uKil;\n', ft: FT, v: V, renk: RENK, u: this.u }, { alphaToCoverage: msaa });
   }
@@ -21,6 +21,4 @@ export class Kurk {
   }
   /** Uzaklaştıkça daha az üçgen */
   duzey(l, u) { for (const m of l) { const g = m.geometry, D = g.userData.duzey; let i = D.length - 1; while (i && u < D[i][1]) i--; if (g.index !== D[i][0]) g.setIndex(D[i][0]); } }
-  /** Kameraya uzaklığa göre kıl boyu; uzakta katmanlar hiç çizilmez */
-  uzaklik(u) { for (const g of this.l.values()) g.instanceCount = u < this.uz ? this.n + 1 : 1; }
 }

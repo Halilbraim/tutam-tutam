@@ -119,7 +119,7 @@ export class Gorev {
     const y = this.yaris, { G } = this, D = G.D; if (!y) return;
     for (const q of this.imler) { const b = q.b; q.m.visible = !b.golT && Math.hypot(b.vx, b.vz) < 1.5; q.m.position.set(b.x, b.y + 0.62 + Math.sin(this.t * 4 + b.z) * 0.05, b.z); }
     if (!y.basla) { if ((y.omur -= d) <= 0) { this.yarisSil(); this.bek = rnd(30, 60); } return; } y.t -= d;
-    if (y.k >= y.n) { D.para += y.odul; D.ist.kazanc += y.odul; D.gorevler.n++; D.gorevler[y.tur] = (D.gorevler[y.tur] || 0) + 1; G.kirli = true; this.yarisSil(); this.bek = rnd(80, 130); G.ui.bildir(t('Süreye yetiştin!'), t('{} saniye kala bitirdin. +{}', Math.max(0, Math.floor(y.t)), E.para(y.odul)), true, 4.5); G.ses.duduk(3); G.ses.buldun(); G.efekt.konfeti(G.oyuncu.x, 2, G.oyuncu.z, 80); return; }
+    if (y.k >= y.n) { D.para += y.odul; D.ist.kazanc += y.odul; D.gorevler.n++; D.gorevler[y.tur] = (D.gorevler[y.tur] || 0) + 1; G.kirli = true; this.yarisSil(); this.bek = rnd(80, 130); if (y.tur === 'isik') G.basarim.yap('isik'); G.ui.bildir(t('Süreye yetiştin!'), t('{} saniye kala bitirdin. +{}', Math.max(0, Math.floor(y.t)), E.para(y.odul)), true, 4.5); G.ses.duduk(3); G.ses.buldun(); G.efekt.konfeti(G.oyuncu.x, 2, G.oyuncu.z, 80); return; }
     if (y.t <= 0) { this.yarisSil(); this.bek = rnd(50, 90); G.ui.bildir(t('Süre doldu'), t('Olsun, yenisi gelir.'), false, 3); G.ses.duduk(1); return; }
     const q = Math.ceil(y.t); if (q !== y.an) { y.an = q; if (q <= 5) G.ses.tik(0.2); const Y = YARIS[y.tur]; G.tabela?.(saat(q), Y.kalan(Math.max(0, y.n - y.k)), Y.tabela(), 1.5); }
   }

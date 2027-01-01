@@ -1,13 +1,9 @@
 import { t as cev } from './dil.js';
-// Stadyumun canlılığı: günün akışı, yağmur, saksağanlar, kedi, kelebekler, fıskiyeler. Seyirci yoktur.
+// Stadyumun canlılığı: günün akışı, yağmur, saksağanlar, kelebekler, fıskiyeler. Seyirci yoktur.
 import * as THREE from 'three';
 import { ortak, ORTAK_KOD } from './cim.js';
-import { gunAni, itele, ENGEL } from './stadyum.js';
-import { modelGeo, modelMalzeme, modelCok, cokLod, hizla, MAFSAL } from './model.js';
-import { Kurk } from './kurk.js';
-import { Bacak, YURU, KOS } from './yuru.js';
-// Kedinin eklemleri (ileri, yukarı): blender/canli.py K_ON ve K_AR ile aynı
-const KEDI_ON = [[0.130, 0.225], [0.098, 0.150], [0.112, 0.034], [0.126, 0]], KEDI_AR = [[-0.135, 0.235], [-0.092, 0.158], [-0.172, 0.082], [-0.150, 0]];
+import { gunAni } from './stadyum.js';
+import { modelGeo, modelMalzeme, modelCok, cokLod, hizla } from './model.js';
 import { ALETLER } from './ekonomi.js';
 import { tuval } from './yap.js';
 
@@ -69,7 +65,7 @@ export class Canli {
     kg.setAttribute('position', new THREE.Float32BufferAttribute(KP, 3)); kg.setAttribute('uv', new THREE.Float32BufferAttribute(KU, 2)); kg.setIndex(KI);
     const km = this.kelMal = new THREE.MeshBasicMaterial({ map: kanat, alphaTest: 0.5, side: THREE.DoubleSide }); km.onBeforeCompile = q => { q.uniforms.uZaman = ortak.uZaman; q.vertexShader = 'uniform float uZaman;\n' + q.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; float kx = max(abs(position.x) - .0036, 0.) * step(-.0385, position.z) * step(.02, distance(uv, vec2(.469, .734))), ca = sin(uZaman * 19. - kx * 14. + float(gl_InstanceID) * 2.1) * .95 + .35; transformed.x -= sign(position.x) * kx * (1. - cos(ca)); transformed.y += kx * sin(ca);'); };
     const K = this.kelN = tel ? 5 : 9; this.kelM = new THREE.InstancedMesh(kg, km, K); this.kelM.frustumCulled = false; s.add(this.kelM); hizla(this.kelM); const renk = ['#ff9a2a', '#fffaf0', '#ffe04a', '#7fb4ff', '#ff6a35']; this.kel = Array.from({ length: K }, (_, i) => { this.kelM.setColorAt(i, new THREE.Color(renk[i % 5])); return { x: 0, y: 0.6, z: 0, ax: 99, az: 99, f: i * 1.7, t: 0 }; });
-    this.kediKur(); this.golgeli = [this.kusM.yer, this.kusM.govde, this.kusM.sag, this.kusM.sol, this.kedi.g, this.kelM, ...this.basliklar];
+    this.golgeli = [this.kusM.yer, this.kusM.govde, this.kusM.sag, this.kusM.sol, this.kelM, ...this.basliklar];
   }
 
   // ---- Gün ve hava
@@ -130,38 +126,5 @@ export class Canli {
     }); this.kelM.instanceMatrix.needsUpdate = true;
   }
 
-  // ---- Kedi
-  kediKur() {
-    this.kurk = new Kurk(this.G.tel, this.G.r.getContextAttributes().antialias); const P = (ad, x = 0, y = 0, z = 0) => { const m = this.kurk.mesh(ad), p = MAFSAL[ad]?.p; m.position.set(x + (p?.[0] || 0), y + (p?.[1] || 0), z + (p?.[2] || 0)); return m; }, g = new THREE.Group(), k = this.kedi = { g, x: 5, z: -38, yon: 2, hal: 'otur', t: 9, v: 0, hedef: null, bx: 0, by: 0, ot: 1 };
-    k.govde = P('kedi_govde'); k.otur = P('kedi_otur'); k.bas = P('kedi_bas'); k.kuyruk = P('kedi_kuyruk'); k.bacak = [[KEDI_ON, 'kedi_on', -1, 0.5], [KEDI_AR, 'kedi_ar', 1, 0.1]].flatMap(([e, ad, yon, kay]) => [-1, 1].map(s => new Bacak([0, 1, 2].map(i => P(ad + i)), s * 0.037, e, yon, 0, kay))); k.ayak = k.bacak.flatMap(b => b.ag); k.evre = 0; k.kos = 0; k.kx = 0; const l = new THREE.Mesh(lekeG, lekeM); l.position.y = 0.012; l.renderOrder = -1; l.scale.set(0.13, 1, 0.27); g.add(k.govde, k.otur, k.bas, k.kuyruk, ...k.ayak, l); g.traverse(m => { m.receiveShadow = true; }); g.scale.setScalar(1.35); this.G.sahne.add(g);
-  }
-  sev() { const k = this.kedi; k.hal = 'sev'; k.t = 4; k.v = 0; this.G.basarim.yap('kedi'); this.G.ui.bildir(cev('Kedi başını eline sürtüyor'), '', false, 2); }
-  /** Oyuncu kediye yakın mı? */
-  kediYakin() { const k = this.kedi, o = this.G.oyuncu, dx = k.x - o.x, dz = k.z - o.z, u = Math.hypot(dx, dz), [fx, fz] = o.ileri; return u < 1.9 && k.hal !== 'sev' && dx * fx + dz * fz > u * 0.5; }
-  kediAdim(d) {
-    const { G, kedi: k } = this, p = G.oyuncu, S = G.saha, u = Math.hypot(p.x - k.x, p.z - k.z) || 1e-3, makine = ['arac', 'makine'].includes(ALETLER[G.D.alet].tur); k.t -= d; let hiz = 0;
-    const git = (x, z, hal) => { k.hedef = [Math.max(-59.5, Math.min(59.5, x)), Math.max(-39, Math.min(39, z))]; k.hal = hal; k.t = 14; };
-    if (makine && u < 4.5 && k.hal !== 'kac') git(k.x + (k.x - p.x) / u * 9, k.z + (k.z - p.z) / u * 9, 'kac');
-    if (k.hal === 'otur' && k.t <= 0) {
-      const av = this.kus.find(b => b.hal === 'yer' && Math.hypot(b.x - k.x, b.z - k.z) < 26); if (av && Math.random() < 0.45) { k.av = av; git(av.x, av.z, 'av'); }
-      else { let x, z; for (let i = 0; i < 30; i++) { const a = rnd(0, 6.28), r = rnd(3.5, 13); x = p.x + Math.cos(a) * r; z = p.z + Math.sin(a) * r; if (Math.abs(x) < 59 && Math.abs(z) < 38.6 && S.acik(x, z)) break; } git(x, z, 'yuru'); }
-    } else if (k.hal === 'sev' && k.t <= 0) { k.hal = 'otur'; k.t = rnd(8, 16); }
-    if (['yuru', 'av', 'kac'].includes(k.hal)) {
-      if (k.hal === 'av') { if (k.av.hal !== 'yer') { k.hal = 'otur'; k.t = rnd(4, 9); } else k.hedef = [k.av.x, k.av.z]; }
-      const [hx, hz] = k.hedef, dx = hx - k.x, dz = hz - k.z, m = Math.hypot(dx, dz), f = sar(Math.atan2(-dx, -dz) - k.yon); k.yon += Math.sign(f) * Math.min(Math.abs(f), d * 3.4); hiz = k.hal === 'kac' ? 4.2 : k.hal === 'av' ? m < 5.5 ? 4.4 : 0.55 : 0.95; if (Math.abs(f) > 1) hiz *= 0.4;
-      if (k.hal === 'av' && m < 1.6) for (const q of this.suru) if (q === k.av.s) this.kaldir(q, true); if (m < 0.35 || k.t <= 0) { k.hal = 'otur'; k.t = rnd(9, 22); }
-    }
-    k.v += (hiz - k.v) * Math.min(1, d * 6); k.x -= Math.sin(k.yon) * k.v * d; k.z -= Math.cos(k.yon) * k.v * d; for (const e of ENGEL) if (Math.abs(e[0] - k.x) + Math.abs(e[1] - k.z) < 7) itele(k, ...e, 0, 0.22);
-    // duruş: otururken ayrı gövde; baş oyuncuyu ya da kuşu izler
-    const ot = (k.hal === 'otur' || k.hal === 'sev') && k.v < 0.12; k.ot += ((ot ? 1 : 0) - k.ot) * Math.min(1, d * 9); const o = k.ot > 0.5; k.otur.visible = o; k.govde.visible = k.kuyruk.visible = !o; for (const b of k.ayak) b.visible = !o; const kp = G.kam.position; this.kurk.uzaklik(Math.hypot(kp.x - k.x, kp.y - 0.4, kp.z - k.z)); k.g.position.set(k.x, -0.012 * Math.sin(PI * k.ot), k.z); k.g.rotation.y = k.yon;
-    // yürüyüş: ayaklar bastığı yerde kalır (src/yuru.js); hızlanınca dört ayaklı koşuya geçer, gövde öne arkaya esner
-    k.kos += ((k.v > 2 ? 1 : 0) - k.kos) * Math.min(1, d * 5); const sal = Math.min(1, k.v / 0.5), ks = k.kos, sinsi = k.hal === 'av' && k.v < 2 ? 1 : 0; k.sin = (k.sin || 0) + (sinsi - (k.sin || 0)) * Math.min(1, d * 4); const boy = 0.27 + 0.07 * Math.min(1, k.v) + 0.44 * ks; k.evre = (k.evre + k.v * d / 1.35 / boy) % 1;
-    const w = k.evre * 4 * PI, dy = Math.sin(w) * 0.0035 * sal * (1 - ks) + (Math.sin(k.evre * 2 * PI + 0.8) * 0.018 + 0.004) * ks * sal - 0.034 * k.sin, eg = Math.sin(k.evre * 2 * PI - 0.6) * 0.10 * ks * sal, bas = 0.62 - 0.30 * ks;
-    k.bacak.forEach((b, i) => { const on = i < 2, j = i & 1; b.faz = (on ? YURU.on : YURU.ar)[j] * (1 - ks) + (on ? KOS.on : KOS.ar)[j] * ks; b.adim(k.evre, bas, boy * bas, 0.034 + 0.030 * ks, sal, dy + eg * (on ? 0.13 : -0.13)); });
-    k.govde.position.y = dy; k.govde.rotation.set(eg, Math.sin(k.evre * 2 * PI) * 0.035 * sal * (1 - ks), Math.sin(k.evre * 2 * PI + 1) * 0.03 * sal * (1 - ks)); k.kx += ((sinsi ? 1 : ks * 0.95) - k.kx) * Math.min(1, d * 4); k.kuyruk.rotation.set(k.kx + 0.05 * Math.sin(this.t * 1.3), 0, Math.sin(this.t * 1.9) * 0.2 * (1 - 0.7 * ks)); k.kuyruk.position.y = 0.265 + dy - eg * 0.2;
-    let by = 0, bx = 0; const bak = k.hal === 'av' ? k.av : u < 9 ? p : null; if (bak) { by = Math.max(-1.1, Math.min(1.1, sar(Math.atan2(-(bak.x - k.x), -(bak.z - k.z)) - k.yon))); bx = bak === p ? Math.min(0.55, 0.75 / Math.max(1, u)) : -0.1; } else if (ot) by = Math.sin(this.t * 0.4) * 0.6; if (k.hal === 'sev') { by += Math.sin(this.t * 5) * 0.35; bx = 0.35 + Math.sin(this.t * 2.5) * 0.15; } if (k.hal === 'av') bx = -0.25;
-    k.by += (by - k.by) * Math.min(1, d * 5); k.bx += (bx - k.bx) * Math.min(1, d * 5); if (o) k.bas.position.set(0, 0.335, -0.085); else k.bas.position.set(0, 0.300 + dy * 0.6 + eg * 0.2 - 0.03 * k.sin, -0.205); k.bas.rotation.set(k.bx, k.by, k.hal === 'sev' ? Math.sin(this.t * 2.5) * 0.3 : 0, 'YXZ');
-  }
-
-  guncelle(d) { this.t += d; this.hava(d); this.fiskiye(d); this.kuslar(d); this.kelebekler(d); this.kediAdim(d); }
+  guncelle(d) { this.t += d; this.hava(d); this.fiskiye(d); this.kuslar(d); this.kelebekler(d); }
 }

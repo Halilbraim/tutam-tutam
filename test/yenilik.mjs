@@ -26,9 +26,8 @@ try {
   await D('OYUN.D.para = 0'); assert.equal(await D('OYUN.gorev.geriSayim()'), true); await D('OYUN.gorev.kesti(OYUN.gorev.sure.n)'); await ad(2); assert.ok(await D('OYUN.D.para > 0 && !OYUN.gorev.sure')); await D('OYUN.D.para = 0; OYUN.gorev.geriSayim(); OYUN.gorev.sure.t = 0.01'); await ad(2); assert.deepEqual(await D('[OYUN.D.para, OYUN.gorev.sure]'), [0, null]);
   // kendiliğinden görev gelir
   await D('OYUN.test.gorev = 1; OYUN.gorev.bek = 0.1; Object.assign(OYUN.oyuncu, { x: -30, z: -20 })'); await ad(30); assert.ok(await D('!!(OYUN.D.gorev || OYUN.gorev.yuva.length || OYUN.gorev.sure || OYUN.gorev.yaris)'), 'görev gelmedi'); await D('OYUN.test.gorev = 0; OYUN.gorev.birak(); OYUN.gorev.yuvaSil(); OYUN.gorev.yarisSil(); OYUN.gorev.sure = null');
-  // kuşlar yaklaşınca kaçar; kedi sevilir
+  // kuşlar yaklaşınca kaçar
   await D('(() => { const G = OYUN, k = G.canli.kus[0]; for (const q of G.canli.suru) q.t = 999; Object.assign(k, { hal: "yer", x: 0, y: 0, z: 0 }); Object.assign(G.oyuncu, { x: 2, z: 0 }); })()'); await ad(60); assert.notEqual(await D('OYUN.canli.kus[0].hal'), 'yer', 'kuş kaçmadı');
-  await D('(() => { const G = OYUN; Object.assign(G.canli.kedi, { x: 0, z: -1.2, hal: "otur", t: 50 }); Object.assign(G.oyuncu, { x: 0, z: 0, yon: 0 }); G.adim(1 / 60); })()'); await p.keyboard.press('f'); assert.equal(await D('OYUN.canli.kedi.hal'), 'sev');
   // hava ve gün: yağmur açılıp kapanır, gece ışıklar yanar, hiçbir değer bozulmaz
   await D('OYUN.canli.yagdir(4)'); await ad(230); assert.ok(await D('OYUN.canli.yag') > 0.3); await D('OYUN.canli.yagIs = false; OYUN.canli.yagT = 9999'); await ad(900); assert.equal(await D('OYUN.canli.yag'), 0); for (const s of [0, 700, 850, 900, 1200, 1400, 1490]) { await D(`OYUN.D.ist.sezonSure = ${s}`); await ad(20); assert.ok(await D('Object.values(OYUN.stad.hal).flat().every(v => typeof v !== "number" || Number.isFinite(v))')); }
   assert.ok(c0 === 0);

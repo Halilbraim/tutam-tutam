@@ -22,5 +22,5 @@ export class Bacak {
     this.coz(this.uc[0] + f * g, this.uc[1] + Math.max(0, y || 0) * g, a * g * bilek, dy);
   }
 }
-/** Yürürken sıra: sol arka, sol ön, sağ arka, sağ ön. Koşarken önce arkalar iter, sonra önler basar. */
-export const YURU = { ar: [0, 0.5], on: [0.25, 0.75] }, KOS = { ar: [0, 0.12], on: [0.5, 0.64] };
+/** Yürürken sıra: sol arka, sol ön, sağ arka, sağ ön */
+export const YURU = { ar: [0, 0.5], on: [0.25, 0.75] };

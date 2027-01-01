@@ -130,7 +130,7 @@ function esyaGuncelle() {
 // ---- Yakındaki şeyle etkileşim (F ya da ekrandaki düğme): kalk, şut çek, otur
 G.etkiBul = () => {
   const o = G.oyuncu; if (o.oturan) return { ad: T('Kalk'), yap: () => o.kalk() }; if (G.alet.makine) return G.gorev.golYeri() ? { ad: T('Makineyi bırak'), yap: () => { G.D.alet = Math.min(5, G.D.sahip); G.ses.tik(); } } : null;
-  const yv = G.gorev.yuvaBul(); if (yv) return { ad: T('Toprağı düzelt'), yap: () => G.gorev.duzelt(yv) }; if (G.canli.kediYakin()) return { ad: T('Kediyi sev'), yap: () => G.canli.sev() };
+  const yv = G.gorev.yuvaBul(); if (yv) return { ad: T('Toprağı düzelt'), yap: () => G.gorev.duzelt(yv) };
   const b = G.top.onde(); if (b) return { ad: T('Şut çek'), yap: () => { G.top.sut(b); G.ses.vur(); G.gorev.sut(); } };
   const [fx, fz] = o.ileri; let iyi = null, u0 = 9; for (const k of OTURAK) { const dx = k.x - o.x, dz = k.z - o.z, u = Math.hypot(dx, dz); if (u < k.er && u < u0 && dx * fx + dz * fz > u * 0.3) { u0 = u; iyi = k; } } return iyi ? { ad: T('Otur'), yap: () => o.otur(iyi) } : null;
 };

@@ -26,18 +26,19 @@ Türkçe ve İngilizce. Playable in English: the language follows your browser a
 - **Eskimiş bir stadyum.** Koltuklar solmuş, projektörlerin çoğu yanmıyor. Kazandığın parayla on yeri yenile, her biri satışlarını kalıcı artırır.
 - **Kulübün siparişleri.** Damalı, çapraz, şeritli ya da halkalı desen istenir. Okların yönüne dönerek kes, yönlerin ne kadarı tuttuysa o kadar ödül al. Arada köstebek çıkar, bazen de maça beş dakika kalır.
 - **Süreli yarışlar.** Gol yarışında penaltı noktasına dizilen toplarla süre bitmeden istenen golü at. Hız denemesinde istenen tutamı süresinde kes; deneme boyunca torban dolmaz. Süre senin ilk şutunla ya da ilk kesişinle başlar, yetişemezsen ceza yok.
-- **Yaşayan saha.** Biçtiğin yere saksağan konar, yaklaşınca kalkar. Kedi gezer, kelebekler uzun çimi sever, yağmur yağar, akşam olunca ışıklar sırayla yanar.
+- **Yaşayan saha.** Biçtiğin yere saksağan konar, yaklaşınca kalkar. Kelebekler uzun çimi sever, yağmur yağar, akşam olunca ışıklar sırayla yanar.
 - **Bilgisayarına göre görüntü.** İlk açılışta kısa bir ölçümle kalite kendiliğinden seçilir. Menüden Ultra, Yüksek, Orta ya da Düşük yapabilirsin. Ekran kartı yetişemezse çözünürlük oyun sırasında kendiliğinden biraz iner, rahatlayınca geri çıkar.
 - **Araç kamerası.** Traktör ve biçerdöveri dışarıdan görerek sürersin, `V` ile sürücü gözüne geçersin.
 - **Mola.** Kenardaki topu sür ya da şut çek, gol atarsan küçük bir harçlık gelir. Yedek kulübesine ve taburelere oturabilirsin.
 - **Bulunacaklar.** Altın tutamlar ve çimin altında kaybolmuş 16 eşya.
-- **31 başarım.** Sezon ya da kayıt silinse de kalır.
-- **Alet ustalığı.** Bir aletle ne kadar çok kesersen o kadar hızlanır, beş basamak. Sezon bitince de silinmez.
+- **31 başarım.** Kayıt silinse de kalır.
+- **Alet ustalığı.** Bir aletle ne kadar çok kesersen o kadar hızlanır, beş basamak.
 - **Fotoğraf modu.** `P` ile oyun durur, kamera sahanın üstünde serbestçe uçar, kare PNG olarak kaydedilir.
 - **Takım renginde arayüz.** Seçtiğin renkler menülere, formana ve stadyuma işler.
-- **Müzik.** Her sezonun kendi parçası var. Müzik, efekt ve ortam sesi ayrı ayrı ayarlanır.
+- **Müzik.** Gündüzün, akşamın ve gecenin kendi parçaları var. Müzik, efekt ve ortam sesi ayrı ayrı ayarlanır.
 - **Ayarlar.** Görüş açısı, fare hızı, gösterge boyu, tuş değiştirme ve oyun kolu desteği.
-- **Sezonlar.** Saha bitince kupa kazanırsın, çim yeniden uzar: yaz, sonbahar, gece maçı, kış.
+- **Tek saha, tek hedef.** Son tutama kadar her dönüm noktası kutlanır. Çim, stadyum, kayıp eşyalar, aletler ve başarımlar tek bir tamamlanma yüzdesinde toplanır.
+- **Gece ışığı.** Karanlıkta bir projektör sahayı tarar, altında kestiğin çim bir buçuk kat eder.
 - **İlerleme silinmez.** Oyun kendiliğinden tarayıcıya kaydedilir, sayfayı kapatıp açınca kaldığın yerden sürer. Başka cihaza geçmek için menüden kaydı indirip orada yükle.
 
 ## Kontroller
@@ -49,7 +50,7 @@ Türkçe ve İngilizce. Playable in English: the language follows your browser a
 | Sol tık (basılı tut) | RT | KES düğmesi | Kes (makineler yürüyünce kendisi biçer) |
 | Shift | LT | Çubuğu sonuna kadar it | Koş |
 | E | Y | Dükkân düğmesi | Dükkân |
-| F | A | Ekranda çıkan düğme | Otur, kalk, şut çek, kediyi sev, köstebek yuvasını düzelt |
+| F | A | Ekranda çıkan düğme | Otur, kalk, şut çek, köstebek yuvasını düzelt |
 | Q | LB, RB | Dükkân, Aletler | Alet değiştir |
 | V | Sağ çubuğa bas | Göz düğmesi | Araç kamerasını değiştir |
 | Esc | Menü düğmesi | ☰ | Menü, ayarlar, kayıt |
@@ -71,7 +72,7 @@ Kapak resmi dışında hazır model, doku ya da ses dosyası yoktur; hepsi kodla
 - **Bulutlar üç boyutludur.** Gökyüzü boyunca ışın yürütülür, her adımda yoğunluk toplanır; ışık `e^(-yoğunluk)` ile söner (Beer yasası).
 - **Eldiven bir uzaklık fonksiyonudur.** El, `f(p) < 0` içeride olacak şekilde kapsüllerin yumuşak birleşimiyle tarif edilir; yüzeyin normali `∇f`'dir. Bilek her karede kolu omza çeviren dönüşle bükülür.
 - **Müzik ve sesler hesaplanır.** Notalar kodda durur, çalgıların dalgası oyun açılırken üretilir. Çimin sesi art arda kopan yüzlerce ince sap, metalin sesi birbirine katı olmayan titreşimlerin toplamıdır.
-- **Ekonomi.** Aletin hızı da fiyatı da üstel büyür. `test/ekonomi.mjs` bütün sezonu saniye saniye benzetip aletlerin ne zaman alındığını ölçer.
+- **Ekonomi.** Aletin hızı da fiyatı da üstel büyür. `test/ekonomi.mjs` bütün oyunu saniye saniye benzetip aletlerin ne zaman alındığını ölçer.
 
 ## Geliştirme
 
