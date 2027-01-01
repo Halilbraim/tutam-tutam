@@ -38,6 +38,12 @@ float yakinGolge(vec3 w, float d) {
   vec3 b = (uMB * vec4(w, 1.)).xyz * .5 + .5; vec2 k = abs(b.xy - .5) * 2.; float m = max(k.x, k.y); if (m < 1.) g = min(g, mix(gHar(uGB, b - vec3(0., 0., .00012), vec2(1. / 30.), 239., d), 1., smoothstep(.85, 1., m))); return g;
 }`;
 
+/** Rüzgâr: sahayı dolaşan esinti dalgaları ve yaprağın kendi salınımı. goruntu.js aynı kodla önceki kareyi izler. */
+export const RUZGAR = /* glsl */`
+float esinti(vec2 p, float z) { return smoothstep(.25, 1., .5 + .5 * sin(p.x * .105 + p.y * .062 - z * .62 + 1.6 * sin(p.y * .083 - p.x * .031 + z * .17))); }
+vec2 ruzgar(vec2 p, float z) { float e = esinti(p, z); return vec2(.85, .5) * ((sin(p.x * .55 + p.y * .35 + z * 1.35) * .5 + sin(p.x * 2.1 - p.y * 1.7 + z * 2.7 + 1.) * .22) * (.13 + .13 * e) + .15 * e); }
+`;
+
 export const ORTAK_KOD = /* glsl */`
 precision highp float; precision highp int; precision highp usampler2D;
 uniform usampler2D uH; uniform sampler2D uK1, uK2;
@@ -81,12 +87,13 @@ float cizgiPay(vec2 p, vec2 f) {
 // Biçilmiş çim: biçilme yönü bakışla aynıysa açık, karşıysa koyu görünür (gerçek sahalardaki şeritler)
 // Farkın çoğu sabit bir ışık yönünden gelir: şeritler sahanın neresinden bakılırsa bakılsın düz ve seçilir kalır.
 vec3 kisaRenk(vec2 p, vec2 yon, float g) {
-  vec2 b = normalize(p - uGoz.xz + 1e-4) * .22 + vec2(.38, .92) * .78;
-  vec3 r = mix(uKisaA, uKisaB, gur(p * .9) * .6 + g * .4);
-  return r * (1. + .24 * dot(yon, b));
+  vec2 b = normalize(p - uGoz.xz + 1e-4) * .30 + vec2(.38, .92) * .70; float s = dot(yon, b), l = gur(p * .13 + 9.);
+  vec3 r = mix(uKisaA, uKisaB, gur(p * .9) * .30 + gur(p * 3.1 + 5.) * .25 + g * .45);
+  r *= mix(vec3(1.), vec3(1.20, 1.04, .78), smoothstep(.50, .88, l) * .55) * (.90 + .20 * gur(p * .37 + 2.)); // büyük, yumuşak ton lekeleri
+  return r * mix(vec3(.64, .71, .72), vec3(1.33, 1.25, 1.16), s * .5 + .5) * (1. - .16 * uIslak); // öne yatan yaprak ışığı yansıtır: açık ve soluk; karşıdan gelen koyu ve doygun
 }
 vec3 isik(vec3 r, float golgeli, float guc) { return r * (uOrtam + uGunesRenk * golgeli * guc); }
-vec3 sisle(vec3 r, float u) { return mix(uSis, r, exp(-u * uSisYog)); }
+${RUZGAR}vec3 sisle(vec3 r, float u) { return mix(uSis, r, exp(-u * uSisYog)); }
 bool nisanda(vec2 p) {
   if (uN.w < .5) return false;
   if (uN.w < 1.5) return distance(p, uN.xy) < uN.z;
@@ -132,44 +139,55 @@ void main() {
   vec2 p = (h + r.xy) * uHc - vec2(57.6, 36.);
   float t = aV.w, u = distance(uGoz, vec3(p.x, 0., p.y)), duz = smoothstep(uSik.w * .55, uSik.w * .95, us); // duz: uzakta yaprak tek üçgene döner
   float n = gur(p * .55), n2 = gur(p * .09 + 7.);
-  float boy = dik ? uBoy * (.55 + .6 * r2.x) * (.62 + .7 * n) : (.032 + .014 * r2.x) * (1. - smoothstep(uSik.w * .6, uSik.w * .97, us));
+  // Küme: çim tek tek değil, tutam tutam büyür. Aynı kümenin yaprakları birlikte yatar, boyları ve tonları yakındır. Sınırı yaprağın rastgele kayması bozar.
+  vec2 kq = p * 2.9 + (r.zw - .5) * .6, kc = floor(kq); vec4 kr = rast(kc + 11.3); vec2 kd = kq - kc - .2 - .6 * kr.xy;
+  float boy = dik ? uBoy * (.60 + .52 * r2.x) * (.66 + .56 * n) * (.74 + .50 * kr.z) * (1.06 - .35 * dot(kd, kd)) : (.030 + .018 * r2.x) * (1. - smoothstep(uSik.w * .6, uSik.w * .97, us));
   if (altin) boy = uBoy * (1.05 + .3 * r2.x);
   if (dik && kal < .995) boy *= mix(.26, .90, kal);
   float en = uSik.z * uk * smoothstep(0., .2, var_); if (!dik) en = min(en * 1.15, .02);
   float a = r.w * 6.2832; vec2 yan = vec2(cos(a), sin(a));
   vec2 kam = normalize(uGoz.xz - p + 1e-4);
   float don = .8 * smoothstep(1., 2., uk); if (dot(yan, vec2(-kam.y, kam.x)) < 0.) yan = -yan; yan = normalize(mix(yan, vec2(-kam.y, kam.x), don)); // uzaktaki yaprak yüzünü döner: ince kenarından görünüp titremez
-  vec2 egim = (r2.yz - .5) * boy * .75;
+  vec2 egim = (r2.yz - .5) * boy * .85; if (dik) egim += (kd * .8 + (kr.xw - .5) * 1.1) * boy * .62;
   // Tepeden bakılan yapraklar: dik dursalar bakış noktasından dışarı açılan bir yıldız gibi görünürdü. Gözün altında kümeler hâlinde yana yatarlar.
   float tepe = dik ? smoothstep(.50, .95, uGoz.y / max(u, .01)) * (1. - smoothstep(2.4, 3.6, u)) : 0.;
   if (dik) {
-    float dalga = sin(p.x * .55 + p.y * .35 + uZaman * 1.35) * .5 + sin(p.x * 2.1 - p.y * 1.7 + uZaman * 2.7 + r.x * 2.) * .22;
-    egim += vec2(.85, .5) * dalga * boy * .22;
+    egim += ruzgar(p, uZaman) * boy * (.8 + .4 * r.x);
     vec2 d = p - uOyuncu.xy; float m = length(d) + 1e-3, it = 1. - smoothstep(uOyuncu.w * .35, uOyuncu.w, m);
     egim += d / m * it * (1. - tepe) * boy * .8; boy *= 1. - .55 * it * (1. - tepe);
-    if (tepe > 0.) { float ya = .7 + (gur(p * .9 + 3.) - .5) * 2.4 + (r2.w - .5) * 3.4; egim = mix(egim, vec2(cos(ya), sin(ya)) * boy * (.45 + .75 * r2.y), tepe); boy *= 1. - (.30 + .3 * r2.z) * tepe; }
+    if (tepe > 0.) { float ya = .7 + (kr.w - .5) * 5. + (r2.w - .5) * 2.6; egim = mix(egim, vec2(cos(ya), sin(ya)) * boy * (.45 + .75 * r2.y), tepe); boy *= 1. - (.30 + .3 * r2.z) * tepe; }
   } else egim += yon * .022;
 #if LOD == 0
-  float ky = sign(aV.z) * mix(abs(aV.z) * (1. - t * .15), 1. - t, duz), kv = mix(t * t, t, duz), ren = mix(t * (.45 + .55 * t), t, duz);
+  float ky = sign(aV.z) * mix(abs(aV.z), 1. - t, duz), kv = mix(t * t, t, duz), ren = mix(t * (.45 + .55 * t), t, duz);
 #else
   float ky = aV.z, kv = t, ren = t;
 #endif
-  vec3 w = vec3(p.x, boy * t, p.y); w.xz += egim * kv + yan * ky * en;
-  vec3 renk; float gl = golge(p); if (uGV > .5 && u < 60.) gl *= mix(.12, 1., yaprakGolge(w, r.w));
+  float yat = min(length(egim) / boy, 1.3); // yatan yaprağın ucu alçalır: boyu uzamaz
+  vec3 w = vec3(p.x, boy * t * (1. - .30 * yat * t), p.y); w.xz += egim * kv + yan * ky * en;
+  float gl = golge(p); if (uGV > .5 && u < 60.) gl *= mix(.12, 1., yaprakGolge(w, r.w));
+  // Yaprağın yüzü: ortasından hafif katlıdır, iki yarısı ayrı ışık alır. Arkadan gelen güneş yapraktan geçer.
+  vec3 yn = vec3(yan.x, 0., yan.y), bak = normalize(uGoz - w), nr = cross(yn, normalize(vec3(egim.x * 2. * t, boy, egim.y * 2. * t))); if (dot(nr, bak) < 0.) nr = -nr;
+  nr = normalize(nr + yn * sign(aV.z) * .55 * (1. - duz) + vec3(0., .30, 0.)); float uzk = smoothstep(9., 34., u), nl = dot(nr, uGunes), gec = max(-nl, 0.);
+  float isi = mix(max(nl, 0.) * 1.15 + gec * .75 + .22, .70, uzk), parl = pow(max(dot(nr, normalize(uGunes + bak)), 0.), 22.) * t * gl * (1. - .75 * uzk) * (1. + 1.6 * uIslak);
+  vec3 renk;
   if (dik) {
-    vec3 uc = mix(uUc, uKuru, clamp(n2 * 1.25 - .3 + (r2.w - .5) * .55, 0., 1.));
-    renk = mix(uKok, uc, ren) * (.82 + .36 * r.w) * (1. - tepe * (.10 + .22 * r2.z));
-    renk = mix(renk, uKisaA * (.55 + .6 * t) * (.86 + .28 * r.w), kal < .995 ? .16 + .42 * (1. - kal) : 0.); // taze kesik uçlar açık renktir
+    float tepeY = uBoy * .74 * (kal < .995 ? mix(.26, .90, kal) : 1.), yk1 = clamp(w.y / tepeY, 0., 1.15), sy = smoothstep(1.3, 5., uk), ka = mix(mix(.20, .60, sy), 1., smoothstep(-.05, .85, yk1)), es = esinti(p, uZaman); // ka: dipler birbirini gölgeler
+    float ton = kr.w * .55 + r.w * .45, sar = clamp(n2 * 1.5 - .50 + (r2.w - .5) * .6 + (kr.z - .5) * .5, 0., 1.);
+    vec3 uc = mix(uUc * vec3(.60, .80, .58), uUc * vec3(1.06, 1.04, .94), ton); uc = mix(uc, uKuru, sar * .62); if (r2.w > .93) uc = uKuru * (.85 + .3 * r.w); // her otuz yapraktan biri kurumuştur
+    renk = mix(uKok * 1.3, uc, mix(smoothstep(0., .80, t) * .94, .48 + .42 * t, sy)) /* seyrek ve geniş uzak yaprağın dibi koyu benek yapmasın */ * (.84 + .32 * r.w); renk = mix(renk, uKuru * .92, smoothstep(.72, 1., t) * step(.62, r.z) * .55 * (1. - uzk)); // uçlardan sararma
+    renk *= 1. - tepe * .16 * r2.z;
+    renk = mix(renk, uKisaB * (.70 + .55 * t) * (.86 + .28 * r.w), kal < .995 ? .16 + .42 * (1. - kal) : 0.); // taze kesik uçlar açık renktir
     if (kal < .995) renk *= 1. + .20 * dot(yon, normalize(p - uGoz.xz + 1e-4) * .22 + vec2(.38, .92) * .78); // yarım kesilmişte de şerit seçilir
-    float ters = pow(max(dot(normalize(w - uGoz), uGunes), 0.), 5.) * t;
-    renk = isik(renk, gl, .5 + .6 * t + ters * 1.4);
-    if (altin) renk = mix(vec3(.5, .2, .0), vec3(1., .67, .02), t) * (.95 + .25 * sin(uZaman * 3.2 + h.x));
+    renk *= mix(vec3(1.), vec3(1.16, 1.10, .62), gec * (1. - uzk)) * (1. - .14 * uIslak); // içinden geçen ışık sarımsı yeşildir
+    float ters = pow(max(dot(-bak, uGunes), 0.), 5.) * t;
+    renk = renk * (uOrtam * (.30 + .74 * ka) + uGunesRenk * gl * ka * (isi * (1.30 + .30 * es) + ters * 1.2)) + uGunesRenk * parl * (.10 + .10 * es) * ka;
+    if (altin) renk = mix(vec3(.5, .2, .0), vec3(1., .67, .02), t) * (.95 + .25 * sin(uZaman * 3.2 + h.x)) * (.72 + .5 * isi) + uGunesRenk * parl * .5;
     if (nisanda((h + .5) * uHc - vec2(57.6, 36.))) renk = mix(renk, uNisR, .3 + .4 * t);
     if (uIz > 0.) renk = mix(renk, vec3(1., .55, .1), uIz * (.55 + .35 * sin(uZaman * 5.)) * t);
   } else {
-    renk = kisaRenk(p, yon, r.w) * (.74 + .42 * t);
-    renk = mix(renk, vec3(.93), smoothstep(.09, .06, cizgi(p)) * .9);
-    renk = isik(renk, gl, 1.);
+    renk = kisaRenk(p, yon, r.w) * mix(vec3(1.), mix(vec3(.80, .90, .78), vec3(1.26, 1.10, .84), r2.w), .75) * (.50 + .74 * t) * (.86 + .28 * r2.y); if (r.z > .965) renk = mix(renk, uKuru * .5, .5 * t);
+    renk = mix(renk, vec3(.80, .82, .76) * (.86 + .2 * r.w), smoothstep(.092, .058, cizgi(p) + (r2.z - .5) * .022) * (.45 + .50 * t)); // boya yaprağın ucunda durur, dipten yeşil görünür
+    renk = isik(renk, gl, mix(.62 + .62 * isi, 1., uzk)) + uGunesRenk * parl * .05;
   }
   vRenk = sisle(renk, u);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
@@ -194,13 +212,17 @@ void main() {
   float dik = float(v >> 7); vec2 yon = vec2(cos(y), sin(y));
   float o1 = smoothstep(3.5, 8., u), o2 = smoothstep(20., 38., u);
   dik = mix(mix(dik, k1.r, o1), k2.r, o2); yon = mix(mix(yon, k1.gb * 2. - 1., o1), k2.gb * 2. - 1., o2);
-  float ince = 1. - smoothstep(6., 22., u);
-  float g = mix(.5, gur(p * 46.) * .6 + rast1(floor(p * 130.)) * .4, ince);
-  vec3 kisa = kisaRenk(p, yon, g) * mix(1., .72 + .5 * g, ince);
-  kisa = mix(kisa, vec3(.93), cizgiPay(p, fwidth(p)) * .92);
+  float ince = 1. - smoothstep(6., 22., u), orta = 1. - smoothstep(26., 70., u);
+  vec2 yn = normalize(yon + 1e-4), q = vec2(dot(p, yn), dot(p, vec2(-yn.y, yn.x))); // yaprak izleri biçilme yönünde uzar
+  float iz = gur(q * vec2(34., 150.)) * .55 + gur(q * vec2(13., 52.) + 7.) * .45, ben = gur(p * 7.3) * .5 + gur(p * 17. + 4.) * .5, kab = gur(p * 17. + 4. + uGunes.xz * .45) - gur(p * 17. + 4.); // ben: avuç içi kadar öbekler, kab: onların güneşe dönük yanı
+  float g = mix(.5, mix(ben, iz, .55 * ince), max(ince, orta * .8));
+  vec3 kisa = kisaRenk(p, yon, g) * mix(1., .58 + .84 * g, max(ince, orta * .55)) * (1. + kab * .55 * orta);
+  kisa = mix(kisa, vec3(.052, .040, .020), smoothstep(.34, .10, iz) * .55 * ince); // seyrek yerde alttaki toprak
+  float cz = cizgiPay(p, fwidth(p)); kisa = mix(kisa, vec3(.80, .82, .76) * (.84 + .24 * g), cz * mix(.93, .70 + .28 * smoothstep(.15, .6, g), ince));
   kisa *= 1. - .4 * k1.r;
   float us = u * uYak, sey = smoothstep(uSik.y, uSik.y * 5., us), n2 = gur(p * .09 + 7.); // sey: yapraklar ne kadar seyrek
-  vec3 dip = mix(uKok * .8, mix(uKok, mix(uUc, uKuru, clamp(n2 * 1.25 - .3, 0., 1.)), .62) * (.80 + .40 * mix(gur(p * 7.) * .6 + gur(p * 19.) * .4, .5, smoothstep(30., 90., us))), sey);
+  float ob = gur(p * .55), es = esinti(p, uZaman), yk2 = smoothstep(30., 110., us); vec3 ot = mix(uUc * vec3(.84, .93, .77), uKuru, clamp(n2 * 1.5 - .50, 0., 1.) * .62);
+  vec3 dip = mix(uKok * .55, mix(uKok, ot, .66) * (.66 + .34 * ob + .34 * mix(gur(p * 2.9) * .5 + gur(p * 9.) * .5, .5, yk2 * .7)) * (.94 + .16 * es), sey);
   float gl = golge(p); if (uGV > .5 && u < 60.) gl *= mix(.12, 1., yakinGolge(vec3(p.x, .01, p.y), rast1(gl_FragCoord.xy + uKare * 7.)));
   vec3 renk = isik(mix(kisa, dip, smoothstep(.25, .75, dik)), gl, 1.);
   if (uN.w > .5 && uN.w < 1.5) { float h = abs(distance(p, uN.xy) - uN.z); renk = mix(renk, uNisR, (1. - smoothstep(.004, .012, h)) * .7); }

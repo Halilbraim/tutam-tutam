@@ -2,7 +2,7 @@
 // hareket izlenip üst üste toplanır, böylece ekran çözünürlüğünde kırılmasız görüntü çıkar (DLSS ve FSR 2 ile aynı düşünce).
 // Üstüne ortam kapanması, ışık taşması, güneş huzmesi, keskinleştirme ve ton eşleme gelir. Eldeki alet ayrı ve tam çözünürlükte çizilir.
 import * as THREE from 'three';
-import { ortak } from './cim.js';
+import { ortak, RUZGAR } from './cim.js';
 import { renkler } from './model.js';
 
 const V = 'out vec2 u; void main() { u = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -52,7 +52,7 @@ void main() {
 
 // ---- Biriktirme ve büyütme
 const BIRIK = BAS + `uniform sampler2D tRenk, tDer, tHiz, tEski; uniform vec2 uBoy, uCik, uKay; uniform mat4 uTers, uOnce; uniform float uSifir, uSimdi, uEskiZ, uCimBoy, uHrk, uSuz;
-vec2 ruz(vec3 p, float z) { return vec2(.85, .5) * (sin(p.x * .55 + p.z * .35 + z * 1.35) * .5 + sin(p.x * 2.1 - p.z * 1.7 + z * 2.7 + 1.) * .22) * .27 * p.y * p.y / uCimBoy; } // cim.js'teki dalganın aynısı
+${RUZGAR}vec2 ruz(vec3 p, float z) { return ruzgar(p.xz, z) * 1.25 * p.y * p.y / uCimBoy; }
 vec3 Y(vec3 c) { c /= 1. + max(c.r, max(c.g, c.b)); return vec3(dot(c, vec3(.25, .5, .25)), dot(c, vec3(.5, 0., -.5)), dot(c, vec3(-.25, .5, -.25))); }
 vec3 G(vec3 y) { float t = y.x - y.z; vec3 c = max(vec3(t + y.y, y.x + y.z, t - y.y), 0.); return c / max(1. - max(c.r, max(c.g, c.b)), .002); }
 vec4 eski(vec2 q) { // Catmull-Rom: geçmişi okurken bulanıklaşmasın

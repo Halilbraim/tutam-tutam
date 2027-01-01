@@ -25,8 +25,8 @@ export const TAKIMLAR = [
 const TRIBUN = [['ASLANLAR', 'ASLAN', 'HAYDİ ASLANLAR', 'ASLAN', 'YUVASI'], ['KANARYALAR', 'KANARYA', 'HAYDİ KANARYALAR', 'HAYDİ', 'KANARYA'], ['KARTALLAR', 'KARTAL', 'HAYDİ KARTALLAR', 'GÖKLER', 'BİZİM'], ['FIRTINA', 'FIRTINA', 'HAYDİ FIRTINA', 'FIRTINA', 'GELİYOR'], ['TİMSAHLAR', 'TİMSAH', 'HAYDİ TİMSAHLAR', 'DİŞE', 'DİŞ'], ['BOĞALAR', 'BOĞA', 'HAYDİ BOĞALAR', 'BOĞA', 'GÜCÜ']].map(l => l.map(y => cev(y)));
 const R = (a, b = 1, c = 1) => new THREE.Color(a, b, c);
 export const DONEM = {
-  gunduz: { gunes: [0.45, 0.62, -0.35], isik: R(1.12, 1.03, 0.86), ortam: R(0.5, 0.57, 0.66), sis: 0xc3dbe8, yog: 0.0021, golge: 0.55, tepe: 0x2f7fc4, ufuk: 0xc7e0ec, gun: 0xfff3cf, kok: 0x16290d, uc: 0x8fae3c, kuru: 0xc9b65c, kisaA: 0x38752a, kisaB: 0x4b9035, dir: 2.7, hem: 1.7 },
-  gece: { gunes: [0.2, 0.9, -0.25], isik: R(0.95, 1.02, 1.1), ortam: R(0.3, 0.36, 0.5), sis: 0x0e1626, yog: 0.0032, golge: 0.12, tepe: 0x050a18, ufuk: 0x18243d, gun: 0x9fb2d8, kok: 0x0b1a0c, uc: 0x7aa345, kuru: 0xa3ab5c, kisaA: 0x35852f, kisaB: 0x4aa03c, dir: 2.0, hem: 0.9 },
+  gunduz: { gunes: [0.45, 0.62, -0.35], isik: R(1.12, 1.03, 0.86), ortam: R(0.5, 0.57, 0.66), sis: 0xc3dbe8, yog: 0.0021, golge: 0.55, tepe: 0x2f7fc4, ufuk: 0xc7e0ec, gun: 0xfff3cf, kok: 0x1f2c11, uc: 0x8fa647, kuru: 0xc2b06c, kisaA: 0x40642b, kisaB: 0x648841, dir: 2.7, hem: 1.7 },
+  gece: { gunes: [0.2, 0.9, -0.25], isik: R(0.95, 1.02, 1.1), ortam: R(0.3, 0.36, 0.5), sis: 0x0e1626, yog: 0.0032, golge: 0.12, tepe: 0x050a18, ufuk: 0x18243d, gun: 0x9fb2d8, kok: 0x0f1b0d, uc: 0x789549, kuru: 0xa0a060, kisaA: 0x386a30, kisaB: 0x548a42, dir: 2.0, hem: 0.9 },
 };
 
 /** Bir günün süresi (sn) */

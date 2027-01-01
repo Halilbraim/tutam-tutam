@@ -39,7 +39,7 @@ Durum: `[x]` bitti, `[~]` sürüyor, `[ ]` bekliyor. Fotoğraflar `C:\Projeler\t
 - [x] 27. Ses ayarları, yeni kırpma sesleri (Halil dinlemeden oyuna girmez)
 
 ## E) Görünüş
-- [ ] 28. Çimin görüntüsü
+- [x] 28. Çimin görüntüsü
 - [ ] 29. Stadyumun ayrıntısı
 - [ ] 30. En alttaki koltukların rengi (foto 181814)
 - [ ] 31. Bütün grafikler
