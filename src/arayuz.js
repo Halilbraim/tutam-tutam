@@ -28,9 +28,13 @@ const VURGU = ['#f8b70a', '#f4cb2b', '#eceae2', '#7cc6ea', '#eceae2', '#eceae2']
 /** Ayarların altında yazan kısa açıklamalar */
 const ACIKLA = {
   takim: 'Stadyum, forman ve menüler bu renklere boyanır.', kesAc: 'Bir kez basınca kesmeye başlar, yeniden basınca durur.', sallanma: 'Baş dönmesi yapıyorsa kapat.', arayuz: 'Para, hedef ve torba kartlarının boyu.',
-  gor: 'Otomatik, ekran kartını ölçüp uygun olanı seçer.', olcek: 'Oyunu daha düşük çözünürlükte çizip büyütür, kare hızı artar.', fov: 'Büyüdükçe daha geniş bir alan görürsün.', sinir: 'Dizüstünde ısınmayı ve pil tüketimini azaltır.', kare: 'Saniyedeki kare sayısını sol altta gösterir.', ters: 'Fareyi yukarı itince aşağı bakarsın.', titre: 'Keserken ve gol atınca kol titrer.',
+  gor: 'Otomatik, ekran kartını ölçüp uygun olanı seçer.', olcek: 'Oyunu daha düşük çözünürlükte çizip büyütür, kare hızı artar.', fov: 'Büyüdükçe daha geniş bir alan görürsün.', kare: 'Ayrıntılı seçilirse ekran kartının süresini ve çizim çözünürlüğünü de yazar.', kosAc: 'Koşma tuşuna bir kez basınca koşar, durunca yürümeye döner.', ipucu: 'İlk oyunda ne yapacağını söyleyen kısa yazılar.', cimS: 'Çim ne kadar sıksa ekran kartı o kadar yorulur.', golge: 'Gölgelerin keskinliği.', ao: 'Çim diplerine ve köşelere yumuşak gölge koyar.', parlama: 'Güneşin ve ışıkların çevresindeki parıltı.', nisanR: 'Kesilecek çimin üstüne düşen renk.', ters: 'Fareyi yukarı itince aşağı bakarsın.', titre: 'Keserken ve gol atınca kol titrer.',
 };
 const AYAR_SAYFA = { oyun: 'Oyun', ses: 'Ses', goruntu: 'Görüntü', kontrol: 'Kontroller', kayit: 'Kayıt' };
+/** Varsayılana dönünce silinen ayarlar ve boş kalamayanların ilk değeri */
+const SIFIR = { goruntu: ['gor', 'olcek', 'cimS', 'golge', 'ao', 'parlama', 'sinir', 'kare', 'fov', 'parlak', 'canli', 'kesk', 'nisanR', 'bas'], ses: [] };
+export const AYAR_ILK = { ses: 0.7, muzik: 0.6, efekt: 1, duyar: 1, kolDuyar: 1, fov: 72, arayuz: 1, gor: 'oto', takim: 0 };
+const tamMi = () => !!document.fullscreenElement || (!!window.MASA && innerHeight >= screen.height - 1);
 const kadar = (a, b, adim) => Array.from({ length: Math.round((b - a) / adim) + 1 }, (_, i) => +(a + i * adim).toFixed(2));
 /** Oyunun ortasında dil değişince sayfa yenilenir; bu işaret oyuncuyu başlığa değil mola menüsüne döndürür */
 export const DIL_DONUS = 'tutam-tutam-dil-donus';
@@ -43,6 +47,7 @@ export class Arayuz {
     this.e.hedef.addEventListener('click', () => { if (G.kip !== 'oyun') return; if (!G.kol?.var) this.e.hedef.blur(); G.panelAc(hedefler(G.D)[G.D.hedef]?.sekme || 'saha'); });
     this.e.sekmeler.addEventListener('scroll', () => this.sekmeTasma(), { passive: true });
     this.e.menu.addEventListener('input', e => { if (e.target.type === 'range') this.kaydirac(e.target); });
+    for (const o of ['resize', 'fullscreenchange']) addEventListener(o, () => { if (G.kip === 'menu' && this.ayarS === 'goruntu') this.menu(); });
   }
   yaz(id, v) { const e = this.e[id]; if (e._v !== v) { e._v = v; e.textContent = v; } }
   olcek(id, v) { const e = this.e[id]; v = Math.round(v * 400) / 400; if (e._s !== v) { e._s = v; e.style.transform = `scaleX(${v})`; } }
@@ -63,7 +68,7 @@ export class Arayuz {
       yuk: () => { if (!G.yukAl(no)) return s.olmaz(); this.panel(); }, kupa: () => { if (!G.kupaAl(no)) return s.olmaz(); this.panel(); },
       etki: () => G.etkiYap(), gez: () => G.don(), sahaAc: () => G.panelAc('saha'),
       disari: () => G.disariVer(), iceri: () => $('#dosya').click(), sil: () => emin(t('Emin misin? Bütün ilerleme silinir'), () => G.sil()),
-      tam: () => { if (window.MASA?.tamEkran) return window.MASA.tamEkran(); if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); },
+      ayarSifirla: () => { for (const k of SIFIR[no]) delete G.ayar[k]; Object.assign(G.ayar, Object.fromEntries(Object.entries(AYAR_ILK).filter(([k]) => SIFIR[no].includes(k)))); if (no === 'goruntu') { G.kademe = -1; G.otoSec(); } G.goruntu(); G.sesAyar(); G.ayarYaz(); s.tik(); this.menu(); }, 
       fotoAc: () => G.foto.ac(), fotoCek: () => G.foto.cek(), fotoKapat: () => G.foto.kapat(), anaMenu: () => { G.yaz(); G.kapali = true; location.reload(); },
       cik: () => { G.yaz(); window.MASA?.cik(); }, burada: () => location.reload(),
       ayarla: () => this.ayarla(b.closest('[data-ayar]').dataset.ayar, +no), tusAta: () => this.tusAta(no, b), tusSifirla: () => { delete G.ayar.tus; G.ayarYaz(); s.tik(); this.menu(); this.tusYaz(); },
@@ -109,7 +114,7 @@ export class Arayuz {
     this.et = (this.et || 0) - d; if (this.et <= 0) { this.et = 0.08; const q = G.kip === 'oyun' ? G.etkiBul() : null, b = this.e.etki; if (b.hidden !== !q) b.hidden = !q; if (q && this._et !== q.ad) b.lastChild.textContent = this._et = q.ad; }
     // yön oku: torba doluysa alım makinesi, son yüzdelerde en yakın çim
     const y = G.yonHedef(); this.e.ok.classList.toggle('acik', !!y); if (y) { const o = G.oyuncu, a = Math.atan2(y.x - o.x, -(y.z - o.z)) + o.yon; this.e.ok.firstChild.style.transform = `rotate(${a}rad)`; const m = `${y.ad} · ${Math.round(Math.hypot(y.x - o.x, y.z - o.z))} m`; if (this._ok !== m) this.e.ok.lastChild.textContent = this._ok = m; }
-    if (G.ayar.kare) { this.ks = (this.ks || 0) + 1; const n = performance.now(); if (n - (this.kt || 0) > 500) { this.yaz('kare', Math.round(this.ks * 1000 / (n - (this.kt || 0))) + ' FPS'); this.ks = 0; this.kt = n; } } const kg = !G.ayar.kare; if (this.e.kare.hidden !== kg) this.e.kare.hidden = kg;
+    if (G.ayar.kare) { this.ks = (this.ks || 0) + 1; const n = performance.now(); if (n - (this.kt || 0) > 500) { const ss = this.ks * 1000 / (n - (this.kt || 0)), hc = G.goruntuH?.tS && G.fx ? G.goruntuH.tS : G.r.domElement; this.yaz('kare', Math.round(ss) + ' FPS' + (G.ayar.kare === 'ayrinti' ? ` · ${E.ond(1000 / Math.max(1, ss), 1)} ms${G.kartMs ? ` · GPU ${E.ond(G.kartMs, 1)} ms` : ''} · ${hc.width}×${hc.height}` : '')); this.ks = 0; this.kt = n; } } const kg = !G.ayar.kare; if (this.e.kare.hidden !== kg) this.e.kare.hidden = kg;
     if (this.t > 0.35) { this.t = 0; this.harita(); $('#ust-sag [data-is=dukkan]').classList.toggle('isik', D.sahip + 1 < E.ALETLER.length && D.para >= E.aletFiyat(D, D.sahip + 1)); if (G.kip === 'panel') this.panelHafif(); }
   }
   harita() {
@@ -184,34 +189,44 @@ export class Arayuz {
   // ---- Ayarlar
   /** Seçmeli ayarlar: [ad, değerler, şimdiki, uygula] */
   secmeli() {
-    const { G } = this, a = G.ayar, ac = [[false, t('Kapalı')], [true, t('Açık')]], yz = n => (EN ? `${Math.round(n * 100)}%` : `%${Math.round(n * 100)}`), don = (k, v) => { a[k] = v; };
+    const { G } = this, a = G.ayar, ac = [[false, t('Kapalı')], [true, t('Açık')]], yz = n => (EN ? `${Math.round(n * 100)}%` : `%${Math.round(n * 100)}`), don = (k, v) => { a[k] = v; }, oto = ['oto', t('Otomatik')], gr = k => v => { don(k, v); G.goruntu(); };
     return {
       dil: ['Dil / Language', [['tr', 'Türkçe'], ['en', 'English']], DIL, v => { a.dil = v; G.ayarYaz(); if (G.basladi) { G.yaz(); try { sessionStorage.setItem(DIL_DONUS, '1'); } catch { /* başlık ekranına döner */ } } G.kapali = true; location.reload(); }],
       takim: ['Takım', TAKIMLAR.map((q, i) => [i, q.ad]), a.takim, v => { this.takimSec(v); this.takimYaz(); }],
       kesAc: ['Basılı tutmadan kes', ac, !!a.kesAc, v => { don('kesAc', v); G.girdi.birak(); }], sallanma: ['Yürürken kamera sallansın', ac, a.sallanma !== false, v => don('sallanma', v)],
       aracKam: ['Araç kamerası', [['dis', t('Dışarıdan')], ['ic', t('Sürücü gözünden')]], a.aracKam || 'dis', v => don('aracKam', v)],
       arayuz: ['Gösterge boyu', kadar(0.8, 1.4, 0.1).map(n => [n, yz(n)]), a.arayuz, v => { don('arayuz', v); this.boyla(); }],
-      gor: ['Görüntü kalitesi', [['oto', t('Otomatik')], ['0', 'Ultra'], ['1', t('Yüksek')], ['3', t('Orta')], ['5', t('Düşük')]], a.gor, v => { don('gor', v); if (v === 'oto') G.otoSec(); G.goruntu(); }],
+      gor: ['Görüntü kalitesi', [['oto', t('Otomatik') + (G.tel || a.gor !== 'oto' ? '' : ` (${t(['Ultra', 'Yüksek', 'Yüksek', 'Orta', 'Orta', 'Düşük', 'Düşük'][G.kademe])})`)], ['0', 'Ultra'], ['1', t('Yüksek')], ['3', t('Orta')], ['5', t('Düşük')]], a.gor, v => { don('gor', v); if (v === 'oto') G.otoSec(); G.goruntu(); }],
       olcek: ['Akıllı ölçekleme', [['oto', t('Otomatik')], ['tam', t('Kapalı')], ['kalite', t('Kalite')], ['denge', t('Dengeli')], ['hiz', t('Performans')]], a.olcek || 'oto', v => { don('olcek', v); G.goruntu(); }],
-      fov: ['Görüş açısı', kadar(60, 100, 4).map(n => [n, n + '°']), a.fov, v => don('fov', v)], sinir: ['Kare sınırı', [[0, t('Sınırsız')], [60, '60'], [30, '30']], a.sinir || 0, v => { don('sinir', v); G._sinirli = false; G._ks = []; }], kare: ['Kare sayacı', ac, !!a.kare, v => don('kare', v)],
+      fov: ['Görüş açısı', kadar(60, 100, 4).map(n => [n, n + '°']), a.fov, v => don('fov', v)], sinir: ['Kare sınırı', [[0, t('Sınırsız')], ...[30, 60, 90, 120, 144, 165, 240].map(n => [n, '' + n])], a.sinir || 0, v => { don('sinir', v); G._sinirli = false; G._ks = []; }, { ac: G.hz ? t('Dizüstünde ısınmayı azaltır. Ekranın saniyede en çok {} kare gösterir.', G.hz) : t('Dizüstünde ısınmayı azaltır.') }], kare: ['Kare sayacı', [...ac, ['ayrinti', t('Ayrıntılı')]], a.kare || false, v => don('kare', v)],
+      pencere: ['Pencere', [[true, t('Tam ekran')], [false, t('Pencerede')]], tamMi(), () => this.tamEkran()],
+      cimS: ['Çim sıklığı', [oto, ['az', t('Az')], ['orta', t('Orta')], ['sik', t('Sık')], ['ultra', 'Ultra']], a.cimS || 'oto', gr('cimS')], golge: ['Gölgeler', [oto, ['dusuk', t('Düşük')], ['orta', t('Orta')], ['yuksek', t('Yüksek')]], a.golge || 'oto', gr('golge')],
+      ao: ['Ortam gölgesi', ac, a.ao !== false, gr('ao'), { yok: G.fx < 2 }], parlama: ['Işık parlaması', ac, a.parlama !== false, gr('parlama'), { yok: !G.fx }],
+      parlak: ['Parlaklık', kadar(0.7, 1.4, 0.1).map(n => [n, yz(n)]), a.parlak ?? 1, gr('parlak')], canli: ['Renk canlılığı', kadar(0.6, 1.4, 0.1).map(n => [n, yz(n)]), a.canli ?? 1, gr('canli'), { yok: !G.fx }], kesk: ['Keskinlik', kadar(0, 1.5, 0.25).map(n => [n, yz(n)]), a.kesk ?? 1, gr('kesk'), { yok: !G.fx }],
+      nisanR: ['Kesim işareti', [['sari', t('Sarı')], ['beyaz', t('Beyaz')], ['mavi', t('Mavi')], ['pembe', t('Pembe')]], a.nisanR || 'sari', gr('nisanR')],
+      kosAc: ['Basılı tutmadan koş', ac, !!a.kosAc, v => { don('kosAc', v); G.girdi.birak(); }], ipucu: ['İpuçları', ac, a.ipucu !== false, v => don('ipucu', v)],
       ters: ['Dikey bakışı ters çevir', ac, !!a.ters, v => don('ters', v)], titre: ['Oyun kolu titreşimi', ac, a.titre !== false, v => { don('titre', v); G.kol.titre(0.6, 150); }],
     };
   }
-  ayarla(ad, yon) { const s = this.secmeli()[ad]; if (!s) return; const l = s[1], i = l.findIndex(([v]) => String(v) === String(s[2])); s[3](l[(Math.max(0, i) + yon + l.length) % l.length][0]); this.G.ayarYaz(); this.G.ses.tik(); this.menu(); }
+  /** Tam ekran: masaüstünde pencereyi kabuk büyütür */
+  tamEkran() { if (window.MASA?.tamEkran) return window.MASA.tamEkran(); if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
+  ayarla(ad, yon) { const s = this.secmeli()[ad]; if (!s || s[4]?.yok) return; const l = s[1], i = l.findIndex(([v]) => String(v) === String(s[2])); s[3](l[(Math.max(0, i) + yon + l.length) % l.length][0]); this.G.ayarYaz(); this.G.ses.tik(); this.menu(); }
   kaydirac(e) { const { G } = this, a = G.ayar, k = e.id.slice(2), v = +e.value; a[k] = v; if (['ses', 'muzik', 'efekt'].includes(k)) { G.ses.ac(); G.sesAyar(); if (k !== 'muzik' && performance.now() - (this._ts || 0) > 140) { this._ts = performance.now(); G.ses.tik(); } } else if (k === 'duyar') G.girdi.duyar = v; e.nextElementSibling.textContent = this.kYaz(k, v); G.ayarYaz(); }
   kYaz(k, v) { return ['ses', 'muzik', 'efekt'].includes(k) ? (EN ? `${Math.round(v * 100)}%` : `%${Math.round(v * 100)}`) : '×' + E.ond(v, 1); }
   tusAta(is, b) { const { G } = this; b.classList.add('bekler'); b.lastElementChild.textContent = t('Bir tuşa bas'); G.girdi.bekleyen = kod => { if (kod !== 'Escape') G.girdi.ata(is, kod === 'Backspace' && is === 'kes' ? '' : kod); G.ses.tik(); this.menu(); this.tusYaz(); }; }
   menu() {
-    const { G } = this, odak = G.kol?.tut(), a = G.ayar, S = this.secmeli(), sec = ad => { const [y, l, v] = S[ad]; return `<div class="satir2" data-ayar="${ad}" tabindex="0" role="group" aria-label="${t(y)}"><span>${t(y)}${ACIKLA[ad] ? `<small>${t(ACIKLA[ad])}</small>` : ''}</span><span class="secim"><button type="button" tabindex="-1" data-is="ayarla" data-no="-1" aria-label="${t('Önceki')}">${simge('sol')}</button><b>${(l.find(([q]) => String(q) === String(v)) || l[0])[1]}</b><button type="button" tabindex="-1" data-is="ayarla" data-no="1" aria-label="${t('Sonraki')}">${simge('sag')}</button></span></div>`; };
+    const { G } = this, odak = G.kol?.tut(), a = G.ayar, S = this.secmeli(), sec = ad => { const [y, l, v, , ek] = S[ad], ck = ek?.ac || (ACIKLA[ad] && t(ACIKLA[ad])); return `<div class="satir2${ek?.yok ? ' yok' : ''}" data-ayar="${ad}" tabindex="0" role="group" aria-label="${t(y)}"><span>${t(y)}${ck ? `<small>${ck}</small>` : ''}</span><span class="secim"><button type="button" tabindex="-1" data-is="ayarla" data-no="-1" aria-label="${t('Önceki')}">${simge('sol')}</button><b>${ek?.yok ? t('Bu kalitede yok') : (l.find(([q]) => String(q) === String(v)) || l[0])[1]}</b><button type="button" tabindex="-1" data-is="ayarla" data-no="1" aria-label="${t('Sonraki')}">${simge('sag')}</button></span></div>`; };
     const kay = (id, ad, ust, alt = 0, adim = 0.05) => `<label class="satir2"><span>${t(ad)}</span><span class="kay"><input type="range" id="a-${id}" min="${alt}" max="${ust}" step="${adim}" value="${a[id]}"><b>${this.kYaz(id, a[id])}</b></span></label>`;
+    const sifirla = k => `<div class="dugmeler"><button type="button" class="sade" data-is="ayarSifirla" data-no="${k}">${t('Varsayılana dön')}</button></div>`;
     const sayfa = {
-      oyun: () => sec('dil') + sec('takim') + sec('kesAc') + sec('aracKam') + sec('sallanma') + sec('arayuz'), ses: () => kay('ses', 'Ana ses', 1) + kay('muzik', 'Müzik', 1) + kay('efekt', 'Efektler', 1),
-      goruntu: () => sec('gor') + (G.goruntuH ? sec('olcek') : '') + sec('fov') + sec('sinir') + sec('kare') + (G.tumlesik?.() && !window.MASA ? `<p class="not">${t('Oyun şu an işlemcinin içindeki ekran kartını kullanıyor. Bilgisayarında ayrı ekran kartı varsa Windows Ayarlar, Sistem, Ekran, Grafik bölümünde tarayıcını “Yüksek performans” yap, sonra tarayıcıyı yeniden aç.')}</p>` : '') + `<div class="dugmeler"><button type="button" class="sade" data-is="tam">${t('Tam ekran')}</button></div>`,
+      oyun: () => sec('dil') + sec('takim') + sec('kesAc') + sec('kosAc') + sec('aracKam') + sec('sallanma') + sec('arayuz') + sec('ipucu'), ses: () => kay('ses', 'Ana ses', 1) + kay('muzik', 'Müzik', 1) + kay('efekt', 'Efektler', 1),
+      goruntu: () => `<h3>${t('Kalite')}</h3>` + sec('gor') + (G.goruntuH ? sec('olcek') : '') + sec('cimS') + (G.tel ? '' : sec('golge')) + (G.goruntuH ? sec('ao') + sec('parlama') : '') + `<h3>${t('Ekran')}</h3>` + (window.MASA || document.fullscreenEnabled ? sec('pencere') : '') + sec('sinir') + sec('kare') + sec('fov') + `<h3>${t('Renk')}</h3>` + sec('parlak') + (G.goruntuH ? sec('canli') + sec('kesk') : '') + sec('nisanR') + (G.tumlesik?.() && !window.MASA ? `<p class="not">${t('Oyun şu an işlemcinin içindeki ekran kartını kullanıyor. Bilgisayarında ayrı ekran kartı varsa Windows Ayarlar, Sistem, Ekran, Grafik bölümünde tarayıcını “Yüksek performans” yap, sonra tarayıcıyı yeniden aç.')}</p>` : '') + sifirla('goruntu'),
       kontrol: () => kay('duyar', 'Fare hızı', 2.5, 0.3, 0.1) + kay('kolDuyar', 'Oyun kolu bakış hızı', 2.5, 0.3, 0.1) + sec('ters') + sec('titre') + `<div class="tuslar">${Object.keys(ISLER).map(i => `<button type="button" data-is="tusAta" data-no="${i}"><span>${t(ISLER[i][0])}</span><kbd>${kis(G.girdi.atanan(i))}</kbd></button>`).join('')}</div><div class="dugmeler tus-baslik"><button type="button" class="sade" data-is="tusSifirla">${t('Tuşları sıfırla')}</button></div><h3>${t('Oyun kolu')}</h3><div class="kollar">${[['L', 'Yürü'], ['R', 'Bak'], ['RT', 'Kes'], ['LT', 'Koş'], ['A', 'Otur, şut çek, sev'], ['Y', 'Dükkân'], ['LB RB', 'Alet değiştir'], ['R3', 'Araç kamerası'], ['≡', 'Menü']].map(([k, y]) => `<div>${t(y)}<kbd>${k}</kbd></div>`).join('')}</div>`,
       kayit: () => `<p class="not">${t(window.MASA ? 'Oyun kendiliğinden kaydedilir. Kaydın bir kopyasını dosya olarak alabilir ya da dosyadan geri yükleyebilirsin.' : 'Oyun kendiliğinden bu tarayıcıya kaydedilir. Başka bir cihazda sürdürmek için kaydı indir, orada yükle.')}</p><div class="dugmeler"><button type="button" class="sade" data-is="disari">${t('Kaydı indir')}</button><button type="button" class="sade" data-is="iceri">${t('Kayıt yükle')}</button><button type="button" class="tehlike" data-is="sil">${t('Baştan başla')}</button></div><input type="file" id="dosya" accept=".tutam,.txt" hidden>`,
     };
+    const ky = this._ays === this.ayarS ? $('#ayar-ic')?.scrollTop || 0 : 0; this._ays = this.ayarS; /* ayar değişince sayfa başa sarmasın */
     this.e.menu.innerHTML = `<h2>${t(G.basladi ? 'Mola' : 'Ayarlar')}</h2><button type="button" class="ana egik" data-is="devam">${t(G.basladi ? 'Oyuna dön' : 'Geri')}</button><nav>${Object.keys(AYAR_SAYFA).map(k => `<button type="button" data-is="ayarSekme" data-no="${k}" class="egik${k === this.ayarS ? ' secili' : ''}">${t(AYAR_SAYFA[k])}</button>`).join('')}${G.basladi ? `<button type="button" class="alta" data-is="fotoAc">${t('Fotoğraf modu')}</button><button type="button" class="alta" data-is="anaMenu">${t('Ana menü')}</button>` : ''}${window.MASA && G.basladi ? `<button type="button" class="alta cik" data-is="cik">${t('Oyundan çık')}</button>` : ''}</nav><div id="ayar-ic">${sayfa[this.ayarS]()}</div>`;
-    $('#dosya')?.addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; const m = await f.text(); e.target.value = ''; G.iceriAl(m); }); if (odak || G.kol?.var) G.kol.ilk();
+    if (ky) $('#ayar-ic').scrollTop = ky; $('#dosya')?.addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; const m = await f.text(); e.target.value = ''; G.iceriAl(m); }); if (odak || G.kol?.var) G.kol.ilk();
   }
 
   /** Genel tamamlanma: iri yüzde ve beş parçası */

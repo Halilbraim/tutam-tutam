@@ -15,7 +15,7 @@ export class Girdi {
       G.kol?.cihaz(false);
       if (this.bekleyen) { e.preventDefault(); e.stopPropagation(); const b = this.bekleyen; this.bekleyen = null; b(e.code); return; } if (e.code === 'Tab' && ['oyun', 'panel'].includes(G.kip)) e.preventDefault(); if (e.code.startsWith('Arrow') && ['baslik', 'panel', 'menu', 'son'].includes(G.kip) && !G.kapali && !(document.activeElement?.type === 'range' && /Left|Right/.test(e.code))) { e.preventDefault(); G.kol.git(...{ ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code]); return; } // dükkân tuşu: odağı düğmelere kaydırmasın
       if (e.repeat) { if (e.code === 'Space') e.preventDefault(); return; }
-      this.tus[e.code] = 1; if (this.isi(e.code) === 'kes' && BAKAR(G.kip)) this.kesBas(); if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && BAKAR(G.kip)) e.preventDefault();
+      this.tus[e.code] = 1; if (BAKAR(G.kip)) { const is = this.isi(e.code); if (is === 'kes') this.kesBas(); else if (is === 'kos' && G.ayar.kosAc) this.kosT = !this.kosT; } if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code) && BAKAR(G.kip)) e.preventDefault();
       if (e.code === 'Escape' && e.timeStamp - this.dustu < 450) return; // bu Esc'i tarayıcı kilidi açmaya kullandı, menü zaten açıldı
       G.tusBas(e.code); if (e.code !== 'Escape' && BAKAR(G.kip)) this.kilitle();
     });
@@ -48,7 +48,7 @@ export class Girdi {
   /** "Basılı tutmadan kes" açıkken her basış kesmeyi açar ya da kapatır */
   kesBas() { if (this.G.ayar.kesAc) this.kesT = !this.kesT; }
 
-  birak() { this.tus = {}; this.kesT = false; this.fareD = this.kesD = false; this.cubuk = this.bakan = this.kesP = null; this.cEl?.classList.remove('acik'); document.getElementById('kes')?.classList.remove('basili'); }
+  birak() { this.tus = {}; this.kesT = this.kosT = false; this.fareD = this.kesD = false; this.cubuk = this.bakan = this.kesP = null; this.cEl?.classList.remove('acik'); document.getElementById('kes')?.classList.remove('basili'); }
   /** Oyuna dönüş: tarayıcı Esc'ten sonra kilidi kısa süre reddeder, o yüzden istek bir süre yinelenir. Bu arada fare kilitsiz de bakışı çevirir. */
   don() { this.birak(); if (this.dokun) return; this.istek = performance.now() + 2500; this.kilitle(); }
   /** Esc hâlâ basılıyken kilit istenmez: basılı tuşun yinelenmesi yeni kilidi hemen açar, menü ikinci kez gelirdi */
@@ -86,7 +86,7 @@ export class Girdi {
     const b = k => (this.basili(k) ? 1 : 0), j = this.cubuk, q = this.G.kol;
     this.x = b('sag') - b('sol') + (j ? this.jx || 0 : 0) + (q?.x || 0); this.y = b('ileri') - b('geri') + (j ? this.jy || 0 : 0) + (q?.y || 0);
     const u = Math.hypot(this.x, this.y); if (u > 1) { this.x /= u; this.y /= u; }
-    this.kos = !!b('kos') || !!q?.kos || (j && Math.hypot(this.jx || 0, this.jy || 0) > 0.96);
+    if (!u) this.kosT = false; this.kos = (this.G.ayar.kosAc ? !!this.kosT : !!b('kos')) || !!q?.kos || (j && Math.hypot(this.jx || 0, this.jy || 0) > 0.96);
     this.kes = this.G.ayar.kesAc ? !!this.kesT : !!(this.fareD || this.kesD || q?.kes || b('kes'));
   }
 }

@@ -13,7 +13,7 @@ const ADIM = [
 export class Ipucu {
   constructor(G) { this.G = G; this.e = document.getElementById('ipucu'); }
   guncelle(d) {
-    const { G } = this, D = G.D; if (G.kip !== 'oyun' || G.test) { this.goster(null); return; } if (D.ipucu >= ADIM.length) return this.goster(null);
+    const { G } = this, D = G.D; if (G.kip !== 'oyun' || G.test || G.ayar.ipucu === false) { this.goster(null); return; } if (D.ipucu >= ADIM.length) return this.goster(null);
     if (D.ipucu < 3 && G.saha.oran > 0.001) D.ipucu = ADIM.length; const a = ADIM[D.ipucu]; if (!a || !a.bak(G)) return this.goster(null); const i = this.i?.no === D.ipucu ? this.i : (this.i = { no: D.ipucu, sn: 0, x: G.oyuncu.x, z: G.oyuncu.z }); i.sn += d; if (a.bitti(G, i)) { D.ipucu++; if (i.sn > 0.3) G.ses.tik(0.14); return this.goster(null); } this.goster(a.yaz(G));
   }
   goster(m) { const k = m ? m.join('|') : ''; if (this.k === k) return; this.k = k; this.e.hidden = !m; if (m) this.e.innerHTML = `${m[0] ? `<kbd>${m[0]}</kbd>` : ''}<span>${m[1]}</span>`; }

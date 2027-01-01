@@ -16,7 +16,7 @@ export const ortak = {
   uBoy: { value: 0.36 }, uIz: { value: 0 }, uBulut: { value: 0 }, uIslak: { value: 0 },
   // yakın gölge haritaları (goruntu.js): A duran eşyalar, B hareket edenler; uGV 0 ise kapalı
   uGA: { value: null }, uGB: { value: null }, uMA: { value: new THREE.Matrix4() }, uMB: { value: new THREE.Matrix4() }, uGV: { value: 0 }, uKare: { value: 0 }, uDetay: { value: null },
-  uN: { value: new THREE.Vector4(0, 0, 0, 0) }, uN2: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uN: { value: new THREE.Vector4(0, 0, 0, 0) }, uN2: { value: new THREE.Vector4(0, 0, 0, 0) }, uNisR: { value: new THREE.Color(1, 0.93, 0.45) },
 };
 
 /** Yakın gölge: gölgeyi yapan şey uzaklaştıkça kenarı yumuşar. d: 0-1 arası gürültü */
@@ -43,7 +43,7 @@ precision highp float; precision highp int; precision highp usampler2D;
 uniform usampler2D uH; uniform sampler2D uK1, uK2;
 ${YAKIN_GOLGE}
 uniform float uZaman, uSisYog, uGolgeK, uBoy, uIz, uBulut, uIslak; uniform vec3 uGoz, uGunes, uGunesRenk, uOrtam, uSis, uKok, uUc, uKuru, uKisaA, uKisaB;
-uniform vec4 uOyuncu, uN, uN2; uniform float uHc, uKat; uniform vec2 uBoyut;
+uniform vec3 uNisR; uniform vec4 uOyuncu, uN, uN2; uniform float uHc, uKat; uniform vec2 uBoyut;
 vec4 rast(vec2 p) { vec4 q = fract(vec4(p.xyxy) * vec4(.1031, .1030, .0973, .1099)); q += dot(q, q.wzxy + 33.33); return fract((q.xxyz + q.yzzw) * q.zywx); }
 float rast1(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float gur(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(rast1(i), rast1(i + vec2(1, 0)), f.x), mix(rast1(i + vec2(0, 1)), rast1(i + vec2(1, 1)), f.x), f.y); }
@@ -164,7 +164,7 @@ void main() {
     float ters = pow(max(dot(normalize(w - uGoz), uGunes), 0.), 5.) * t;
     renk = isik(renk, gl, .5 + .6 * t + ters * 1.4);
     if (altin) renk = mix(vec3(.5, .2, .0), vec3(1., .67, .02), t) * (.95 + .25 * sin(uZaman * 3.2 + h.x));
-    if (nisanda((h + .5) * uHc - vec2(57.6, 36.))) renk = mix(renk, vec3(1., .93, .45), .3 + .4 * t);
+    if (nisanda((h + .5) * uHc - vec2(57.6, 36.))) renk = mix(renk, uNisR, .3 + .4 * t);
     if (uIz > 0.) renk = mix(renk, vec3(1., .55, .1), uIz * (.55 + .35 * sin(uZaman * 5.)) * t);
   } else {
     renk = kisaRenk(p, yon, r.w) * (.74 + .42 * t);
@@ -203,7 +203,7 @@ void main() {
   vec3 dip = mix(uKok * .8, mix(uKok, mix(uUc, uKuru, clamp(n2 * 1.25 - .3, 0., 1.)), .62) * (.80 + .40 * mix(gur(p * 7.) * .6 + gur(p * 19.) * .4, .5, smoothstep(30., 90., us))), sey);
   float gl = golge(p); if (uGV > .5 && u < 60.) gl *= mix(.12, 1., yakinGolge(vec3(p.x, .01, p.y), rast1(gl_FragCoord.xy + uKare * 7.)));
   vec3 renk = isik(mix(kisa, dip, smoothstep(.25, .75, dik)), gl, 1.);
-  if (uN.w > .5 && uN.w < 1.5) { float h = abs(distance(p, uN.xy) - uN.z); renk = mix(renk, vec3(1., .95, .6), (1. - smoothstep(.004, .012, h)) * .7); }
+  if (uN.w > .5 && uN.w < 1.5) { float h = abs(distance(p, uN.xy) - uN.z); renk = mix(renk, uNisR, (1. - smoothstep(.004, .012, h)) * .7); }
   gl_FragColor = vec4(sisle(renk, u), 1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
