@@ -89,15 +89,17 @@ const KISA = [
 
 const KISA_Y = [
   { id: 'koyun', ad: t('Koyun'), not: t('Acele etmez ama hiç durmaz'), enCok: 8, ilk: 3200, kat: 2.25, deger: l => l, yaz: v => t('{} koyun', v), hiz: 11, r: 0.16 },
+  { id: 'keci', ad: t('Keçi'), not: t('Koyundan hızlı yer ama inatçıdır, arada kafasına göre gezer'), enCok: 6, ilk: 26000, kat: 2.2, deger: l => l, yaz: v => t('{} keçi', v), hiz: 24, r: 0.17 },
+  { id: 'kaz', ad: t('Kaz sürüsü'), not: t('Hep birlikte gezer, geride kalan dağınık tutamları toplar'), enCok: 3, adet: 3, ilk: 90000, kat: 3.4, deger: l => l * 3, yaz: v => t('{} kaz', v), hiz: 12, r: 0.12 },
   { id: 'robot', ad: t('Robot biçici'), not: t('Düz çizgi sever'), enCok: 8, ilk: 240000, kat: 2.05, deger: l => l, yaz: v => t('{} robot', v), hiz: 45, r: 0.2 },
-  { id: 'ekip', ad: t('Ekip eğitimi'), not: t('Koyunlar ve robotlar hızlanır'), enCok: 8, ilk: 12000, kat: 3.1, deger: l => 1 + 0.2 * l, yaz: v => t('{} hız', kat(v)) },
+  { id: 'ekip', ad: t('Ekip eğitimi'), not: t('Hayvanlar ve robotlar hızlanır'), enCok: 8, ilk: 12000, kat: 3.1, deger: l => 1 + 0.2 * l, yaz: v => t('{} hız', kat(v)) },
 ];
 // Uzun oyunda aynı yol daha çok ve daha ucuz basamağa bölünür, alacak bir şey hep yakındadır
 const bol = (y, m) => ({ ...y, ek: Math.round(m * 3), enCok: Math.round(y.enCok * m), ilk: y.ilk / m, kat: y.kat ** (1 / m), deger: l => { const v = y.deger(l / m); return y.id === 'altin' ? Math.round(v * 10) / 10 : v; } });
 /** Uzun oyunda torba, biçerdöverle bile sahanın yirmide birinde durur: satış ve dron sona kadar işe yarasın. 2.3'ün kayıtlarındaki fazla basamaklar sayılmaz */
 const TORBA = { ...bol({ ...KISA.find(y => y.id === 'torba'), enCok: 10, kat: 2.4 }, 4), ek: 0, tavan: 40 };
 const ALTIN = { ...KISA.find(y => y.id === 'altin'), kat: 3, deger: l => 4 + 0.5 * l + 0.28 * l ** 3 };
-const UZUN = KISA.map(y => y.id === 'torba' ? TORBA : y.id === 'altin' ? bol(ALTIN, 4) : ['nokta', 'kurye'].includes(y.id) ? y : bol(y, 4)), UZUN_Y = KISA_Y.map(y => y.id === 'ekip' ? bol(y, 4) : { ...y, hiz: y.id === 'koyun' ? 7 : 20 });
+const UZUN = KISA.map(y => y.id === 'torba' ? TORBA : y.id === 'altin' ? bol(ALTIN, 4) : ['nokta', 'kurye'].includes(y.id) ? y : bol(y, 4)), UZUN_Y = KISA_Y.map(y => y.id === 'ekip' ? bol(y, 4) : { ...y, hiz: { koyun: 7, keci: 13, kaz: 7, robot: 20 }[y.id] });
 export let YUKSELTMELER = UZUN, YARDIMCILAR = UZUN_Y;
 export const YARDIMCI_PAY = 0.6; // yardımcının kestiği çim aracıya gider, %60'ı sana kalır
 

@@ -15,7 +15,7 @@ export function benzet(D = E.yeniOyun(), yaz = false, verim = E.Z.kat > 1 ? VERI
     D.usta[D.alet] = (D.usta[D.alet] || 0) + adim * (makine ? 0.9 : 0.6);
     const dolma = E.torbaBoy(D) / hc, uzak = Math.min(46, 4 + Math.sqrt(kesilen * E.Z.alan * 0.0025)) / Math.sqrt(E.deger(D, 'nokta')), v = a.tur === 'arac' ? 5 * (0.5 + 0.5 * h) : makine ? 3.3 * E.deger(D, 'ayak') : 4.6 * E.deger(D, 'ayak'), kurye = E.deger(D, 'kurye');
     const yol = kurye ? Math.min(kurye, 2 * uzak / v) : 2 * uzak / v, oran = dolma / (dolma + yol);
-    const yard = (E.seviye(D, 'koyun') * E.YARDIMCILAR[0].hiz + E.seviye(D, 'robot') * E.YARDIMCILAR[1].hiz) * E.deger(D, 'ekip') * 0.8 * E.Z.yard / (kat > 1 ? 1 : E.Z.alan);
+    const yard = E.YARDIMCILAR.reduce((n, y) => n + (y.hiz ? E.seviye(D, y.id) * (y.adet || 1) * y.hiz : 0), 0) * E.deger(D, 'ekip') * 0.8 * E.Z.yard / (kat > 1 ? 1 : E.Z.alan);
     const birim = E.carpan(D) * (1 + (E.deger(D, 'ritim') - 1) * 0.6) * (1 + 0.0022 * (E.deger(D, 'altin') - 1));
     kesilen += (hc * oran + yard) * adim; yk += yard * adim; const gelir = (hc * oran + yard * E.YARDIMCI_PAY) * birim; D.para += gelir * adim; t += adim;
     // Hedef ödülleri. Bölgeler kabaca sahayla birlikte biter, satış ve altın hemen olur.

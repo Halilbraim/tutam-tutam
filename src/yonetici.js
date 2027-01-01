@@ -26,7 +26,7 @@ export function yoneticiKur(G) {
     paraYaz() { const n = +menu.querySelector('#yon-para').value.replace(/\D/g, ''); G.D.para = Math.min(ENCOK, n); son = `Kasa artık ${E.para(G.D.para)}`; },
     alet(i) { const D = G.D; D.alet = +i; D.sahip = Math.max(D.sahip, +i); son = `${E.ALETLER[i].ad} elinde`; },
     aletSil() { G.D.alet = G.D.sahip = 0; son = 'Yalnız tırnak makası kaldı'; },
-    yuk(ad) { const D = G.D, L = ad === 'yard' ? E.YARDIMCILAR : E.YUKSELTMELER; for (const y of L) D.yuk[y.id] = E.enCok(D, y); son = ad === 'yard' ? 'Bütün koyunlar ve robotlar geldi' : 'Bütün geliştirmeler en üstte'; },
+    yuk(ad) { const D = G.D, L = ad === 'yard' ? E.YARDIMCILAR : E.YUKSELTMELER; for (const y of L) D.yuk[y.id] = E.enCok(D, y); son = ad === 'yard' ? 'Bütün hayvanlar ve robotlar geldi' : 'Bütün geliştirmeler en üstte'; },
     yukSil() { G.D.yuk = {}; son = 'Geliştirmeler ve yardımcılar sıfırlandı'; },
     yapi() { const D = G.D, l = E.YAPILAR.map(y => y.id).filter(y => !D.yapi.includes(y)); if (l.length) { D.yapi.push(...l); G.yapilacak = [...(G.yapilacak || []), ...l]; } son = 'Oyuna dönünce stadyum yenilenecek'; },
     yapiSil() { G.D.yapi = []; G.yapilacak = null; G.stad.yapiKur([]); son = 'Stadyum eski hâline döndü'; },
@@ -47,7 +47,7 @@ export function yoneticiKur(G) {
     return `<p id="yon-son">${son || `Kasa ${E.para(D.para)}`}</p>`
       + bolum('Para', `Kasada ${E.para(D.para)} var.`, dg('para', 1e5, '+100 bin'), dg('para', 1e6, '+1 milyon', 'ana'), dg('para', 1e7, '+10 milyon'), dg('para', 1e8, '+100 milyon'), dg('para', 1e9, '+1 milyar'), '<input id="yon-para" type="text" inputmode="numeric" maxlength="19" placeholder="İstediğin tutar" aria-label="İstediğin tutar">', dg('paraYaz', '', 'Kasayı buna eşitle'))
       + bolum('Aletler', 'Bastığın alet eline gelir, ondan öncekiler de senin olur.', ...E.ALETLER.map((a, i) => dg('alet', i, a.ad, i === D.alet ? 'secili' : '')), dg('aletSil', '', 'Aletleri sıfırla'))
-      + bolum('Geliştirmeler ve yardımcılar', '', dg('yuk', 'yuk', 'Hepsini en üste çıkar'), dg('yuk', 'yard', 'Bütün koyun ve robotlar'), dg('yukSil', '', 'Sıfırla'))
+      + bolum('Geliştirmeler ve yardımcılar', '', dg('yuk', 'yuk', 'Hepsini en üste çıkar'), dg('yuk', 'yard', 'Bütün hayvan ve robotlar'), dg('yukSil', '', 'Sıfırla'))
       + bolum('Stadyum', '', dg('yapi', '', 'Hepsini yenile'), dg('yapiSil', '', 'Eskiye döndür'))
       + bolum('Saha', `Şimdi ${E.yuzde(G.saha.oran)} biçilmiş. %100 oyunu bitirir.`, ...[0.25, 0.5, 0.75, 0.97, 1].map(o => dg('bic', o, `%${o * 100}`)), dg('uzat', '', 'Çimi yeniden uzat'))
       + bolum('Günün saati', 'Bir gün 25 dakika sürer.', dg('saat', 60, 'Gündüz'), dg('saat', 850, 'Gün batımı'), dg('saat', 1000, 'Gece'), dg('saat', 1400, 'Şafak'))

@@ -87,7 +87,7 @@ export class Oyuncu {
     const k = 1 - Math.exp(-d * (arac ? 2.6 : makine ? 6 : 11)); this.vx += (hx - this.vx) * k; this.vz += (hz - this.vz) * k;
     this.x += this.vx * d; this.z += this.vz * d; this.hiz = Math.hypot(this.vx, this.vz);
     const fark = sar(this.yon - this.govde), dn = arac ? -this.dum * d * (a.id === 'sifir' ? 2.3 - 0.2 * Math.min(4, this.hiz) /* iki tekeri ters döner: dururken de olduğu yerde çevrilir */ : 0.75 + 0.45 * Math.min(2, this.hiz)) : Math.sign(fark) * Math.min(Math.abs(fark), d * 5); if (arac) { this.yon = sar(this.yon + dn); if (this.bakT > 2 && g.y > 0.3 && this.hiz > 0.12) this.yon = sar(this.yon - fark * Math.min(1, d * Math.min(2, this.bakT - 2))); } this.govde = sar(this.govde + dn); this.don += ((d ? dn / d : 0) - this.don) * Math.min(1, d * 8);
-    if (d) { const [ix, iz] = this.govdeIleri; G.yardim.carp(this, makine || arac ? this._kut : null, arac, ix, iz, d); } // koyun ve robot: içinden geçilmez
+    if (d) { const [ix, iz] = this.govdeIleri; G.yardim.carp(this, makine || arac ? this._kut : null, arac, ix, iz, d); } // hayvanlar ve robot: içlerinden geçilmez
     // tribün duvarı ve alım makineleri
     const px = IC.x - 0.9, pz = IC.z - 0.9, r = IC.r - 0.9, cx = Math.max(-(px - r), Math.min(px - r, this.x)), cz = Math.max(-(pz - r), Math.min(pz - r, this.z)), ux = this.x - cx, uz = this.z - cz, u = Math.hypot(ux, uz); if (u > r) { this.x = cx + ux / u * r; this.z = cz + uz / u * r; }
     this.altta = false; if (makine || arac) this.carp(a, d); if (!this.altta) for (let i = 0; i < G.makineSay(); i++) itele(this, ...MAKINELER[i], 3.1, 0.75, -0.35); if (!this.altta) for (const e of ENGEL) if (Math.abs(e[0] - this.x) + Math.abs(e[1] - this.z) < 8) itele(this, ...e);

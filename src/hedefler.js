@@ -24,7 +24,7 @@ const KISA = [
 /** Kat kat çimin uzun oyunu: aynı yol, daha sık duraklar. Kayıtta sıra numarası durur: 2.4'ten sonra araya eklenen `yeni`dir, eski kayıt onları atlayarak sayar (hedefYeri) */
 const UZUN = [
   ...KISA.slice(0, 3), alet('kagit', 40), oran(0.05, 150), KISA[5], oran(0.1, 300), alet('cim', 400), oran(0.3, 700), KISA[7], oran(0.5, 1200), alet('cit', 1000, 1), alet('akulu', 1200, 1), alet('orak', 1500), oran(1, 2500), KISA[9], yapi(1, 2000),
-  oran(2, 4000), alet('tirpan', 5000), oran(3, 7000), oran(4, 10000), alet('budayici', 12000, 1), alet('misina', 15000), oran(6, 15000), yapi(3, 15000), oran(8, 20000), oran(10, 25000), alet('itmeli', 30000),
+  oran(2, 4000), alet('tirpan', 5000), oran(3, 7000), oran(4, 10000), { ad: t('Bir keçi al'), say: D => [seviye(D, 'keci'), 1], odul: 12000, sekme: 'yard', yeni: 1 }, alet('budayici', 12000, 1), alet('misina', 15000), oran(6, 15000), yapi(3, 15000), oran(8, 20000), oran(10, 25000), alet('itmeli', 30000), { ad: t('Kaz sürüsünü sahaya getir'), say: D => [seviye(D, 'kaz'), 1], odul: 30000, sekme: 'yard', yeni: 1 },
   oran(12, 30000), { ...KISA[14], odul: 50000 }, oran(15, 40000), { ...KISA[17], odul: 40000 }, alet('motorlu', 60000), oran(20, 60000), alet('silindirli', 70000, 1), oran(25, 80000), alet('sifir', 90000, 1), alet('traktor', 100000), yapi(6, 100000), oran(30, 100000), bolge(2, t('İki bölgeyi bitir'), 150000), alet('kanatli', 150000, 1), oran(40, 150000), alet('bicer', 200000),
   oran(50, 250000), bolge(4, t('Dört bölgeyi bitir'), 300000), oran(60, 300000), oran(70, 350000), oran(75, 400000), oran(80, 450000), yapi(10, 300000), bolge(6, t('Altı bölgeyi bitir'), 500000), oran(90, 600000), oran(95, 700000), oran(100, 1000000),
 ];

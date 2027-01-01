@@ -60,21 +60,40 @@ export const MAKINE = {
   },
 };
 
-// Koyunun eklemleri (ileri, yukarı): blender/koyun.py ile aynı
-const KOYUN_ON = [[0.215, 0.440], [0.238, 0.205], [0.232, 0]], KOYUN_AR = [[-0.215, 0.450], [-0.290, 0.225], [-0.262, 0]], BOYUN = [0.22, 0.20];
-let yun, koyunNo = 0;
-export function koyun(tel) {
-  yun ||= new Kurk(tel, false, { kil: [0.021, 170, 0.0055, 0.12], uz: 9, n: 18, dag: 0.35 }); const no = koyunNo++ % 24, P = ad => { const m = yun.mesh(ad, '#' + no), p = MAFSAL[ad]?.p; if (p) m.position.set(...p); m.receiveShadow = true; return m; };
-  const gv = P('koyun_govde'), bo = P('koyun_boyun'), b = P('koyun_bas'), ba = [], g = grup(gv, bo, b); for (const [on, k, ek, fz] of [[true, 0, KOYUN_ON, YURU.on], [false, 1, KOYUN_AR, YURU.ar]]) [-1, 1].forEach((s, i) => { const ad = on ? 'koyun_on_' : 'koyun_ar_', ag = [P(ad + 'ust'), P(ad + 'alt')]; g.add(...ag); ba.push(new Bacak(ag, s * 0.098, ek, on ? 1 : -1, fz[i], on ? 0.35 : 0.12)); });
+// Otlayanların ölçüleri (ileri, yukarı): blender/koyun.py ve keci.py ile aynı. by: boynun gövdedeki yeri, ba: başın ondan uzaklığı, ot/dik: otlarken ve yürürken boynun ve başın açısı, kil: kürk (kurk.js uKil)
+const HAYVAN = {
+  koyun: { on: [[0.215, 0.440], [0.238, 0.205], [0.232, 0]], ar: [[-0.215, 0.450], [-0.290, 0.225], [-0.262, 0]], x: 0.098, by: [0.24, 0.60], ba: [0.22, 0.20], ot: [-1.32, -0.78], dik: [-0.30, 0.12], adim: 0.40, kil: [0.021, 170, 0.0055, 0.12], uz: 9, n: 18 },
+  keci: { on: [[0.190, 0.490], [0.212, 0.235], [0.206, 0]], ar: [[-0.215, 0.510], [-0.290, 0.265], [-0.262, 0]], x: 0.080, by: [0.20, 0.66], ba: [0.185, 0.235], ot: [-1.78, -0.95], dik: [-0.10, 0.02], adim: 0.44, kil: [0.0125, 260, 0.0012, 0.55], uz: 7, n: 12 },
+};
+const postlar = {}, sira = {};
+function otlayan(ad, tel) {
+  const H = HAYVAN[ad], post = postlar[ad] ||= new Kurk(tel, false, { kil: H.kil, uz: H.uz, n: H.n, dag: 0.35 }), no = (sira[ad] = (sira[ad] ?? -1) + 1) % 24, P = q => { const m = post.mesh(q, '#' + no), p = MAFSAL[q]?.p; if (p) m.position.set(...p); m.receiveShadow = true; return m; };
+  const gv = P(ad + '_govde'), bo = P(ad + '_boyun'), b = P(ad + '_bas'), ba = [], g = grup(gv, bo, b); for (const [on, k, ek, fz] of [[true, 0, H.on, YURU.on], [false, 1, H.ar, YURU.ar]]) [-1, 1].forEach((s, i) => { const q = ad + (on ? '_on_' : '_ar_'), ag = [P(q + 'ust'), P(q + 'alt')]; g.add(...ag); ba.push(new Bacak(ag, s * H.x, ek, on ? 1 : -1, fz[i], on ? 0.35 : 0.12)); });
   let e = 0, p = Math.random(), son = null, yv = 0; const kurklu = [gv, bo, b], bacakM = ba.flatMap(q => q.ag);
   /** hiz: yürüme hızı (m/sn), t: saat, yiyor: başı yerde mi */
-  return { g, uzaklik(u) { const n = u < yun.uz ? yun.n + 1 : 1; for (const m of kurklu) m.geometry.instanceCount = n; for (const m of bacakM) m.geometry.instanceCount = u < 2.5 ? n : 1; yun.duzey(kurklu, u); yun.duzey(bacakM, u); }, oyna(hiz, t, yiyor) {
-    const d = Math.min(0.1, Math.max(0, t - (son ?? t))); son = t; yv += (Math.min(1, Math.abs(hiz) / 0.22) - yv) * Math.min(1, d * 7); e += ((yiyor ? 1 : 0) - e) * Math.min(1, d * 4.5); const adim = 0.40 + 0.22 * Math.abs(hiz); p = (p + hiz * d / adim + 1) % 1;
+  return { g, uzaklik(u) { const n = u < post.uz ? post.n + 1 : 1; for (const m of kurklu) m.geometry.instanceCount = n; for (const m of bacakM) m.geometry.instanceCount = u < 2.5 ? n : 1; post.duzey(kurklu, u); post.duzey(bacakM, u); }, oyna(hiz, t, yiyor) {
+    const d = Math.min(0.1, Math.max(0, t - (son ?? t))); son = t; yv += (Math.min(1, Math.abs(hiz) / 0.22) - yv) * Math.min(1, d * 7); e += ((yiyor ? 1 : 0) - e) * Math.min(1, d * 4.5); const adim = H.adim + 0.22 * Math.abs(hiz); p = (p + hiz * d / adim + 1) % 1;
     const w = p * Math.PI * 4, dy = Math.sin(w) * 0.007 * yv - 0.012 * e; for (const q of ba) q.adim(p, 0.64, adim * 0.64, 0.075, yv, dy);
     gv.position.y = dy; gv.rotation.x = -0.035 * e; gv.rotation.z = Math.sin(p * Math.PI * 2) * 0.022 * yv; gv.scale.x = 1 + Math.sin(t * 2.1) * 0.006; // soluk alır
-    const cig = Math.sin(t * 8.5), a = (-1.32 + Math.sin(t * 1.3) * 0.05) * e + (-0.30 + Math.sin(t * 0.7) * 0.05 + Math.sin(w + 0.6) * 0.035 * yv) * (1 - e), by = Math.sin(t * 0.43) * 0.22 * (1 - e) * (1 - 0.6 * yv) + Math.sin(t * 0.9) * 0.16 * e, c = Math.cos(a), s = Math.sin(a), f = BOYUN[0] * c - BOYUN[1] * s, y = BOYUN[0] * s + BOYUN[1] * c;
-    bo.position.set(0, 0.60 + dy - 0.03 * e, -0.24); bo.rotation.set(a, by, 0, 'YXZ'); b.position.set(-Math.sin(by) * f, bo.position.y + y, -0.24 - Math.cos(by) * f);
-    b.rotation.set(-0.78 * e + (yiyor ? cig * 0.05 * e : 0) + (0.12 + Math.sin(t * 0.9) * 0.06 - Math.sin(w + 0.6) * 0.03 * yv) * (1 - e), by + Math.sin(t * 0.53) * 0.30 * (1 - e), Math.sin(t * 0.37) * 0.07 * (1 - e) + cig * 0.035 * e, 'YXZ');
+    const cig = Math.sin(t * 8.5), a = (H.ot[0] + Math.sin(t * 1.3) * 0.05) * e + (H.dik[0] + Math.sin(t * 0.7) * 0.05 + Math.sin(w + 0.6) * 0.035 * yv) * (1 - e), by = Math.sin(t * 0.43) * 0.22 * (1 - e) * (1 - 0.6 * yv) + Math.sin(t * 0.9) * 0.16 * e, c = Math.cos(a), s = Math.sin(a), f = H.ba[0] * c - H.ba[1] * s, y = H.ba[0] * s + H.ba[1] * c;
+    bo.position.set(0, H.by[1] + dy - 0.03 * e, -H.by[0]); bo.rotation.set(a, by, 0, 'YXZ'); b.position.set(-Math.sin(by) * f, bo.position.y + y, -H.by[0] - Math.cos(by) * f);
+    b.rotation.set(H.ot[1] * e + (yiyor ? cig * 0.05 * e : 0) + (H.dik[1] + Math.sin(t * 0.9) * 0.06 - Math.sin(w + 0.6) * 0.03 * yv) * (1 - e), by + Math.sin(t * 0.53) * 0.30 * (1 - e), Math.sin(t * 0.37) * 0.07 * (1 - e) + cig * 0.035 * e, 'YXZ');
+  } };
+}
+export const koyun = tel => otlayan('koyun', tel), keci = tel => otlayan('keci', tel);
+
+// Kaz: but, incik ve yere düz basan perdeli ayak. Ölçüler blender/keci.py ile aynı
+const KAZ = [[-0.005, 0.215], [-0.030, 0.110], [-0.008, 0.014], [0.060, 0.006]], KAZ_BOYUN = [0.195, 0.385], KAZ_BAS = [0.045, 0.28];
+export function kaz() {
+  const P = ad => { const m = tekLod(parca(ad), 3); m.receiveShadow = true; return m; }, gv = P('kaz_govde'), bo = P('kaz_boyun'), b = P('kaz_bas'), g = grup(gv, bo, b), ba = [-1, 1].map((s, i) => { const ag = [P('kaz_but'), P('kaz_incik'), P('kaz_ayak')]; g.add(...ag); return new Bacak(ag, s * 0.052, KAZ, -1, i * 0.5); });
+  let e = 0, p = Math.random(), son = null, yv = 0; const fz = Math.random() * 9;
+  return { g, oyna(hiz, t, yiyor) {
+    const d = Math.min(0.1, Math.max(0, t - (son ?? t))); son = t; yv += (Math.min(1, Math.abs(hiz) / 0.2) - yv) * Math.min(1, d * 7); e += ((yiyor ? 1 : 0) - e) * Math.min(1, d * 5); const adim = 0.19 + 0.15 * Math.abs(hiz); p = (p + hiz * d / adim + 1) % 1;
+    const w = p * Math.PI * 2, sal = Math.sin(w) * 0.085 * yv, dy = Math.abs(Math.cos(w)) * 0.006 * yv - 0.010 * e; for (const q of ba) q.adim(p, 0.60, adim * 0.60, 0.045, yv, dy);
+    gv.position.set(sal * 0.10, dy + 0.03 * e, 0); gv.rotation.set(-0.16 * e, 0, sal); // paytak paytak: gövde basan ayağın üstüne yatar, otlarken öne eğilir
+    const u = t + fz, gag = Math.sin(u * 9), a = (-2.28 + Math.sin(u * 1.7) * 0.10) * e + (-0.04 + Math.sin(u * 0.6) * 0.07 - Math.sin(w * 2) * 0.05 * yv) * (1 - e), by = Math.sin(u * 0.47) * 0.45 * (1 - e) * (1 - 0.6 * yv) + Math.sin(u * 1.1) * 0.30 * e, c = Math.cos(a), s = Math.sin(a), f = KAZ_BAS[0] * c - KAZ_BAS[1] * s, y = KAZ_BAS[0] * s + KAZ_BAS[1] * c;
+    bo.position.set(sal * 0.16, KAZ_BOYUN[1] + dy - 0.015 * e, -KAZ_BOYUN[0]); bo.rotation.set(a, by, 0, 'YXZ'); b.position.set(bo.position.x - Math.sin(by) * f, bo.position.y + y, -KAZ_BOYUN[0] - Math.cos(by) * f);
+    b.rotation.set((-1.15 + gag * 0.08) * e + (Math.sin(u * 0.8) * 0.08 + Math.sin(w * 2) * 0.04 * yv) * (1 - e), by + Math.sin(u * 0.61) * 0.40 * (1 - e), Math.sin(u * 0.41) * 0.10 * (1 - e), 'YXZ');
   } };
 }
 export function robot() { const g = grup(tekLod(parca('robot'), 6)); g.children[0].receiveShadow = true; return { g, oyna() {} }; }

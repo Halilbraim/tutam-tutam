@@ -6,7 +6,7 @@ from mathutils import Vector, Matrix
 from araclar import *
 KOK = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); CIKTI = os.path.join(KOK, 'blender', 'cikti'); ACI = (28, 205)
 import importlib
-for _m in ('tribun', 'saha', 'donanim', 'satis', 'alet', 'el', 'makine', 'arac', 'bicme', 'koyun', 'canli', 'esya', 'kisi', 'bas'):
+for _m in ('tribun', 'saha', 'donanim', 'satis', 'alet', 'el', 'makine', 'arac', 'bicme', 'koyun', 'keci', 'canli', 'esya', 'kisi', 'bas'):
     if os.path.exists(os.path.join(KOK, 'blender', _m + '.py')): importlib.import_module(_m)
 
 

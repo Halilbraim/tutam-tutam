@@ -14,10 +14,10 @@ MALZEME['tasA'] = ((.58, .55, .50), 0, .85, 0, 0); MALZEME['tasB'] = ((.44, .41,
 def karis(a, b, t): return a * (1 - t[:, None]) + b * t[:, None]
 
 
-def tuy(m, kok, yon, yan, L, w, mat, matfn=None, kavis=0., bombe=.22, nu=5, nv=2, sivri=.72):
+def tuy(m, kok, yon, yan, L, w, mat, matfn=None, kavis=0., bombe=.22, nu=5, nv=2, sivri=.72, dis=None):
     """tek tüy: kökten uca daralan, ortası kabarık, iki yüzü de görünen ince yaprak. matfn(t, s): boyu ve eni 0..1 / -1..1"""
     kok = Vector(kok); yon = Vector(yon).normalized(); yan = Vector(yan); yan = (yan - yon * yan.dot(yon)).normalized(); n = yan.cross(yon)
-    if n.z < 0: n = -n; yan = -yan
+    if (n.dot(Vector(dis)) if dis else n.z) < 0: n = -n; yan = -yan  # dis: tüyün dışa bakan yönü
     bm = bmesh.new(); g = []
     for i in range(nu + 1):
         t = i / nu; e = w * min(1, .42 + t * 3.2) * (math.sqrt(max(.012, 1 - ((t - sivri) / (1 - sivri)) ** 2)) if t > sivri else 1)
