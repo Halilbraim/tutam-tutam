@@ -51,10 +51,29 @@ Durum: `[x]` bitti, `[~]` sürüyor, `[ ]` bekliyor. Fotoğraflar `C:\Projeler\t
 ## G) Son
 - [x] 34. İndirilen dosyaların adı
 - [x] 35. Baştan sona test
-- [ ] 36. Geliştirme fikirleri özetin sonuna
+- [x] 36. Geliştirme fikirleri özetin sonuna
 
 ## Kararlar ve notlar
 
-## Kaldığı yer
+## Son durum
 
-34 bitti. Sırada 35: tam takım `npm test`, `gezi.mjs`, `ui.mjs`, botlar (30, 40, 200; `bastan.mjs zor`), `yuk.mjs` ve `docs` derlemesinin denenmesi; masaüstünde fotoğraf dosyasının yeni adı (`masaustu/dene.mjs`) henüz denenmedi. Sonra CLAUDE.md, iki Windows paketi (normal, yönetici), özet ve fikirler (36). Yeni kırpma sesleri `dinle/kirpma.html` içinde, oyunda değil: Halil'in dinleyip seçmesi bekleniyor.
+36 madde bitti, sürüm 3.0.0. Yayımlanmadı, push yapılmadı; `docs/` hâlâ yayındaki sürümdür (yeni sürümü siteye koymak için `npm run build`, commit, push).
+
+Halil'i bekleyenler:
+- `dinle/kirpma.html`: yeni kırpma sesleri, oyunda değil. Dinleyip seçecek.
+- Mağaza görselleri ve tanıtım videosu (`magaza/`) eski görünüşle çekilmiş, yenilenmedi.
+
+Son denetim: tam test takımı geçti; bot kolay, orta ve zor sahayı baştan sona bitirdi (oyun içinde 3,1, 7,4 ve 16,8 saat), takılma yok.
+
+## Geliştirme fikirleri
+
+1. Sahanın zaman atlaması: her birkaç dakikada yüzde haritası saklanır, saha bitince bütün emek 20 saniyede kuş bakışı izlenir ve video olarak kaydedilir.
+2. Formaya ad ve numara yazdırma (karakter oluşturmanın dördüncü sayfası).
+3. Saha bitince kendi desenini çizme: kuş bakışı ekranda çizgi, dama, halka ya da yazı seç, traktörle sahaya işle, fotoğrafını çek.
+4. Günün siparişi: herkese aynı desen, tek deneme, puanı arkadaşınla karşılaştır (Steam sıralaması).
+5. Alet rafı: eskiyen aletler soyunma odasında asılı durur, üstünde o aletle kestiğin tutam sayısı ve ustalık basamağı yazar.
+6. Steam bulut kaydı ve Steam Deck ayarı (yazı boyu, 40 kare sınırı, kol simgeleri).
+7. Ufak işler: çizgi boyama, kale ağı onarımı, korner bayrağı dikme. Çim kesmeye ara verdirir, tamamlanma yüzdesine girer.
+8. Sabah kırağısı ve sis: kesilen yer kırağıyı siler, iz belli olur.
+9. Renk körlüğü seçeneği: sipariş okları ve altın tutam için ayrı renk ve biçim.
+10. İki kişilik oyun: aynı sahada iki oyuncu. En büyük iş bu, en son düşünülmeli.
