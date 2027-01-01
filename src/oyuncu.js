@@ -28,6 +28,8 @@ function kutular(a, g) {
   if (!c.t) k.push([en, c.on, w]); else if (c.w) k.push([en, c.on, c.w], [c.t - 0.35, c.t, w]); else k.push([c.t, c.on, w], [en, c.t, 0.55]); return k;
 }
 const sar = a => Math.atan2(Math.sin(a), Math.cos(a));
+/** Boşta itilen makinenin en çok hızı (koşunun üçte ikisi) ve araçların gaza basınca hızı (m/sn) */
+const ITIS = 3.3, GAZ = { traktor: 5.6, bicer: 4.8 };
 export class Oyuncu {
   constructor(G, kamera) {
     this.G = G; this.k = kamera; kamera.rotation.order = 'YXZ'; this.x = 0; this.z = 34.6; this.yon = 0; this.egim = -0.55; this.goz = 1.5; this.vx = this.vz = 0; this.hiz = 0; this.adim = 0; this.govde = 0; this.don = 0; this.sars = 0; this.nisan = new THREE.Vector3(); this.oturan = null; this.egimD = -0.24; this.uz = 0;
@@ -67,7 +69,8 @@ export class Oyuncu {
     const gore = (makine || arac) && a.yv ? this.uzunda(a) : 1; // kat kat çimde: bıçağın önünün ne kadarı uzun
     let v = makine || arac ? (a.yv ? 1 / (gore / a.yv + (1 - gore) / (a.v * 1.15)) : a.v) * kesHizi(D) : (g.kos ? 5.0 : 3.3) * deger(D, 'ayak');
     if (!makine && !arac && g.kes) v *= 0.62;
-    if ((makine || arac) && g.kos && (D.torba >= G.torbaBoy() && !G.gorev.torbasiz || a.yv && !gore)) v = Math.max(v, 4.4 * deger(D, 'ayak')); // dolu torbayla satışa koşulur
+    // Çimin dışında (ya da dolu torbayla): makineyi iten hızlı yürür ama koşamaz, araç gaza basınca koşandan hızlıdır
+    const bos_ = (makine || arac) && (D.torba >= G.torbaBoy() && !G.gorev.torbasiz || a.yv && !gore); if (makine) { const it = ITIS * deger(D, 'ayak'); v = Math.min(v, it); if (bos_ && g.kos) v = it; } else if (arac && bos_ && g.kos) v = Math.max(v, GAZ[a.id] * (0.5 + 0.5 * kesHizi(D)));
     const [fx, fz] = arac ? this.govdeIleri : this.ileri, sx = -fz, sz = fx, yan = arac ? 0 : g.x;
     let hx = (fx * g.y + sx * yan) * v, hz = (fz * g.y + sz * yan) * v; if (g.y < 0 && (makine || arac)) { hx *= 0.55; hz *= 0.55; }
     const k = 1 - Math.exp(-d * (arac ? 2.6 : makine ? 6 : 11)); this.vx += (hx - this.vx) * k; this.vz += (hz - this.vz) * k;
