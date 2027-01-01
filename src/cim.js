@@ -153,7 +153,7 @@ void main() {
   float don = .8 * smoothstep(1., 2., uk); if (dot(yan, vec2(-kam.y, kam.x)) < 0.) yan = -yan; yan = normalize(mix(yan, vec2(-kam.y, kam.x), don)); // uzaktaki yaprak yüzünü döner: ince kenarından görünüp titremez
   vec2 egim = (r2.yz - .5) * boy * .85; if (dik) egim += (kd * .8 + (kr.xw - .5) * 1.1) * boy * .62;
   // Tepeden bakılan yapraklar: dik dursalar bakış noktasından dışarı açılan bir yıldız gibi görünürdü. Gözün altında kümeler hâlinde yana yatarlar.
-  float tepe = dik ? smoothstep(.50, .95, uGoz.y / max(u, .01)) * (1. - smoothstep(2.4, 3.6, u)) : 0.;
+  float tepe = dik ? smoothstep(.50, .95, uGoz.y / max(u, .01)) * (1. - smoothstep(2.4, 3.6, u)) * (1. - smoothstep(1.95, 2.5, uGoz.y)) : 0.; /* biçerdöverin kabininden yatan yapraklar zemine gömülür, çimin dibi görünürdü */
   if (dik) {
     egim += ruzgar(p, uZaman) * boy * (.8 + .4 * r.x);
     vec2 d = p - uOyuncu.xy; float m = length(d) + 1e-3, it = 1. - smoothstep(uOyuncu.w * .35, uOyuncu.w, m);
