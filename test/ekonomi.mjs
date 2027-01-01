@@ -4,15 +4,16 @@ import { TUTAM, boyutKur } from '../src/saha.js';
 import { hedefler } from '../src/hedefler.js';
 
 // Sahanın süresi (saat). Eski kayıtların temposu dakikayla
-const SINIR = { kolay: [8, 10], orta: [27, 33], zor: [90, 110] }, ESKI = { kolay: [30, 60], orta: [55, 110], zor: [110, 220] };
-/** verim: [el aletleri, makineler]; gerçek oyuncu ıskalar, döner, bakınır */
-export function benzet(D = E.yeniOyun(), yaz = false, verim = [0.5, 0.72]) {
+const SINIR = { kolay: [3, 4.5], orta: [8.5, 12.5], zor: [19, 27] }, ESKI = { kolay: [30, 60], orta: [55, 110], zor: [110, 220] };
+/** Gerçek oyuncu ıskalar, döner, bakınır: elindeki gücün bu kadarını kullanır (ölçen: node test/bot.mjs, bastan.mjs) */
+const VERIM = { nokta: 0.42, yay: 0.45, misina: 0.65, makine: 0.55, arac: 0.55 }, VERIM1 = { nokta: 0.5, yay: 0.5, misina: 0.5, makine: 0.72, arac: 0.72 };
+export function benzet(D = E.yeniOyun(), yaz = false, verim = E.Z.kat > 1 ? VERIM : VERIM1) {
   let kesilen = 0, t = 0, sonAlim = 0, enUzunAra = 0, alimlar = 0, yk = 0, araYer = 0; const olay = [], kat = E.Z.kat, adim = kat > 1 ? 4 : 1;
   while (kesilen < TUTAM && t < 3600 * 400) {
     const a = E.aletBilgi(D.alet), h = E.kesHizi(D), makine = a.tur === 'makine' || a.tur === 'arac';
-    const hc = E.guc(D) * (makine ? verim[1] : verim[0]) * (1 - 0.55 * Math.max(0, kesilen / TUTAM - 0.85) / 0.15); // sonlara doğru parçalar dağılır, verim düşer
+    const hc = E.guc(D) * verim[a.tur] * (1 - 0.55 * Math.max(0, kesilen / TUTAM - 0.85) / 0.15); // sonlara doğru parçalar dağılır, verim düşer
     D.usta[D.alet] = (D.usta[D.alet] || 0) + adim * (makine ? 0.9 : 0.6);
-    const dolma = E.torbaBoy(D) / hc, uzak = Math.min(46, 4 + Math.sqrt(kesilen * E.Z.alan * 0.0025)) / Math.sqrt(E.deger(D, 'nokta')), v = makine ? Math.max(a.v * h, 4.4 * E.deger(D, 'ayak')) : 4.6 * E.deger(D, 'ayak'), kurye = E.deger(D, 'kurye');
+    const dolma = E.torbaBoy(D) / hc, uzak = Math.min(46, 4 + Math.sqrt(kesilen * E.Z.alan * 0.0025)) / Math.sqrt(E.deger(D, 'nokta')), v = a.tur === 'arac' ? 5 * (0.5 + 0.5 * h) : makine ? 3.3 * E.deger(D, 'ayak') : 4.6 * E.deger(D, 'ayak'), kurye = E.deger(D, 'kurye');
     const yol = kurye ? Math.min(kurye, 2 * uzak / v) : 2 * uzak / v, oran = dolma / (dolma + yol);
     const yard = (E.seviye(D, 'koyun') * E.YARDIMCILAR[0].hiz + E.seviye(D, 'robot') * E.YARDIMCILAR[1].hiz) * E.deger(D, 'ekip') * 0.8 * E.Z.yard / (kat > 1 ? 1 : E.Z.alan);
     const birim = E.carpan(D) * (1 + (E.deger(D, 'ritim') - 1) * 0.6) * (1 + 0.0022 * (E.deger(D, 'altin') - 1));

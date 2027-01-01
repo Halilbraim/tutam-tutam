@@ -6,7 +6,7 @@ import { t, YER, EN } from './dil.js';
 // kes: el aletlerinin çapı; derin: küçük makasların bir basışta aldığı kat; mg: makinelerin eni; yv: makinelerin uzun çimdeki hızı; guc: orak ve tırpanların saniyede kestiği tutam; yard: yardımcıların hızı. Sahanın süresini test/ekonomi.mjs ölçer.
 // Aynı yer dibine kadar biçilince her zorlukta aynı para kazanılır; fark o yeri biçmenin ne kadar sürdüğündedir.
 export const ZORLUKLAR = {
-  kolay: { id: 'kolay', ad: t('Kolay'), not: t('Kalın tutamlar, geniş aletler.'), kat: 3, sik: 156.25, alan: 2.56 / 3, kes: 1.24, derin: 1, mg: 0.8, yv: 1, guc: 0.46, yard: 0.46, ilk: 40 },
+  kolay: { id: 'kolay', ad: t('Kolay'), not: t('Kalın tutamlar, geniş aletler.'), kat: 3, sik: 156.25, alan: 2.56 / 3, kes: 1.24, derin: 1, mg: 0.8, yv: 1, guc: 0.5, yard: 0.46, ilk: 40 },
   orta: { id: 'orta', ad: t('Orta'), not: t('Oyunun asıl hâli.'), kat: 8, sik: 400, alan: 1 / 8, kes: 1, derin: 2, mg: 0.68, yv: 1, guc: 0.9, yard: 0.9, ilk: 100 },
   zor: { id: 'zor', ad: t('Zor'), not: t('İncecik tutamlar, dar aletler. Sabır ister.'), kat: 15, sik: 1600, alan: 0.25 / 15, kes: 0.7, derin: 2, mg: 0.5, yv: 1, guc: 2, yard: 2, ilk: 200 },
 };
@@ -41,9 +41,9 @@ const GUC = { orak: 110, tirpan: 145, misina: 245 };
 const UZUN_V = { itmeli: 1.35, motorlu: 1.65, traktor: 1.8, bicer: 1.6 }, UZUN_D = { itmeli: 2, motorlu: 2, traktor: 2, bicer: 2 };
 /** Uzun oyunun fiyatları: makineler oyuna yayılır, biçerdöver sahanın yarısına doğru gelir */
 const FIYAT = {
-  kolay: { misina: 150000, itmeli: 330000, motorlu: 700000, traktor: 1700000, bicer: 4500000 },
-  orta: { misina: 150000, itmeli: 330000, motorlu: 700000, traktor: 1700000, bicer: 4500000 },
-  zor: { orak: 8000, tirpan: 20000, misina: 48000, itmeli: 150000, motorlu: 450000, traktor: 900000, bicer: 2700000 },
+  kolay: { kagit: 200, cim: 1700, orak: 9000, tirpan: 32000, misina: 100000, itmeli: 240000, motorlu: 560000, traktor: 1500000, bicer: 3900000 },
+  orta: { kagit: 150, cim: 1100, orak: 6000, tirpan: 19000, misina: 72000, itmeli: 200000, motorlu: 480000, traktor: 1350000, bicer: 3700000 },
+  zor: { kagit: 60, cim: 320, orak: 2200, tirpan: 9500, misina: 34000, itmeli: 105000, motorlu: 320000, traktor: 900000, bicer: 2900000 },
 };
 /** Aletin seçili zorluktaki ölçüleri. yv: makinenin uzun çimin içindeki hızı (biçilmiş yerde kendi hızıyla gider), derin: bir geçişte aldığı kat */
 export function aletBilgi(i) {
@@ -79,7 +79,7 @@ const bol = (y, m) => ({ ...y, ek: Math.round(m * 3), enCok: Math.round(y.enCok 
 /** Uzun oyunda torba, biçerdöverle bile sahanın yirmide birinde durur: satış ve dron sona kadar işe yarasın. 2.3'ün kayıtlarındaki fazla basamaklar sayılmaz */
 const TORBA = { ...bol({ ...KISA.find(y => y.id === 'torba'), enCok: 10, kat: 2.4 }, 4), ek: 0, tavan: 40 };
 const ALTIN = { ...KISA.find(y => y.id === 'altin'), kat: 3, deger: l => 4 + 0.5 * l + 0.28 * l ** 3 };
-const UZUN = KISA.map(y => y.id === 'torba' ? TORBA : y.id === 'altin' ? bol(ALTIN, 4) : ['nokta', 'kurye'].includes(y.id) ? y : bol(y, 4)), UZUN_Y = KISA_Y.map(y => y.id === 'ekip' ? bol(y, 4) : { ...y, hiz: y.id === 'koyun' ? 4 : 9 });
+const UZUN = KISA.map(y => y.id === 'torba' ? TORBA : y.id === 'altin' ? bol(ALTIN, 4) : ['nokta', 'kurye'].includes(y.id) ? y : bol(y, 4)), UZUN_Y = KISA_Y.map(y => y.id === 'ekip' ? bol(y, 4) : { ...y, hiz: y.id === 'koyun' ? 7 : 20 });
 export let YUKSELTMELER = UZUN, YARDIMCILAR = UZUN_Y;
 export const YARDIMCI_PAY = 0.6; // yardımcının kestiği çim aracıya gider, %60'ı sana kalır
 

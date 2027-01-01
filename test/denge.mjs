@@ -1,0 +1,24 @@
+// Aletlerin gerçek oyundaki temposu: motorlu tırpanın bir yeri bitirme süresi, makinelerin çimdeki ve çim dışındaki hızı, altın tutamın baştaki payı. node test/denge.mjs
+import assert from 'node:assert/strict';
+import { ac } from './tarayici.mjs';
+const { b, p, hata } = await ac({ en: 640, boy: 360 });
+try {
+  const r = await p.evaluate(async () => {
+    const G = OYUN, E = await import('/src/ekonomi.js'), { KAT } = await import('/src/saha.js'); G.test = { kayitsiz: 1 }; G.elle = true; G.yeniBasla('orta'); const o = G.oyuncu, D = G.D, S = G.saha, g = G.girdi, d = 1 / 60, c = { KAT, yv: {}, bos: {} };
+    const koy = (i, x, z, yon) => { D.sahip = D.alet = i; D.torba = 0; G.adim(d); Object.assign(o, { x, z, yon, govde: yon, vx: 0, vz: 0, egim: -0.75 }); g.tus = {}; g.fareD = false; for (let k = 0; k < 20; k++) G.adim(d); };
+    koy(2, 0, 34.5, Math.PI); g.tus = { KeyW: 1, ShiftLeft: 1 }; for (let i = 0; i < 90; i++) G.adim(d); c.kosu = o.hiz;
+    // motorlu tırpan: kıpırdamadan basılı tut, dairenin içi kaç saniyede biter
+    koy(5, 8, 12, 0); for (let k = 0; k < 60; k++) G.adim(d); const rr = E.aletBilgi(5).r * 0.85; g.fareD = true; c.misina = 99; for (let i = 0; i < 900; i++) { D.torba = 0; G.adim(d); if (!S.dikVar(o.nisan.x, o.nisan.z, rr)) { c.misina = i / 60; break; } } g.fareD = false;
+    // makineler: el değmemiş çimde ve biçilmiş yerde, gaza basarak ve basmadan
+    for (const i of [6, 7, 8, 9]) {
+      koy(i, -40, -20 + i * 5, -Math.PI / 2); g.tus = { KeyW: 1 }; for (let k = 0; k < 240; k++) { D.torba = 0; G.adim(d); } c.yv[E.ALETLER[i].id] = o.hiz;
+      S.sifirla(); S.daire(30, 0, 12, 1); koy(i, 24, 0, -Math.PI / 2); const t = [0, 0]; for (const k of [0, 1]) { o.x = 22; o.z = 0; g.tus = k ? { KeyW: 1, ShiftLeft: 1 } : { KeyW: 1 }; for (let n = 0; n < 100; n++) G.adim(d); t[k] = o.hiz; } c.bos[E.ALETLER[i].id] = t;
+    }
+    g.tus = {}; c.altin = [0, 8, 16, 32].map(l => E.deger({ ...D, yuk: { altin: l } }, 'altin')); return c;
+  });
+  console.log(JSON.stringify(r, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v));
+  assert.ok(r.misina > 1.2 && r.misina < 3, 'motorlu tırpan bir yeri ' + r.misina + ' sn’de bitiriyor'); const { itmeli, motorlu, traktor, bicer } = r.yv;
+  assert.ok(itmeli > 1.1 && motorlu > itmeli * 1.15 && traktor > 1.6 && bicer > 1.45, 'makineler uzun çimde yavaş');
+  for (const ad of ['itmeli', 'motorlu']) assert.ok(Math.max(...r.bos[ad]) < r.kosu * 0.72, ad + ' koşar gibi itiliyor'); for (const ad of ['traktor', 'bicer']) assert.ok(r.bos[ad][1] > 4, ad + ' boşta yavaş');
+  assert.ok(r.altin[0] <= 5 && r.altin[3] > 100); assert.deepEqual(hata.filter(h => !/icon from the Manifest/.test(h)), []); console.log('denge testi geçti');
+} catch (e) { console.error(e.message, hata.slice(0, 4).join('\n')); process.exitCode = 1; } finally { await b.close(); }
