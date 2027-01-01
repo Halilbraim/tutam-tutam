@@ -228,7 +228,6 @@ void main() {
   vec3 dip = mix(uKok * .55, mix(uKok, ot, .66) * (.66 + .34 * ob + .34 * mix(gur(p * 2.9) * .5 + gur(p * 9.) * .5, .5, yk2 * .7)) * (.94 + .16 * es), sey);
   float gl = golge(p); if (uGV > .5 && u < 60.) gl *= mix(.12, 1., yakinGolge(vec3(p.x, .01, p.y), rast1(gl_FragCoord.xy + uKare * 7.)));
   vec3 renk = isik(mix(kisa, dip, smoothstep(.25, .75, dik)), gl, 1.);
-  if (uN.w > .5 && uN.w < 1.5) { float h = abs(distance(p, uN.xy) - uN.z); renk = mix(renk, uNisR, (1. - smoothstep(.004, .012, h)) * .7); }
   gl_FragColor = vec4(sisle(renk, u), 1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>

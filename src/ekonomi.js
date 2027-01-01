@@ -3,12 +3,12 @@
 import { t, YER, EN } from './dil.js';
 
 // Zorluk. kat: sahanın her noktasında üst üste kaç tutam var (makas her geçişte birini alır); sik: bir katın metrekaresindeki tutam; alan: bir tutamın para ve torba ağırlığı.
-// kes: el aletlerinin çapı; derin: küçük makasların bir basışta aldığı kat; mg: makinelerin eni; yv: makinelerin uzun çimdeki hızı; guc: orak ve tırpanların saniyede kestiği tutam; yard: yardımcıların hızı. Sahanın süresini test/ekonomi.mjs ölçer.
+// kes: el aletlerinin çapı; mg: makinelerin eni; yv: makinelerin uzun çimdeki hızı; guc: orak ve tırpanların saniyede kestiği tutam; yard: yardımcıların hızı. Sahanın süresini test/ekonomi.mjs ölçer.
 // Aynı yer dibine kadar biçilince her zorlukta aynı para kazanılır; fark o yeri biçmenin ne kadar sürdüğündedir.
 export const ZORLUKLAR = {
-  kolay: { id: 'kolay', ad: t('Kolay'), not: t('Kalın tutamlar, geniş aletler.'), kat: 3, sik: 156.25, alan: 2.56 / 3, kes: 1.24, derin: 1, mg: 0.8, yv: 1, guc: 0.5, yard: 0.46, ilk: 40 },
-  orta: { id: 'orta', ad: t('Orta'), not: t('Oyunun asıl hâli.'), kat: 8, sik: 400, alan: 1 / 8, kes: 1, derin: 2, mg: 0.68, yv: 1, guc: 0.9, yard: 0.9, ilk: 100 },
-  zor: { id: 'zor', ad: t('Zor'), not: t('İncecik tutamlar, dar aletler. Sabır ister.'), kat: 15, sik: 1600, alan: 0.25 / 15, kes: 0.7, derin: 2, mg: 0.5, yv: 1, guc: 2, yard: 2, ilk: 200 },
+  kolay: { id: 'kolay', ad: t('Kolay'), not: t('Kalın tutamlar, geniş aletler.'), kat: 3, sik: 156.25, alan: 2.56 / 3, kes: 1.24, mg: 0.8, yv: 1, guc: 0.5, yard: 0.46, ilk: 40 },
+  orta: { id: 'orta', ad: t('Orta'), not: t('Oyunun asıl hâli.'), kat: 8, sik: 400, alan: 1 / 8, kes: 1, mg: 0.68, yv: 1, guc: 0.9, yard: 0.9, ilk: 100 },
+  zor: { id: 'zor', ad: t('Zor'), not: t('İncecik tutamlar, dar aletler. Sabır ister.'), kat: 15, sik: 1600, alan: 0.25 / 15, kes: 0.7, mg: 0.5, yv: 0.85, guc: 2, yard: 2, ilk: 200 },
 };
 // 2.2 ve öncesinin kayıtları: tek kat çim, hızlı aletler. O sahalar başladıkları tempoda biter. mv: makinelerin hızı
 const ESKI = {
@@ -28,30 +28,37 @@ export const ALETLER = [
   { id: 'cim', ad: t('Çim makası'), not: t('Sonunda işe uygun bir alet.'), fiyat: 2400, tur: 'nokta', r: 0.145, sure: 0.33, goz: 1.3 },
   { id: 'orak', ad: t('Orak'), not: t('Bilek işi. Önündeki yayı biçer.'), fiyat: 14000, tur: 'yay', r0: 0.85, r1: 1.1, aci: 0.41, sure: 0.6, goz: 1.42 },
   { id: 'tirpan', ad: t('Tırpan'), not: t('Dedenin samanlıktan çıkardığı.'), fiyat: 55000, tur: 'yay', r0: 1.25, r1: 1.7, aci: 0.5, sure: 1.15, goz: 1.7 },
-  { id: 'misina', ad: t('Motorlu tırpan'), not: t('Basılı tut, sağa sola gezdir.'), fiyat: 180000, tur: 'misina', r: 0.24, ru: 0.2, hiz: 270, goz: 1.7 },
+  { id: 'misina', ad: t('Motorlu tırpan'), not: t('Basılı tut, sağa sola gezdir.'), fiyat: 180000, tur: 'misina', r: 0.24, hiz: 270, goz: 1.7 },
   { id: 'itmeli', ad: t('İtmeli biçme makinesi'), not: t('Motoru sensin. Yürümen yeter.'), fiyat: 480000, tur: 'makine', g: 0.2, v: 1.9, on: 1.25, goz: 1.7 },
   { id: 'motorlu', ad: t('Benzinli biçme makinesi'), not: t('Arkasında gerçek saha çizgileri bırakır.'), fiyat: 1100000, tur: 'makine', g: 0.26, v: 2.1, on: 1.35, goz: 1.7 },
   { id: 'traktor', ad: t('Çim traktörü'), not: t('Oturarak çalışma dönemi.'), fiyat: 2600000, tur: 'arac', g: 0.4, v: 2.3, vu: 3, on: 0.35, goz: 1.95 },
   { id: 'bicer', ad: t('Biçerdöver'), not: t('Tarladan stadyuma transfer.'), fiyat: 6500000, tur: 'arac', g: 0.85, v: 2.5, vu: 3, on: 3.2, goz: 3.1 },
 ];
 
-/** Kat kat çimde el aletlerinin geliştirmesiz gücü (tutam/sn, orta zorluk). Makaslarınki çaplarından gelir. */
-const GUC = { orak: 110, tirpan: 145, misina: 245 };
-/** Kat kat çimde makineler: uzun çimin içindeki geliştirmesiz hızı (m/sn) ve bir geçişte aldığı kat. Gücü bu ikisiyle eninden çıkar */
-const UZUN_V = { itmeli: 1.35, motorlu: 1.65, traktor: 1.8, bicer: 1.6 }, UZUN_D = { itmeli: 2, motorlu: 2, traktor: 2, bicer: 2 };
+/** Dik çim kaç vuruşta (makinede kaç geçişte) dibine iner. Gerçeğe göre: makas 3, sağlam vurulan orak ve tırpan 2, motorlu makineler tek geçiş. Zor oyunda elle kesilen bir vuruş fazla ister */
+const VURUS = { tirnak: 3, kagit: 3, cim: 3, orak: 2, tirpan: 2, itmeli: 2, motorlu: 1, traktor: 1, bicer: 1 };
+export const vurus = id => VURUS[id] + (Z.id === 'zor' && VURUS[id] > 1 ? 1 : 0);
+/** Kat kat çimde el aletlerinin geliştirmesiz gücü (saniyede üstünden geçtiği tutam, orta zorluk): yayın genişliği buradan çıkar. Makaslarınki çaplarından gelir. */
+const GUC = { orak: 110, tirpan: 190 };
+/** Motorlu tırpan: dairesinin yarıçapı (m) ve onu dibine indirdiği süre (sn), her zorlukta aynı */
+const MISINA = { r: 0.34, sure: 1.85 };
+/** Kat kat çimde itilen makinelerin yarı eni (m); tek kat çimli eski kayıtlarda ALETLER'deki durur */
+const UZUN_G = { itmeli: 0.3, motorlu: 0.32 };
+/** Kat kat çimde makineler: uzun çimin içindeki geliştirmesiz hızı (m/sn) */
+const UZUN_V = { itmeli: 1.35, motorlu: 1.65, traktor: 1.8, bicer: 1.6 };
 /** Uzun oyunun fiyatları: makineler oyuna yayılır, biçerdöver sahanın yarısına doğru gelir */
 const FIYAT = {
-  kolay: { kagit: 200, cim: 1700, orak: 9000, tirpan: 32000, misina: 100000, itmeli: 240000, motorlu: 560000, traktor: 1500000, bicer: 3900000 },
-  orta: { kagit: 150, cim: 1100, orak: 6000, tirpan: 19000, misina: 72000, itmeli: 200000, motorlu: 480000, traktor: 1350000, bicer: 3700000 },
-  zor: { kagit: 60, cim: 320, orak: 2200, tirpan: 9500, misina: 34000, itmeli: 105000, motorlu: 320000, traktor: 900000, bicer: 2900000 },
+  kolay: { kagit: 130, cim: 1100, orak: 6800, tirpan: 38000, misina: 150000, itmeli: 440000, motorlu: 860000, traktor: 1700000, bicer: 3900000 },
+  orta: { kagit: 150, cim: 930, orak: 7900, tirpan: 35000, misina: 140000, itmeli: 450000, motorlu: 830000, traktor: 2200000, bicer: 4400000 },
+  zor: { kagit: 80, cim: 390, orak: 3200, tirpan: 17000, misina: 69000, itmeli: 270000, motorlu: 610000, traktor: 1800000, bicer: 4600000 },
 };
-/** Aletin seçili zorluktaki ölçüleri. yv: makinenin uzun çimin içindeki hızı (biçilmiş yerde kendi hızıyla gider), derin: bir geçişte aldığı kat */
+/** Aletin seçili zorluktaki ölçüleri. yv: makinenin uzun çimin içindeki hızı (biçilmiş yerde kendi hızıyla gider), derin: bir vuruşta ya da geçişte aldığı kat */
 export function aletBilgi(i) {
   const a = ALETLER[i], k = Z.kes, c = Z._a || (Z._a = []); if (c[i]) return c[i];
   if (Z.kat > 1) {
-    const p = GUC[a.id] * Z.guc; if (a.tur === 'nokta') return c[i] = { ...a, r: a.r * k, derin: a.id === 'cim' ? 1 : Z.derin, sure: a.id === 'kagit' ? 0.38 : a.sure };
-    if (a.tur === 'yay') { const r0 = a.id === 'tirpan' ? 1.35 : a.r0, r1 = r0 + 0.25 * k; return c[i] = { ...a, r0, r1, aci: p * a.sure / ((r1 * r1 - r0 * r0) * Z.sik) }; }
-    if (a.tur === 'misina') return c[i] = { ...a, r: a.ru * k, hiz: p }; return c[i] = { ...a, g: a.g * Z.mg, v: a.vu || a.v, yv: UZUN_V[a.id] * Z.yv, derin: UZUN_D[a.id] };
+    const p = GUC[a.id] * Z.guc, derin = Math.ceil(Z.kat / (vurus(a.id) || Z.kat)); if (a.tur === 'nokta') return c[i] = { ...a, r: a.r * k, derin, sure: a.id === 'kagit' ? 0.38 : a.sure };
+    if (a.tur === 'yay') { const r0 = a.id === 'tirpan' ? 1.35 : a.r0, r1 = r0 + 0.25 * k; return c[i] = { ...a, r0, r1, derin, aci: p * a.sure / ((r1 * r1 - r0 * r0) * Z.sik) }; }
+    if (a.tur === 'misina') return c[i] = { ...a, r: MISINA.r * k, hiz: Math.PI * (MISINA.r * k) ** 2 * Z.sik * Z.kat / MISINA.sure }; return c[i] = { ...a, g: (UZUN_G[a.id] || a.g) * Z.mg, v: a.vu || a.v, yv: UZUN_V[a.id] * Z.yv, derin };
   }
   if (Z.id === 'orta') return a;
   return c[i] = a.tur === 'nokta' ? { ...a, r: a.r * k } : a.tur === 'yay' ? { ...a, aci: a.aci * k, r1: a.r0 + (a.r1 - a.r0) * k } : a.tur === 'misina' ? { ...a, r: a.r * k, hiz: a.hiz * k * k / Z.alan } : { ...a, g: a.g * Z.mg, v: a.v * Z.mv };
@@ -142,7 +149,7 @@ export const kesHizi = D => deger(D, 'hiz') * kupaDeger(D, 'usta') * (1 + USTA_P
 /** Eldeki aletin saniyede en çok kaç tutam keseceği */
 export function guc(D, i = D.alet) {
   const a = aletBilgi(i), g = deger(D, 'genislik'), h = kesHizi({ ...D, alet: i }), s = 400 / (Z.alan * Z.kat);
-  if (a.tur === 'nokta') return Math.PI * (a.r * g) ** 2 * s * (a.derin || 1) / a.sure * h; if (a.tur === 'yay') return a.aci * g * ((a.r0 + (a.r1 - a.r0) * g) ** 2 - a.r0 ** 2) * s / a.sure * h;
+  if (a.tur === 'nokta') return Math.PI * (a.r * g) ** 2 * s * (a.derin || 1) / a.sure * h; if (a.tur === 'yay') return a.aci * g * ((a.r0 + (a.r1 - a.r0) * g) ** 2 - a.r0 ** 2) * s * (a.derin || 1) / a.sure * h;
   if (a.tur === 'misina') return a.hiz * h * (Z.kat > 1 ? g * g : g); return 2 * a.g * g * (a.yv || a.v) * (a.derin || 1) * h * s;
 }
 

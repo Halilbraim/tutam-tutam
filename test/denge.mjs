@@ -9,6 +9,10 @@ try {
     koy(2, 0, 34.5, Math.PI); g.tus = { KeyW: 1, ShiftLeft: 1 }; for (let i = 0; i < 90; i++) G.adim(d); c.kosu = o.hiz;
     // motorlu tırpan: kıpırdamadan basılı tut, dairenin içi kaç saniyede biter
     koy(5, 8, 12, 0); for (let k = 0; k < 60; k++) G.adim(d); const rr = E.aletBilgi(5).r * 0.85; g.fareD = true; c.misina = 99; for (let i = 0; i < 900; i++) { D.torba = 0; G.adim(d); if (!S.dikVar(o.nisan.x, o.nisan.z, rr)) { c.misina = i / 60; break; } } g.fareD = false;
+    // el aletleri: kıpırdamadan bakılan yer kaç vuruşta dibine iner. Biçilmiş yere bakınca işaret yandaki çime kaymaz
+    c.vurus = {}; for (const i of [0, 1, 2, 3, 4]) { koy(i, -20 + i * 6, 25, 0); for (let k = 0; k < 90; k++) G.adim(d); const a = E.aletBilgi(i), once = G.ses.kes; let n = 0; G.ses.kes = () => n++; g.fareD = true; const dik = () => a.tur === 'nokta' ? S.dikVar(o.nisan.x, o.nisan.z, a.r * 0.9) : S.dikVar(o.nisan.x, o.nisan.z, 0.06); for (let k = 0; k < 900 && dik(); k++) { D.torba = 0; G.adim(d); } g.fareD = false; for (let k = 0; k < 90; k++) G.adim(d); G.ses.kes = once; c.vurus[a.id] = n; const N = (await import('/src/cim.js')).ortak.uN.value; if (a.tur === 'nokta' && Math.hypot(N.x - o.nisan.x, N.y - (o.z - Math.cos(o.yon) * Math.hypot(o.nisan.x - o.x, o.nisan.z - o.z))) > 1e-3) c.kaydi = a.id; }
+    // makineler: düz bir geçişten sonra arkada kaç kat kalıyor
+    c.kalan = {}; for (const i of [6, 7, 8, 9]) { koy(i, 30, 30 - (i - 6) * 7, Math.PI / 2); g.tus = { KeyW: 1 }; for (let k = 0; k < 600; k++) { D.torba = 0; G.adim(d); } const { GX, H, EN, BOY } = await import('/src/saha.js'); let m = 0; for (let x = 19; x < 22; x += 0.1) m = Math.max(m, ...[Math.floor((x + EN / 2) / H) + Math.floor((o.z + BOY / 2) / H) * GX].map(q => S.h[q] & 128 || S.h[q] >= 8 ? KAT - (S.h[q] & 63) : 0)); c.kalan[E.ALETLER[i].id] = m; }
     // makineler: el değmemiş çimde ve biçilmiş yerde, gaza basarak ve basmadan
     for (const i of [6, 7, 8, 9]) {
       koy(i, -40, -20 + i * 5, -Math.PI / 2); g.tus = { KeyW: 1 }; for (let k = 0; k < 240; k++) { D.torba = 0; G.adim(d); } c.yv[E.ALETLER[i].id] = o.hiz;
@@ -20,5 +24,6 @@ try {
   assert.ok(r.misina > 1.2 && r.misina < 3, 'motorlu tırpan bir yeri ' + r.misina + ' sn’de bitiriyor'); const { itmeli, motorlu, traktor, bicer } = r.yv;
   assert.ok(itmeli > 1.1 && motorlu > itmeli * 1.15 && traktor > 1.6 && bicer > 1.45, 'makineler uzun çimde yavaş');
   for (const ad of ['itmeli', 'motorlu']) assert.ok(Math.max(...r.bos[ad]) < r.kosu * 0.72, ad + ' koşar gibi itiliyor'); for (const ad of ['traktor', 'bicer']) assert.ok(r.bos[ad][1] > 4, ad + ' boşta yavaş');
+  assert.equal(r.kaydi, undefined, 'kesim işareti kendi kendine kayıyor'); for (const [ad, n] of Object.entries(r.vurus)) assert.ok(n >= 2 && n <= (['orak', 'tirpan'].includes(ad) ? 2 : 3), ad + ' bir yeri ' + n + ' vuruşta bitiriyor'); for (const ad of ['motorlu', 'traktor', 'bicer']) assert.equal(r.kalan[ad], 0, ad + ' tek geçişte biçmiyor');
   assert.ok(r.altin[0] <= 5 && r.altin[3] > 100); assert.deepEqual(hata.filter(h => !/icon from the Manifest/.test(h)), []); console.log('denge testi geçti');
 } catch (e) { console.error(e.message, hata.slice(0, 4).join('\n')); process.exitCode = 1; } finally { await b.close(); }

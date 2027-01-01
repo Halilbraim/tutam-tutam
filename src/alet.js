@@ -66,8 +66,7 @@ export class Alet {
     const [fx, fz] = o.ileri, aci = Math.atan2(fz, fx), N = ortak.uN.value, N2 = ortak.uN2.value; let calis = false; this.bek -= d;
     if (a.tur === 'nokta') {
       const r = a.r * g, n = o.nisan;
-      // nişan alınan yer zaten biçilmişse alet hemen yanındaki çime kayar
-      if (!S.dikVar(n.x, n.z, r)) { const y = S.enYakin(n.x, n.z, 1); if (y && y.d < r + 0.17) n.set(y.x, n.y, y.z); }
+      // Yalnız bakılan yer kesilir ve parlar: yerde halka yoktur, işaret yandaki çime kaymaz
       N.set(n.x, n.z, o.oturan ? 0 : r, o.oturan ? 0 : 1);
       if (bas && this.bek <= 0) { if (yer < 1) { G.torbaDolu(); this.bek = 0.3; } else { S.sifirla(a.derin); G.kesildi(S.daire(o.nisan.x, o.nisan.z, r, yonKod(fx, fz), yer), o.nisan.x, o.nisan.z, true); this.bek = a.sure / h; this.p = 0.0001; G.ses.kes(a.id, G.ritimOran()); } }
       if (this.p > 0) { this.p += d * h / a.sure * 1.05; if (this.p >= 1) this.p = 0; }
@@ -78,7 +77,7 @@ export class Alet {
       if (this.p > 0) {
         const e = Math.min(1, this.p / 0.62); this.p += d * h / a.sure; const s = Math.min(1, this.p / 0.62), f = x => x * x * (3 - 2 * x);
         if (e < 1) { // bıçak sağdan sola giderken geçtiği dilimi biçer
-          const a1 = ac - 2 * ac * f(e), a0 = ac - 2 * ac * f(s), c = aci + (a0 + a1) / 2, uz = KAT > 1; S.sifirla(uz ? 1 : undefined); S.yay(mx, mz, aci, s >= 1 ? -ac : a0, a1 + (uz ? 0 : 0.02), a.r0, r1, yonKod(fx, fz), yer);
+          const a1 = ac - 2 * ac * f(e), a0 = ac - 2 * ac * f(s), c = aci + (a0 + a1) / 2, uz = KAT > 1; S.sifirla(uz ? a.derin : undefined); S.yay(mx, mz, aci, s >= 1 ? -ac : a0, a1 + (uz ? 0 : 0.02), a.r0, r1, yonKod(fx, fz), yer);
           if (S.s.n) G.kesildi(S.s, mx + Math.cos(c) * (a.r0 + r1) / 2, mz + Math.sin(c) * (a.r0 + r1) / 2, true);
         }
         if (this.p >= 1) this.p = 0;

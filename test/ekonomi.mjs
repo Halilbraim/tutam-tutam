@@ -4,7 +4,7 @@ import { TUTAM, boyutKur } from '../src/saha.js';
 import { hedefler } from '../src/hedefler.js';
 
 // Sahanın süresi (saat). Eski kayıtların temposu dakikayla
-const SINIR = { kolay: [3, 4.5], orta: [8.5, 12.5], zor: [19, 27] }, ESKI = { kolay: [30, 60], orta: [55, 110], zor: [110, 220] };
+const SINIR = { kolay: [2, 3.2], orta: [3, 4.5], zor: [5, 7.5] }, ESKI = { kolay: [30, 60], orta: [55, 110], zor: [110, 220] };
 /** Gerçek oyuncu ıskalar, döner, bakınır: elindeki gücün bu kadarını kullanır (ölçen: node test/bot.mjs, bastan.mjs) */
 const VERIM = { nokta: 0.42, yay: 0.45, misina: 0.65, makine: 0.55, arac: 0.55 }, VERIM1 = { nokta: 0.5, yay: 0.5, misina: 0.5, makine: 0.72, arac: 0.72 };
 export function benzet(D = E.yeniOyun(), yaz = false, verim = E.Z.kat > 1 ? VERIM : VERIM1) {
