@@ -56,6 +56,8 @@ export class Ses {
   buldun() { [784, 988, 1175, 1568].forEach((f, i) => this.can(f, 0.085, i * 0.1, 1.1)); }
   fisek() { this.hisir(300, 90, 0.7, 0.3, 0.5, 0, 'lowpass'); this.hisir(5000, 2500, 0.6, 0.05, 0.6, 0.12); }
   vur() { this.cal('vur', 0.55, 0.95 + Math.random() * 0.1); }
+  /** Tünelin kepengi iner: gıcırdayan raylar, sonunda yere vuruş */
+  kepenk() { this.hisir(900, 620, 2.4, 0.045, 1.4); for (let i = 0; i < 19; i++) this.ton(150 - i * 2, 0.05, 0.022, 'triangle', i * 0.125, 0.7); this.hisir(260, 110, 0.35, 0.22, 0.7, 2.38, 'lowpass'); this.cal('vur', 0.18, 0.62, 2.38); }
   duduk(n = 1) { for (let i = 0; i < n; i++) this.cal('duduk', 0.1, i === n - 1 ? 1 : 2.2, i * 0.42); }
   sevinc(guc = 1) { this.hisir(480, 900, 2.6, 0.32 * guc, 0.45); this.hisir(900, 1500, 1.9, 0.14 * guc, 0.6, 0.15); }
   tribun(o) { if (this.c) this.ug.gain.setTargetAtTime(0.006 + 0.06 * o, this.c.currentTime, 0.6); }

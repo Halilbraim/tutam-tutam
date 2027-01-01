@@ -147,6 +147,35 @@ def tunel(m):  # oyuncu tüneli; y=0 tribün duvarı, körük sahaya (-Y) uzar
 
 
 @model('tribun')
+def tunelkasa(m):  # tünelin ağzındaki kapı çerçevesi; kepenk (tunelkapi) üstteki kutuya sarılır. Açıklık 3,24 x 2,48
+    Y = -3.42
+    for s in (-1, 1):
+        m.kutu((.32, .30, 2.50), (s * 1.78, Y, 1.25), mat='takimB', pah=.018); m.kutu((.05, .12, 2.50), (s * 1.635, Y + .01, 1.25), mat='celik2', pah=.006)  # dikme ve kepenk rayı
+        m.kutu((.09, .012, 2.10), (s * 1.80, Y - .152, 1.33), mat='takimA'); m.kutu((.40, .38, .10), (s * 1.78, Y, .05), mat='koyu', pah=.012)
+        for a in (-.15, .15): m.silindir(.016, .02, (s * 1.78 + a, Y - .16, .105), mat='krom', seg=6)
+        m.levha([(0, 0), (.34, 0), (0, -.34)], .10, 'takimB', (s * 1.64, Y + .05, 2.52), (90, 0, 0 if s < 0 else 180), pah=.006)  # köşe takviyesi
+    m.kutu((3.96, .46, .56), (0, Y + .03, 2.78), mat='takimB', pah=.035); m.kutu((3.96, .012, .05), (0, Y - .205, 2.565), mat='takimA'); m.kutu((3.96, .012, .05), (0, Y - .205, 2.995), mat='takimA')
+    yazi(m, 'STADIUM SNIP', .27, (0, Y - .206, 2.775), (90, 0, 0), 'beyaz', .006, .009)
+    for s in (-1, 1): m.kutu((.20, .07, .12), (s * 1.74, Y - .235, 2.78), mat='koyu', pah=.014); m.kutu((.15, .03, .075), (s * 1.74, Y - .268, 2.78), mat='isikS', pah=.01)
+    m.kutu((4.02, .52, .04), (0, Y + .03, 3.08), mat='celik2', pah=.012)
+
+
+@model('tribun')
+def tunelkapi(m):  # inip kalkan kepenk: bombeli çelik lameller, altta lastikli çıta
+    Y, N, h = -3.42, 21, .118
+    for i in range(N):
+        z = .10 + h * (i + .5); a = 'takimA' if i in (3, 4, 15, 16) else 'takimB'
+        bm = bmesh.new(); kes = [(-.018, -h / 2 + .004), (-.030, -h / 2 + .022), (-.036, 0), (-.030, h / 2 - .022), (-.018, h / 2 - .004), (.012, h / 2 - .004), (.012, -h / 2 + .004)]
+        u = [[bm.verts.new((x, Y + y, z + b)) for y, b in kes] for x in (-1.63, 1.63)]
+        for j in range(len(kes)): k = (j + 1) % len(kes); bm.faces.new((u[0][j], u[1][j], u[1][k], u[0][k]))
+        m.ekle(bm, a, yumusak=35, cift=True); m.kutu((3.26, .016, .012), (0, Y, z + h / 2), mat='koyu')
+    m.kutu((3.26, .075, .085), (0, Y - .005, .052), mat='celik2', pah=.010); m.kutu((3.26, .05, .022), (0, Y - .005, .005), mat='lastik')
+    for s in (-1, 1): m.boru([(s * .95 - .11, Y - .035, .062), (s * .95 - .10, Y - .085, .062), (s * .95 + .10, Y - .085, .062), (s * .95 + .11, Y - .035, .062)], .010, 'krom', 8)
+    m.kutu((.16, .03, .09), (0, Y - .05, .135), mat='celik', pah=.008); m.silindir(.016, .012, (0, Y - .068, .135), (90, 0, 0), 'pirinc', 14)
+    yazi(m, 'SNIP', .74, (0, Y - .036, 1.335), (90, 0, 0), 'beyaz', .004, .022)
+
+
+@model('tribun')
 def loca(m):  # cam cepheli loca: balkon y=0..2.1, cam y=2.15
     m.kutu((4.5, .10, .30), (0, 2.15, .10), mat='koyu')
     for x in (-2.25, -.75, .75): m.kutu((.09, .14, 2.4), (x, 2.15, 1.2), mat='koyu')
