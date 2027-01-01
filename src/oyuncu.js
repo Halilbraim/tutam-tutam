@@ -28,6 +28,13 @@ function kutular(a, g) {
   const c = GOVDE[a.id], w = a.g * g + c.b, z = c.l.map(q => q[0]), en = Math.max(...z), k = [[Math.min(...z), en, Math.max(...c.l.map(q => q[1]))]];
   if (!c.t) k.push([en, c.on, w]); else if (c.w) k.push([en, c.on, c.w], [c.t - 0.35, c.t, w]); else k.push([c.t, c.on, w], [en, c.t, 0.55]); return k;
 }
+/** Gövde (kutular) eşyanın [x, z, açı, yarı en, yarı boy] üstünde mi; üstündeyse her yönün [x, z, kayma]sı: gövdenin ve eşyanın eksenlerinde bütün gövdeyi dışarı alan en kısa yol. Yalnız değiyorsa null. */
+function cikis(kut, x, z, fx, fz, [mx, mz, my, w, h], az = 0.1) {
+  const c = Math.cos(my), s = Math.sin(my), dx = mx - x, dz = mz - z, eksen = [[fx, fz], [-fz, fx], [c, -s], [s, c]], ol = (q, nx, nz) => { const f = nx * fx + nz * fz, y = nz * fx - nx * fz; return [dx * nx + dz * nz - (q[0] + q[1]) / 2 * f, (q[1] - q[0]) / 2 * Math.abs(f) + q[2] * Math.abs(y) + w * Math.abs(c * nx - s * nz) + h * Math.abs(s * nx + c * nz)]; };
+  if (!kut.some(q => eksen.every(n => { const [u, r] = ol(q, ...n); return Math.abs(u) < r; }))) return null;
+  const l = []; for (const [nx, nz] of eksen) { let a = 0, b = 0; for (const q of kut) { const [v, p] = ol(q, -nz, nx); if (Math.abs(v) >= p) continue; const [u, r] = ol(q, nx, nz); a = Math.max(a, r + u); b = Math.max(b, r - u); } l.push([nx, nz, a], [-nx, -nz, b]); }
+  return l.every(q => q[2] > az) ? l : null;
+}
 const sar = a => Math.atan2(Math.sin(a), Math.cos(a));
 /** Boşta itilen makinenin en çok hızı (koşunun üçte ikisi) ve araçların gaza basınca hızı (m/sn) */
 const ITIS = 3.3, GAZ = { traktor: 5.6, bicer: 4.8 };
@@ -46,10 +53,13 @@ export class Oyuncu {
 
   /** Makinenin gövdesi duvara, tünele, alım makinesine ve eşyalara girmez: değen her nokta bütün makineyi geri iter */
   carp(a, d) {
-    const { G } = this, gen = deger(G.D, 'genislik'), an = a.id + gen + a.g; if (this._can !== an) { this._can = an; this._cev = cevre(a, gen); this._kut = kutular(a, gen); } const [fx, fz] = this.govdeIleri, L = 4.6, say = G.makineSay(), en = ENGEL.filter(e => Math.hypot(e[0] - this.x, e[1] - this.z) < L + Math.hypot(e[3], e[4])), mk = MAKINELER.slice(0, say).filter(m => Math.hypot(m[0] - this.x, m[1] - this.z) < L + 3.6);
-    let gx = 0, gz = 0; for (const [o, y] of this._cev) {
+    const { G } = this, gen = deger(G.D, 'genislik'), an = a.id + gen + a.g; if (this._can !== an) { this._can = an; this._cev = cevre(a, gen); this._kut = kutular(a, gen); this._tum = a.tur === 'arac' ? this._kut : [[-0.25, this._kut[0][0], 0.25], ...this._kut]; /* itilen makinede sap ve iten kişi de gövdedendir */ } const [fx, fz] = this.govdeIleri, L = 4.6, say = G.makineSay(), en = ENGEL.filter(e => Math.hypot(e[0] - this.x, e[1] - this.z) < L + Math.hypot(e[3], e[4])), mk = MAKINELER.slice(0, say).filter(m => Math.hypot(m[0] - this.x, m[1] - this.z) < L + 3.6);
+    const kutu = [...en.map(e => [e[0], e[1], e[2], e[3] + 0.1, e[4] + 0.1]), ...mk.map(m => [m[0] - 0.2 * Math.cos(m[2]), m[1] + 0.2 * Math.sin(m[2]), m[2], 3.43, 0.8])]; let gx = 0, gz = 0; this.altta = false;
+    // Eşya gövdenin altında kaldıysa (yanında alet değiştirince, duvar dibinde dönünce) noktalar onu iki yana birden iter ve araç kilitlenir: gövde en kısa açık yönden bir bütün olarak çıkar
+    const yan = new Set(); for (const [i, e] of kutu.entries()) { const l = cikis(this._tum, this.x, this.z, fx, fz, e); if (!l) continue; yan.add(i); this.altta = true; let iyi = null, en = Infinity; for (const [nx, nz, t] of l) { const X = this.x + nx * t, Z = this.z + nz * t; let u = t, dv = 0; for (const [o, y] of this._cev) dv = Math.max(dv, iceri(X + fx * o - fz * y, Z + fz * o + fx * y, 0.72)[2]); u += dv * 6; for (const q of kutu) if (q !== e && cikis(this._tum, X, Z, fx, fz, q)) u += 2; if (u < en) { en = u; iyi = [nx * t, nz * t]; } } gx += iyi[0]; gz += iyi[1]; }
+    for (const [o, y] of this._cev) {
       const x = this.x + gx + fx * o - fz * y, z = this.z + gz + fz * o + fx * y, p = { x, z }; const [ix, iz] = iceri(x, z, 0.72); p.x = ix; p.z = iz;
-      for (const m of mk) itele(p, ...m, 3.35, 0.72, -0.2, 0.08); for (const e of en) itele(p, ...e, 0, 0.1); itele(p, ...TUNEL_BLOK, 0, 0.05); if (Math.abs(x) > 50 && Math.abs(z) < 6) { const s = x < 0 ? 0 : 1; if (G.stad.kale[s].userData.y < 1.2) for (const e of KALE_DUVAR[s]) itele(p, ...e, 0, 0.1); }
+      for (const [i, m] of mk.entries()) if (!yan.has(en.length + i)) itele(p, ...m, 3.35, 0.72, -0.2, 0.08); for (const [i, e] of en.entries()) if (!yan.has(i)) itele(p, ...e, 0, 0.1); itele(p, ...TUNEL_BLOK, 0, 0.05); if (Math.abs(x) > 50 && Math.abs(z) < 6) { const s = x < 0 ? 0 : 1; if (G.stad.kale[s].userData.y < 1.2) for (const e of KALE_DUVAR[s]) itele(p, ...e, 0, 0.1); }
       gx += p.x - x; gz += p.z - z;
     }
     const u = Math.hypot(gx, gz); if (u < 1e-4) return; const k = Math.min(1, 9 * d / u); this.x += gx * k; this.z += gz * k; const n = (this.vx * gx + this.vz * gz) / u; if (n < 0) { this.vx -= n * gx / u; this.vz -= n * gz / u; }
@@ -80,7 +90,7 @@ export class Oyuncu {
     if (d) { const [ix, iz] = this.govdeIleri; G.yardim.carp(this, makine || arac ? this._kut : null, arac, ix, iz, d); } // koyun ve robot: içinden geçilmez
     // tribün duvarı ve alım makineleri
     const px = IC.x - 0.9, pz = IC.z - 0.9, r = IC.r - 0.9, cx = Math.max(-(px - r), Math.min(px - r, this.x)), cz = Math.max(-(pz - r), Math.min(pz - r, this.z)), ux = this.x - cx, uz = this.z - cz, u = Math.hypot(ux, uz); if (u > r) { this.x = cx + ux / u * r; this.z = cz + uz / u * r; }
-    if (makine || arac) this.carp(a, d); for (let i = 0; i < G.makineSay(); i++) itele(this, ...MAKINELER[i], 3.1, 0.75, -0.35); for (const e of ENGEL) if (Math.abs(e[0] - this.x) + Math.abs(e[1] - this.z) < 8) itele(this, ...e);
+    this.altta = false; if (makine || arac) this.carp(a, d); if (!this.altta) for (let i = 0; i < G.makineSay(); i++) itele(this, ...MAKINELER[i], 3.1, 0.75, -0.35); if (!this.altta) for (const e of ENGEL) if (Math.abs(e[0] - this.x) + Math.abs(e[1] - this.z) < 8) itele(this, ...e);
     if (Math.abs(this.x) > 50 && Math.abs(this.z) < 6) { const s = this.x < 0 ? 0 : 1; if (G.stad.kale[s].userData.y < 1.2) for (const e of KALE_DUVAR[s]) itele(this, ...e); }
     // kamera
     this.goz += (a.goz - this.goz) * Math.min(1, d * 6); this.adim += this.hiz * d * (arac ? 0.4 : 2 * Math.PI / adimBoy(this.hiz)); /* karakterin ayağı yere değdiği an π'nin katıdır */ this.sars *= Math.exp(-d * 9); if (!makine && !arac || makine) { const ay = Math.floor(this.adim / Math.PI); if (ay !== this._ay && this.hiz > 0.6) G.ses.adim(Math.abs(this.x) < 57 && Math.abs(this.z) < 36, Math.min(1.3, this.hiz / 3.3)); this._ay = ay; }
