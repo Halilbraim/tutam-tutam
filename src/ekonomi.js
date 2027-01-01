@@ -59,9 +59,9 @@ const UZUN_G = { itmeli: 0.33, motorlu: 0.34, silindirli: 0.37, sifir: 0.41, tra
 const UZUN_V = { itmeli: 1.5, motorlu: 1.75, silindirli: 1.85, sifir: 2.1, traktor: 2, kanatli: 1.85, bicer: 1.75 };
 /** Uzun oyunun fiyatları: makineler oyuna yayılır, biçerdöver sahanın yarısına doğru gelir */
 const FIYAT = {
-  kolay: { kagit: 130, cim: 1100, orak: 6800, tirpan: 38000, misina: 150000, itmeli: 440000, motorlu: 860000, traktor: 1700000, bicer: 3900000 },
-  orta: { kagit: 150, cim: 930, orak: 7900, tirpan: 35000, misina: 140000, itmeli: 450000, motorlu: 830000, traktor: 2200000, bicer: 4400000 },
-  zor: { kagit: 80, cim: 390, orak: 3200, tirpan: 17000, misina: 69000, itmeli: 270000, motorlu: 610000, traktor: 1800000, bicer: 4600000 },
+  kolay: { kagit: 450, cim: 1700, cit: 5000, akulu: 10000, orak: 23000, tirpan: 39000, budayici: 72000, misina: 110000, itmeli: 160000, motorlu: 245000, silindirli: 390000, sifir: 520000, traktor: 700000, kanatli: 900000, bicer: 1100000 },
+  orta: { kagit: 450, cim: 1700, cit: 5000, akulu: 10000, orak: 23000, tirpan: 39000, budayici: 72000, misina: 110000, itmeli: 155000, motorlu: 245000, silindirli: 390000, sifir: 520000, traktor: 700000, kanatli: 920000, bicer: 1100000 },
+  zor: { kagit: 130, cim: 630, cit: 2100, akulu: 5900, orak: 11000, tirpan: 28000, budayici: 50000, misina: 87000, itmeli: 130000, motorlu: 190000, silindirli: 380000, sifir: 520000, traktor: 690000, kanatli: 920000, bicer: 1100000 },
 };
 /** Aletin seçili zorluktaki ölçüleri. yv: makinenin uzun çimin içindeki hızı (biçilmiş yerde kendi hızıyla gider), derin: bir vuruşta ya da geçişte aldığı kat */
 export function aletBilgi(i) {
@@ -94,12 +94,13 @@ const KISA_Y = [
   { id: 'robot', ad: t('Robot biçici'), not: t('Düz çizgi sever'), enCok: 8, ilk: 240000, kat: 2.05, deger: l => l, yaz: v => t('{} robot', v), hiz: 45, r: 0.2 },
   { id: 'ekip', ad: t('Ekip eğitimi'), not: t('Hayvanlar ve robotlar hızlanır'), enCok: 8, ilk: 12000, kat: 3.1, deger: l => 1 + 0.2 * l, yaz: v => t('{} hız', kat(v)) },
 ];
-// Uzun oyunda aynı yol daha çok ve daha ucuz basamağa bölünür, alacak bir şey hep yakındadır
-const bol = (y, m) => ({ ...y, ek: Math.round(m * 3), enCok: Math.round(y.enCok * m), ilk: y.ilk / m, kat: y.kat ** (1 / m), deger: l => { const v = y.deger(l / m); return y.id === 'altin' ? Math.round(v * 10) / 10 : v; } });
+// Uzun oyunda aynı yol daha çok basamağa bölünür, alacak bir şey hep yakındadır. YAVAS: basamakların ilk fiyatı ve artışı kaç kat; oyunun süresini en çok bu belirler, çünkü makineler ancak geliştikçe sahayı hızla bitirir
+const YAVAS = { ilk: 3, artis: 1.65 };
+const bol = (y, m) => ({ ...y, ek: Math.round(m * 3), enCok: Math.round(y.enCok * m), ilk: y.ilk * YAVAS.ilk / m, kat: y.kat ** (YAVAS.artis / m), deger: l => { const v = y.deger(l / m); return y.id === 'altin' ? Math.round(v * 10) / 10 : v; } });
 /** Uzun oyunda torba, biçerdöverle bile sahanın yirmide birinde durur: satış ve dron sona kadar işe yarasın. 2.3'ün kayıtlarındaki fazla basamaklar sayılmaz */
 const TORBA = { ...bol({ ...KISA.find(y => y.id === 'torba'), enCok: 10, kat: 2.4 }, 4), ek: 0, tavan: 40 };
 const ALTIN = { ...KISA.find(y => y.id === 'altin'), kat: 3, deger: l => 4 + 0.5 * l + 0.28 * l ** 3 };
-const UZUN = KISA.map(y => y.id === 'torba' ? TORBA : y.id === 'altin' ? bol(ALTIN, 4) : ['nokta', 'kurye'].includes(y.id) ? y : bol(y, 4)), UZUN_Y = KISA_Y.map(y => y.id === 'ekip' ? bol(y, 4) : { ...y, hiz: { koyun: 7, keci: 13, kaz: 7, robot: 20 }[y.id] });
+const UZUN = KISA.map(y => y.id === 'torba' ? TORBA : y.id === 'altin' ? bol(ALTIN, 4) : ['nokta', 'kurye'].includes(y.id) ? y : bol(y, 4)), UZUN_Y = KISA_Y.map(y => y.id === 'ekip' ? bol(y, 4) : { ...y, ...{ koyun: { hiz: 7 }, keci: { hiz: 13, ilk: 22000 }, kaz: { hiz: 7, ilk: 75000 }, robot: { hiz: 20, ilk: 140000 } }[y.id] });
 export let YUKSELTMELER = UZUN, YARDIMCILAR = UZUN_Y;
 export const YARDIMCI_PAY = 0.6; // yardımcının kestiği çim aracıya gider, %60'ı sana kalır
 
@@ -120,9 +121,9 @@ export const YAPILAR = [
   { id: 'pist', ad: t('Koşu pisti'), not: t('Solan kauçuk yenilenir, silinen çizgiler yeniden çekilir'), fiyat: 40000 },
   { id: 'isik', ad: t('Işıklar'), not: t('Akşam olunca bütün projektörler sırayla yanar'), fiyat: 90000 },
   { id: 'ust', ad: t('Üst kat koltukları'), not: t('Koltuklardan yazılan yazı yeniden okunur'), fiyat: 150000 },
-  { id: 'led', ad: t('Işıklı şerit'), not: t('İki katın arasında dönen yazı'), fiyat: 800000 },
-  { id: 'skor', ad: t('Skor tabelaları'), not: t('Dört satırlık sönük tabela gider, renkli ekran gelir'), fiyat: 1700000 },
-  { id: 'cati', ad: t('Çatı'), not: t('Paslı saclar ve sararmış paneller değişir'), fiyat: 3600000 },
+  { id: 'led', ad: t('Işıklı şerit'), not: t('İki katın arasında dönen yazı'), fiyat: 400000 },
+  { id: 'skor', ad: t('Skor tabelaları'), not: t('Dört satırlık sönük tabela gider, renkli ekran gelir'), fiyat: 680000 },
+  { id: 'cati', ad: t('Çatı'), not: t('Paslı saclar ve sararmış paneller değişir'), fiyat: 950000 },
 ];
 export const YAPI_PAY = 0.03;
 
