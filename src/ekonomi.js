@@ -63,7 +63,7 @@ const KISA = [
   { id: 'torba', ad: t('Çim torbası'), not: t('Satmadan önce daha çok çim taşırsın'), enCok: 18, ilk: 25, kat: 2.12, deger: l => Math.round(70 * 1.8 ** l / 10) * 10, yaz: v => t('{} tutam', sayi(v / Z.alan)) },
   { id: 'fiyat', ad: t('Pazarlık'), not: t('Her tutam daha pahalıya gider'), enCok: 20, ilk: 60, kat: 2.05, deger: l => 1.16 ** l, yaz: v => t('{} fiyat', kat(v)) },
   { id: 'ayak', ad: t('Krampon'), not: t('Daha hızlı yürür ve koşarsın'), enCok: 8, ilk: 50, kat: 3.3, deger: l => 1 + 0.07 * l, yaz: v => t('{} yürüyüş', kat(v)) },
-  { id: 'altin', ad: t('Sarraf gözü'), not: t('Altın tutamlar daha değerli'), enCok: 8, ilk: 300, kat: 3.4, deger: l => 25 + 15 * l, yaz: v => t('{} kat değer', v) },
+  { id: 'altin', ad: t('Sarraf gözü'), not: t('Altın tutamlar daha değerli'), enCok: 8, ilk: 300, kat: 3.4, deger: l => 25 + 15 * l, yaz: v => t('{} kat değer', v % 1 ? ond(v, 1) : v) },
   { id: 'ritim', ad: t('Ritim'), not: t('Durmadan kestikçe artan bonusun üst sınırı'), enCok: 8, ilk: 220, kat: 3.6, deger: l => 1.2 + 0.1 * l, yaz: v => t('en çok {}', kat(v)) },
   { id: 'nokta', ad: t('Yeni alım makinesi'), not: t('Sahanın öteki kenarlarına da çim alımı kurulur'), enCok: 3, ilk: 9000, kat: 9, deger: l => 1 + l, yaz: v => t('{} makine', v) },
   { id: 'kurye', ad: t('Satış dronu'), not: t('Torba dolunca kendisi gelip satar'), enCok: 5, ilk: 160000, kat: 3.6, deger: l => l ? 16 - 3 * l : 0, yaz: v => v ? t('{} saniyede gelir', v) : t('yok') },
@@ -75,7 +75,7 @@ const KISA_Y = [
   { id: 'ekip', ad: t('Ekip eğitimi'), not: t('Koyunlar ve robotlar hızlanır'), enCok: 8, ilk: 12000, kat: 3.1, deger: l => 1 + 0.2 * l, yaz: v => t('{} hız', kat(v)) },
 ];
 // Uzun oyunda aynı yol daha çok ve daha ucuz basamağa bölünür, alacak bir şey hep yakındadır
-const bol = (y, m) => ({ ...y, ek: Math.round(m * 3), enCok: Math.round(y.enCok * m), ilk: y.ilk / m, kat: y.kat ** (1 / m), deger: l => { const v = y.deger(l / m); return y.id === 'altin' ? Math.round(v) : v; } });
+const bol = (y, m) => ({ ...y, ek: Math.round(m * 3), enCok: Math.round(y.enCok * m), ilk: y.ilk / m, kat: y.kat ** (1 / m), deger: l => { const v = y.deger(l / m); return y.id === 'altin' ? Math.round(v * 10) / 10 : v; } });
 /** Uzun oyunda torba, biçerdöverle bile sahanın yirmide birinde durur: satış ve dron sona kadar işe yarasın. 2.3'ün kayıtlarındaki fazla basamaklar sayılmaz */
 const TORBA = { ...bol({ ...KISA.find(y => y.id === 'torba'), enCok: 10, kat: 2.4 }, 4), ek: 0, tavan: 40 };
 const ALTIN = { ...KISA.find(y => y.id === 'altin'), kat: 3, deger: l => 4 + 0.5 * l + 0.28 * l ** 3 };

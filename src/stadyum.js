@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Yap, tuval } from './yap.js';
 import { ortak, ORTAK_KOD } from './cim.js';
 import { golgeYap } from './goruntu.js';
-import { aslanCiz } from './aslan.js';
+import { maskotCiz } from './arma.js';
 import { EN, BOY, karma } from './saha.js';
 import { dokulu, modelGeo, modelMal, modelMesh, modelCok, modelMalzeme, renkler, seyrelt } from './model.js';
 import { SatisMakineleri, HALKA, TEKNE } from './satis.js';
@@ -15,13 +15,14 @@ import { DAR, GENIS, SUTUN, SATIR, MARKALAR, panoAtlas, ledCiz } from './reklam.
 export const IC = { x: 64, z: 42, r: 16 };           // tribün önündeki duvarın iç ölçüsü
 export const MAKINELER = [[0, -39.2, 0], [0, 39.2, Math.PI], // ilki oyuncu tünelinin yanında
   [-60.8, 0, Math.PI / 2], [60.8, 0, -Math.PI / 2]];
+/** Takımların adı ve maskotu uydurmadır, gerçek kulüp yoktur. Sırası ve renkleri değişmez: kayıtta sıra numarası durur. */
 export const TAKIMLAR = [
-  { ad: cev('Sarı-kırmızı'), a: '#f5a800', b: '#a90f1d' }, { ad: cev('Sarı-lacivert'), a: '#f2c313', b: '#16255c' }, { ad: cev('Siyah-beyaz'), a: '#e9e7e0', b: '#1b1b1d' },
-  { ad: cev('Bordo-mavi'), a: '#5fb4dc', b: '#6d1230' }, { ad: cev('Yeşil-beyaz'), a: '#efeee6', b: '#0f6a3a' }, { ad: cev('Kırmızı-beyaz'), a: '#efeee6', b: '#c11f2a' },
+  { ad: cev('Aslanlar'), maskot: 'aslan', a: '#f5a800', b: '#a90f1d' }, { ad: cev('Kanaryalar'), maskot: 'kanarya', a: '#f2c313', b: '#16255c' }, { ad: cev('Kartallar'), maskot: 'kartal', a: '#e9e7e0', b: '#1b1b1d' },
+  { ad: cev('Fırtına'), maskot: 'firtina', a: '#5fb4dc', b: '#6d1230' }, { ad: cev('Timsahlar'), maskot: 'timsah', a: '#efeee6', b: '#0f6a3a' }, { ad: cev('Boğalar'), maskot: 'boga', a: '#efeee6', b: '#c11f2a' },
 ];
 
-/** Tribün yazıları: uzun kenarlar, iki kale arkası, koreografi yazısı ve resmi */
-const TRIBUN = [['SARI KIRMIZI', 'ASLAN', 'ASLAN', 'SARI KIRMIZI AŞK', 'aslan'], ['SARI LACİVERT', 'KANARYA', 'KANARYA', 'SARI LACİVERT AŞK', 'kus'], ['SİYAH BEYAZ', 'KARTAL', '', 'SİYAH BEYAZ AŞK', 'kus'], ['BORDO MAVİ', 'FIRTINA', '', 'BORDO MAVİ AŞK', ''], ['YEŞİL BEYAZ', 'YEŞİL', 'BEYAZ', 'YEŞİL BEYAZ AŞK', ''], ['KIRMIZI BEYAZ', 'KIRMIZI', 'BEYAZ', 'KIRMIZI BEYAZ AŞK', '']].map(l => l.map((y, i) => y && i < 4 ? cev(y) : y));
+/** Tribün yazıları: uzun kenarlar, kale arkaları, koreografi yazısı, dev pankartın solu ve sağı */
+const TRIBUN = [['ASLANLAR', 'ASLAN', 'HAYDİ ASLANLAR', 'ASLAN', 'YUVASI'], ['KANARYALAR', 'KANARYA', 'HAYDİ KANARYALAR', 'HAYDİ', 'KANARYA'], ['KARTALLAR', 'KARTAL', 'HAYDİ KARTALLAR', 'GÖKLER', 'BİZİM'], ['FIRTINA', 'FIRTINA', 'HAYDİ FIRTINA', 'FIRTINA', 'GELİYOR'], ['TİMSAHLAR', 'TİMSAH', 'HAYDİ TİMSAHLAR', 'DİŞE', 'DİŞ'], ['BOĞALAR', 'BOĞA', 'HAYDİ BOĞALAR', 'BOĞA', 'GÜCÜ']].map(l => l.map(y => cev(y)));
 const R = (a, b = 1, c = 1) => new THREE.Color(a, b, c);
 export const DONEM = {
   gunduz: { gunes: [0.45, 0.62, -0.35], isik: R(1.12, 1.03, 0.86), ortam: R(0.5, 0.57, 0.66), sis: 0xc3dbe8, yog: 0.0021, golge: 0.55, tepe: 0x2f7fc4, ufuk: 0xc7e0ec, gun: 0xfff3cf, kok: 0x16290d, uc: 0x8fae3c, kuru: 0xc9b65c, kisaA: 0x38752a, kisaB: 0x4b9035, dir: 2.7, hem: 1.7 },
@@ -240,9 +241,9 @@ export class Stadyum {
   /** Koltuk renkleri: bloklar sırayla iki renk, kenar sıraları beyaz; üst katta koltuklardan takımın adı. İki kat da yenilenince karşı tribünde koltuk kartlarıyla koreografi açılır. */
   koltukRenk() {
     const en = 960, boy = UST * 10, ad = TRIBUN[this.takim];
-    const yazi = y => { const e = document.createElement('canvas'); e.width = en; e.height = boy; const k = e.getContext('2d', { willReadFrequently: true }); k.font = `700 ${boy * 0.86}px ${YAZI}`; k.textAlign = 'center'; k.textBaseline = 'middle'; k.translate(en / 2, boy * 0.53); k.scale(Math.min(1.9, (y.length > 7 ? 860 : 440) / k.measureText(y).width), 1); k.fillText(y, 0, 0); return k.getImageData(0, 0, en, boy).data; };
+    const yazi = (y, sig) => { const e = document.createElement('canvas'); e.width = en; e.height = boy; const k = e.getContext('2d', { willReadFrequently: true }); k.font = `700 ${boy * 0.86}px ${YAZI}`; k.textAlign = 'center'; k.textBaseline = 'middle'; k.translate(en / 2, boy * 0.53); k.scale(Math.min(1.9, sig / k.measureText(y).width), 1); k.fillText(y, 0, 0); return k.getImageData(0, 0, en, boy).data; };
     // yan tribünler 96 m, kale arkaları 52 m; metin tribünün ortasına göre
-    if (this._yt !== this.takim) { const uzun = yazi(ad[0], 1), kisa = ad.slice(1).map(q => yazi(q, 1)); this.koltukYazi = [[DUGUM[2] + KA, uzun], [DUGUM[6] + KA, uzun], [DUGUM[4] + KB, kisa[0]], [UZUN, kisa[1] || kisa[0]]].map(([o, d]) => [o, d, this.yaziKay(o, d)]); this.koreoL = null; if (this.tifo) Object.assign(this.tifo, { k: 0, hedef: 0, no: -1, sonra: -1 }), this.tifo.m.visible = false; this.koreo = { n: -1, t: 4, kol: this.koreo?.kol || new Int8Array(BLOK_N).fill(-1), sira: [] }; this.koreo.kol.fill(-1); }
+    if (this._yt !== this.takim) { const uzun = yazi(ad[0], 800), kisa = yazi(ad[1], 440); this.koltukYazi = [[DUGUM[2] + KA, uzun], [DUGUM[6] + KA, uzun], [DUGUM[4] + KB, kisa], [UZUN, kisa]].map(([o, d]) => [o, d, this.yaziKay(o, d)]); this.koreoL = null; if (this.tifo) Object.assign(this.tifo, { k: 0, hedef: 0, no: -1, sonra: -1 }), this.tifo.m.visible = false; this.koreo = { n: -1, t: 4, kol: this.koreo?.kol || new Int8Array(BLOK_N).fill(-1), sira: [] }; this.koreo.kol.fill(-1); }
     this._yt = this.takim; for (let b = 0; b < BLOK_N; b++) this.blokBoya(b);
   }
   /** Bir harfin çoğu merdivene denk gelip kayboluyorsa yazının ne kadar kaydırılacağı (m, en çok 2.5) */
@@ -266,26 +267,21 @@ export class Stadyum {
       }); m.instanceColor.needsUpdate = true; if (yerles) m.instanceMatrix.needsUpdate = true;
   }
 
-  /** Koreografi resimleri: 96 m x 32 sıra, her koltuk bir kart. Hepsi burada çizilir, arma ve marka yoktur. */
+  /** Koreografi resimleri: 96 m x 32 sıra, her koltuk bir kart. Hepsi burada çizilir, gerçek kulüp arması ve marka yoktur. */
   koreoCiz() {
-    if (this.koreoL) return this.koreoL; const t = TAKIMLAR[this.takim], en = 960, boy = (ALT + UST) * 10, W = '#f3f1ea', [ad, , sene, slogan, hayvan] = TRIBUN[this.takim], ac = t.a, koyu = t.b;
+    if (this.koreoL) return this.koreoL; const t = TAKIMLAR[this.takim], en = 960, boy = (ALT + UST) * 10, W = '#f3f1ea', [ad, , slogan, sol, sag] = TRIBUN[this.takim], ac = t.a, koyu = t.b;
     const ciz = f => { const e = document.createElement('canvas'); e.width = en; e.height = boy; const c = e.getContext('2d', { willReadFrequently: true }); c.textAlign = 'center'; c.textBaseline = 'middle'; f(c); return c.getImageData(0, 0, en, boy).data; };
     const yaz = (c, y, x, z, b, g, r, k) => { c.save(); c.font = `800 ${b}px ${YAZI}`; c.translate(x, z); c.scale(Math.min(2.2, g / c.measureText(y).width), 1); if (k) { c.strokeStyle = k; c.lineWidth = b * 0.16; c.lineJoin = 'round'; c.strokeText(y, 0, 0); } c.fillStyle = r; c.fillText(y, 0, 0); c.restore(); };
-    const yildiz = (c, x, y, r, n = 5, ic = 0.4, don = -PI / 2) => { c.beginPath(); for (let i = 0; i < n * 2; i++) { const a = don + i * PI / n, q = i % 2 ? r * ic : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); };
-    const zemin = (c, n, a, b) => { for (let i = 0; i < n; i++) { c.fillStyle = i % 2 ? a : b; c.fillRect(i * en / n, 0, en / n + 1, boy); } };
-    const kus = (c, x, y, r, renk, kenar) => { // kanat açmış kuş (kanarya, kartal)
-      const yol = () => { c.beginPath(); c.moveTo(x, y - r * 0.62); c.quadraticCurveTo(x + r * 0.2, y - r * 0.6, x + r * 0.2, y - r * 0.3); c.bezierCurveTo(x + r * 0.9, y - r * 0.75, x + r * 1.7, y - r * 0.8, x + r * 2.4, y - r * 0.55); for (let i = 0; i < 6; i++) { c.lineTo(x + r * (2.1 - i * 0.32), y + r * (0.02 + i * 0.09)); c.lineTo(x + r * (2.05 - i * 0.32), y - r * (0.12 - i * 0.07)); } c.lineTo(x + r * 0.24, y + r * 0.42); c.lineTo(x + r * 0.42, y + r * 0.98); c.lineTo(x, y + r * 0.84); c.lineTo(x - r * 0.42, y + r * 0.98); c.lineTo(x - r * 0.24, y + r * 0.42); for (let i = 5; i >= 0; i--) { c.lineTo(x - r * (2.05 - i * 0.32), y - r * (0.12 - i * 0.07)); c.lineTo(x - r * (2.1 - i * 0.32), y + r * (0.02 + i * 0.09)); } c.lineTo(x - r * 2.4, y - r * 0.55); c.bezierCurveTo(x - r * 1.7, y - r * 0.8, x - r * 0.9, y - r * 0.75, x - r * 0.2, y - r * 0.3); c.quadraticCurveTo(x - r * 0.2, y - r * 0.6, x, y - r * 0.62); c.closePath(); };
-      yol(); c.lineWidth = r * 0.16; c.lineJoin = 'round'; c.strokeStyle = kenar; c.stroke(); c.fillStyle = renk; c.fill(); c.fillStyle = kenar; c.beginPath(); c.arc(x + r * 0.06, y - r * 0.42, r * 0.055, 0, 7); c.fill(); c.beginPath(); c.moveTo(x + r * 0.18, y - r * 0.44); c.lineTo(x + r * 0.42, y - r * 0.34); c.lineTo(x + r * 0.17, y - r * 0.28); c.fill(); };
     // Koltuk kartları: üst kat 0-170, alt kat 170-320. Büyük resim iki katın arasındaki bez pankartadır (tifo).
     const l = [], cizgili = (c, y0, y1, a, b, eg = 0) => { c.fillStyle = a; c.fillRect(0, y0, en, y1 - y0); c.fillStyle = b; for (let i = -4; i < 14; i++) { c.beginPath(); c.moveTo(i * 80, y0); c.lineTo(i * 80 + 40, y0); c.lineTo(i * 80 + 40 + eg, y1); c.lineTo(i * 80 + eg, y1); c.fill(); } };
     l.push(ciz(c => { c.fillStyle = koyu; c.fillRect(0, 0, en, 170); yaz(c, slogan, 480, 90, 140, 860, ac); cizgili(c, 170, 320, ac, koyu); }));
     l.push(ciz(c => { c.fillStyle = W; c.fillRect(0, 0, en, 170); yaz(c, ad, 480, 90, 140, 860, koyu); cizgili(c, 170, 320, ac, koyu, 90); }));
     l.push(ciz(c => { c.fillStyle = ac; c.fillRect(0, 0, en, 320); yaz(c, slogan, 480, 90, 140, 860, koyu); c.fillStyle = koyu; c.fillRect(0, 170, en, 150); }));
-    l.push(ciz(c => { c.fillStyle = koyu; c.fillRect(0, 0, en, 320); c.fillStyle = W; for (const x of [170, 325, 480, 635, 790]) { yildiz(c, x, 92, 82); c.fill(); } yaz(c, sene || ad, 480, 250, 130, sene ? 420 : 800, ac); }));
+    l.push(ciz(c => { c.fillStyle = koyu; c.fillRect(0, 0, en, 320); c.lineWidth = 34; c.lineJoin = 'miter'; for (let i = -1; i < 9; i++) { c.strokeStyle = i % 2 ? W : ac; c.beginPath(); c.moveTo(i * 120 + 10, 168); c.lineTo(i * 120 + 70, 40); c.lineTo(i * 120 + 130, 168); c.stroke(); } yaz(c, ad, 480, 250, 130, 800, ac); }));
     const bez = f => { const e = document.createElement('canvas'); e.width = this.tel ? 1024 : 2048; e.height = e.width * 0.34; const c = e.getContext('2d'); c.scale(e.width / 1000, e.width / 1000); c.textAlign = 'center'; c.textBaseline = 'middle'; f(c); c.fillStyle = '#0001'; for (let i = 1; i < 12; i++) c.fillRect(i * 1000 / 12, 0, 1.2, 340); const t = new THREE.CanvasTexture(e); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
     this.tifoT?.forEach(q => q.dispose()); this.tifoT = [
-      bez(c => { const g = c.createRadialGradient(500, 170, 20, 500, 170, 560); g.addColorStop(0, ac); g.addColorStop(1, koyu); c.fillStyle = g; c.fillRect(0, 0, 1000, 340); c.save(); c.globalAlpha = 0.28; c.fillStyle = W; for (let i = 0; i < 24; i++) { const q = i / 24 * PI * 2; c.beginPath(); c.moveTo(500, 170); c.lineTo(500 + Math.cos(q) * 900, 170 + Math.sin(q) * 900); c.lineTo(500 + Math.cos(q + 0.12) * 900, 170 + Math.sin(q + 0.12) * 900); c.fill(); } c.restore(); if (hayvan === 'aslan') aslanCiz(c, 500, 163, 137, ac, koyu, W); else if (hayvan === 'kus') kus(c, 500, 158, 150, koyu === '#1b1b1d' ? '#1b1b1d' : ac, W); else { c.fillStyle = W; yildiz(c, 500, 182, 165); c.fill(); c.fillStyle = koyu; yildiz(c, 500, 182, 118); c.fill(); }
-        const [sol, sag] = hayvan === 'aslan' ? [cev('ASLAN'), cev('YUVASI')] : ad.includes(' ') ? ad.split(' ') : [ad, ad]; if (hayvan !== 'kus') { yaz(c, sol, 180, 176, 120, 290, W, koyu); yaz(c, sag, 820, 176, 120, 290, W, koyu); } }),
+      bez(c => { const g = c.createRadialGradient(500, 170, 20, 500, 170, 560); g.addColorStop(0, ac); g.addColorStop(1, koyu); c.fillStyle = g; c.fillRect(0, 0, 1000, 340); c.save(); c.globalAlpha = 0.28; c.fillStyle = W; for (let i = 0; i < 24; i++) { const q = i / 24 * PI * 2; c.beginPath(); c.moveTo(500, 170); c.lineTo(500 + Math.cos(q) * 900, 170 + Math.sin(q) * 900); c.lineTo(500 + Math.cos(q + 0.12) * 900, 170 + Math.sin(q + 0.12) * 900); c.fill(); } c.restore(); maskotCiz(c, t.maskot, 500, 168, 148, ac, koyu, W);
+        yaz(c, sol, 180, 176, 120, 290, W, koyu); yaz(c, sag, 820, 176, 120, 290, W, koyu); }),
       bez(c => { c.fillStyle = W; c.fillRect(0, 0, 1000, 340); c.fillStyle = koyu; c.fillRect(0, 0, 1000, 26); c.fillRect(0, 314, 1000, 26); c.fillStyle = ac; c.fillRect(0, 26, 1000, 18); c.fillRect(0, 296, 1000, 18); yaz(c, cev('BU ÇİMLER'), 500, 118, 122, 860, koyu); yaz(c, cev('SENİNLE GÜZEL'), 500, 232, 122, 900, ac, koyu); })];
     return this.koreoL = l;
   }
@@ -396,7 +392,7 @@ export class Stadyum {
 
   // ---- Eskiden yeniye: paran oldukça yenilenen yerler (ekonomi.js, YAPILAR). k: 0 bakımsız, 1 yenilenmiş
   /** Hepsini bir anda kurar: `l` yenilenmiş olanların listesi */
-  yapiKur(l) { this.yapim.length = 0; this.kolt[0].fill(+l.includes('alt')); this.kolt[1].fill(+l.includes('ust')); for (const { id } of YAPILAR) { this.yapi[id] = l.includes(id); this.yapiUygula(id, +this.yapi[id]); } this.renk(this.takim ?? 0); this.isikla(); }
+  yapiKur(l) { this.yapim.length = 0; if (this.tifo && !(l.includes('alt') && l.includes('ust'))) { Object.assign(this.tifo, { k: 0, hedef: 0, no: -1, sonra: -1 }); this.tifo.m.visible = false; } /* kurulumda açılan pankart eski stadyumda kalmasın */ this.kolt[0].fill(+l.includes('alt')); this.kolt[1].fill(+l.includes('ust')); for (const { id } of YAPILAR) { this.yapi[id] = l.includes(id); this.yapiUygula(id, +this.yapi[id]); } this.renk(this.takim ?? 0); this.isikla(); }
   /** Bir yenisi: oyuncunun gözü önünde birkaç saniyede değişir (koltuklar blok blok, bayraklar tek tek) */
   yapiYap(id) { this.yapi[id] = true; this.yapim.push({ id, t: 0, T: { alt: 3.4, ust: 3.4, bayrak: 3 }[id] || 1.6 }); if (id === 'isik') this.deneT = 0; }
   yapiUygula(id, k) {

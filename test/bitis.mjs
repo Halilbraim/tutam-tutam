@@ -1,14 +1,14 @@
 // Tek sahalı oyunun sonu: dönüm noktaları, bitiş ekranı, tamamlanma yüzdesi; sezonlu eski kayıtlar (3.1 ve öncesi), 2.2'nin tek kat çimi; sarı-lacivertin kupası. `node test/bitis.mjs`
 import assert from 'node:assert/strict';
-import { ac, bekle, kare } from './tarayici.mjs';
+import { ac, bekle, kare, kurulum } from './tarayici.mjs';
 import { Saha, boyutKur, TOPLAM } from '../src/saha.js';
 import * as E from '../src/ekonomi.js';
 import { kayit } from '../src/kayit.js';
 const { b, p, hata } = await ac({ en: 1280, boy: 720 }), D = (k, ...a) => p.evaluate(k, ...a), hazir = () => p.waitForFunction('window.OYUN?.hazir', { timeout: 40000 });
 const kur = () => D(() => { const G = OYUN; if (G.kip === 'baslik') G.basla(); G.elle = true; G.ses.c?.suspend(); window.ilerle = (n, d = 1 / 60) => { for (let i = 0; i < n; i++) G.adim(d); }; ilerle(400); });
 try {
-  // iki adımda başlar: takım, zorluk
-  await p.click('[data-is=takim][data-no="1"]'); assert.equal(await D("document.querySelectorAll('[data-is=sezonSec]').length"), 0); assert.doesNotMatch(await D('document.body.innerText'), /sezon/i); await p.click('[data-is=zorluk][data-no=kolay]'); await kur(); await D('ilerle(400)');
+  // kurulum: takım, zorluk. Sezon sorusu yoktur
+  await p.click('#basla'); await p.click('[data-is=takim][data-no="1"]'); await p.click('[data-is=ileri]'); assert.equal(await D("document.querySelectorAll('[data-is=sezonSec]').length"), 0); assert.doesNotMatch(await D('document.body.innerText'), /sezon/i); await p.evaluate("OYUN.ui.adim('')"); await kurulum(p, { takim: 1, zor: 'kolay' }); await kur(); await D('ilerle(400)');
   assert.deepEqual(await D('[OYUN.D.zorluk, OYUN.D.kat, OYUN.D.takim0, OYUN.D.sezon, OYUN.kip, OYUN.gun()]'), ['kolay', 3, 1, 1, 'oyun', 1]);
   // yarım kesilmiş çim kayıttan aynı döner
   const once = await D(() => { const G = OYUN, S = G.saha; for (let i = 0; i < 40; i++) { S.sifirla(1); S.serp(10 + i * 0.3, 5, 0.6, i % 8, 90); } S.sifirla(1); S.gecis([-20, 0, 1, 0], -10, 0, 1, 0, 0.6, 0); G.D.para = 12345; G.D.sahip = G.D.alet = 4; G.D.yuk = { hiz: 9, koyun: 2 }; G.yaz(); return [S.kesilen, S.yaz()]; });

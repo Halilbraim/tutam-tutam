@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { ac, kare, CIKTI } from './tarayici.mjs';
 const zor = process.argv[2] || 'kolay', sinir = (+process.argv[3] || 20) * 60e3, { b, p, hata } = await ac({ en: 1280, boy: 720 });
-const kaynak = readFileSync(new URL('./bot.mjs', import.meta.url), 'utf8'), bas = kaynak.indexOf('await p.evaluate(`') + 18, alet0 = 0, oran0 = 0, tohum = 0; // eslint-disable-line no-unused-vars
+const kaynak = readFileSync(new URL('./bot.mjs', import.meta.url), 'utf8').replace(/\r/g, ''), bas = kaynak.indexOf('await p.evaluate(`') + 18, alet0 = 0, oran0 = 0, tohum = 0; // eslint-disable-line no-unused-vars
 const bot = eval('`' + kaynak.slice(bas, kaynak.indexOf('`);\nlet son')) + '`').replace('G.test = { kayitsiz: 1 }', 'G.test = { kayitsiz: 1, gorev: 1 }').replace('G.basla();', `G.yeniBasla('${zor}');`);
 if (!bot.includes(`yeniBasla('${zor}'`) || !bot.includes('gorev: 1')) throw Error('bot.mjs değişmiş');
 await p.evaluate('AudioParam.prototype.setTargetAtTime = function () { return this; }'); /* ses durdurulmuşken komutlar birikir, saatler geçtikçe yavaşlatırdı */ await p.evaluate(bot);

@@ -3,7 +3,7 @@ const PI = Math.PI, rgb = h => { const n = parseInt(h.slice(1), 16); return [n >
 /** İki rengi karıştırır (k: ikincinin payı) */
 export const karis = (a, b, k) => { const p = rgb(a), q = rgb(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
 /** Noktalardan yumuşak eğri (Catmull-Rom). Üçüncü değeri 1 olan nokta sivri köşedir. */
-function egri(p) { const o = [], n = p.length; for (let i = 0; i < n - 1; i++) { const b = p[i], c = p[i + 1], a = b[2] || !i ? b : p[i - 1], d = c[2] || i === n - 2 ? c : p[i + 2]; for (let k = 0; k < 10; k++) { const t = k / 10, f = j => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); o.push([f(0), f(1)]); } } o.push(p[n - 1]); return o; }
+export function egri(p) { const o = [], n = p.length; for (let i = 0; i < n - 1; i++) { const b = p[i], c = p[i + 1], a = b[2] || !i ? b : p[i - 1], d = c[2] || i === n - 2 ? c : p[i + 2]; for (let k = 0; k < 10; k++) { const t = k / 10, f = j => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); o.push([f(0), f(1)]); } } o.push(p[n - 1]); return o; }
 /** Yele katı: tutamlar yukarıdan aşağı süpürülür. n: yarıdaki tutam sayısı, r0: kök, r1: uç, sav: ucun aşağı kayması */
 function yele(n, r0, r1, sav, tohum) {
   const o = [], rs = i => 0.5 + 0.5 * Math.sin(i * 12.9898 + tohum * 7.7); const M = (a, r) => { const y = Math.sin(a), uz = 1 + 0.16 * Math.max(0, y) ** 2 * (1 - 0.3 * Math.max(0, y)); return [Math.cos(a) * r, y * r * uz]; }; // aşağıda sakala doğru uzar

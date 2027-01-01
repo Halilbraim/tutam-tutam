@@ -23,13 +23,13 @@ export class Kol {
     this.b = bas;
   }
   // ---- Menüde odak
-  ekran() { return document.getElementById({ baslik: 'baslik', panel: 'panel', menu: 'menu', son: 'son' }[this.G.kip]); }
+  ekran() { return document.getElementById({ baslik: document.body.dataset.adim ? 'kurulum' : 'baslik', panel: 'panel', menu: 'menu', son: 'son' }[this.G.kip]); }
   kaydir() { return document.querySelector(this.G.kip === 'panel' ? '#icerik' : '#ayar-ic'); }
   liste() { const e = this.ekran(); return e ? [...e.querySelectorAll('button:not([disabled]):not([tabindex="-1"]), input:not([hidden]), [tabindex="0"]')].filter(q => q.offsetParent && q.getClientRects().length) : []; }
   odak() { const o = document.activeElement, e = this.ekran(); return o && e?.contains(o) && o.offsetParent ? o : null; }
   sec(e) { e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const v = e.dataset; this.anahtar = [v.is, v.no, v.ayar, e.id]; }
   /** Sayfa yeniden çizilince eski düğmeyi, o yoksa ilk uygun düğmeyi seçer */
-  ilk() { const l = this.liste(), a = this.anahtar, e = (a && l.find(q => q.dataset.is === a[0] && q.dataset.no === a[1] && q.dataset.ayar === a[2] && q.id === a[3])) || l.find(q => q.closest('#icerik')) || l.find(q => q.classList.contains('ana')) || l[0]; if (e) this.sec(e); }
+  ilk() { const l = this.liste(), a = this.anahtar, e = (a && l.find(q => q.dataset.is === a[0] && q.dataset.no === a[1] && q.dataset.ayar === a[2] && q.id === a[3])) || l.find(q => q.closest('#icerik') || (q.closest('#kur-ic') && q.classList.contains('secili'))) || l.find(q => q.classList.contains('ana')) || l[0]; if (e) this.sec(e); }
   /** Yeniden çizimden önce odaktaki düğmeyi aklında tutar; odak varsa true */
   tut() { const e = this.odak(); if (!e) return false; const v = e.dataset; this.anahtar = [v.is, v.no, v.ayar, e.id]; return true; }
   bas(e) { if (e.dataset.ayar) this.G.ui.ayarla(e.dataset.ayar, 1); else e.click(); this.titre(0.25, 35); }

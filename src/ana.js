@@ -164,7 +164,7 @@ G.tusBas = k => {
   if (G.kapali) return;
   if (G.kip === 'giris') return G.girisBitir();
   const is = G.girdi.isi(k); if (is === 'dukkan' || is === 'etki' || is === 'alet' || is === 'aletIleri' || is === 'foto' || is === 'kamera') G.eylem(is);
-  else if (k === 'Escape') G.eylem('geri'); else if (k === 'Enter' && G.kip === 'baslik' && !document.body.classList.contains('yeni') && !document.activeElement?.matches?.('button, input')) G.basla(); // odaktaki düğmeyi tarayıcı kendisi basar
+  else if (k === 'Escape') G.eylem('geri'); else if (k === 'Enter' && G.kip === 'baslik' && !document.activeElement?.matches?.('button, input')) G.ui.is(document.body.dataset.adim ? 'ileri' : 'basla'); // odaktaki düğmeyi tarayıcı kendisi basar
 };
 /** Tuş, kol düğmesi ya da ekrandaki düğme aynı işi yapar */
 G.eylem = is => {
@@ -232,10 +232,16 @@ G.adim = d => {
   if (G.sonT > 0 && canli && (G.sonT -= d) <= 0) { if (oy) { kipYap('son'); G.girdi.coz(); G.ui.son(); } else G.sonT = 0.5; }
   G.cosku = Math.max(0, (G.cosku || 0) - d); ortak.uIz.value += ((S.oran > 0.97 ? 0.85 : 0) - ortak.uIz.value) * Math.min(1, d); const o = G.oyuncu; ortak.uOyuncu.value.set(o.x, o.z, 0, ['makine', 'arac'].includes(E.ALETLER[D.alet].tur) ? 0.5 : 0.62);
   if (!oy) G.alet.kisiGoster(G.kip === 'foto' ? 0 : d); G.canli.guncelle(d); if (G.stad.degisti) { G.stad.degisti = false; G.alet.isik(G.stad); } G.efekt.guncelle(d, o); const mk = ['makine', 'arac'].includes(E.ALETLER[D.alet].tur), f = D.alet === 9 ? 6.5 : 4; G.stad.guncelle(d, S.oran, G.cosku > 0 ? 0.42 : 0.03 + S.oran * 0.05, G.makineSay(), [-1, 1].map(s => mk && Math.abs(o.x - s * 53.5) < f && Math.abs(o.z) < 4 + f), G.kam.position); G.ses.tribun(S.oran); { const x = G.stad.hal.x; G.ses.sahne(!G.basladi && G.kip !== 'giris' ? 'baslik' : x > 0.5 ? 'gece' : 'gunduz'); G.ses.ortamGuncelle(d, x); }
-  if (G.kip === 'baslik' || G.kip === 'yukleniyor' || (G.kip === 'menu' && !G.basladi)) { const t = ortak.uZaman.value * 0.05, b = G.takimBak = (G.takimBak || 0) + ((document.body.dataset.adim === 'takim' ? 1 : 0) - (G.takimBak || 0)) * Math.min(1, d * 1.6); G.kam.position.set(6 - Math.sin(t) * 30 * (1 - 0.7 * b), 1.5 + Math.sin(t * 1.7) * 0.4 + 2.2 * b, -20 - Math.cos(t) * 9 + 14 * b); G.kam.rotation.set(0.07 + 0.13 * b, Math.PI + 0.5 + Math.sin(t * 0.8) * 0.5 * (1 - 0.6 * b), 0); ortak.uN.value.set(0, 0, 0, 0); if (G.alet.m) G.alet.m.g.visible = false; } else if (G.alet.m) G.alet.m.g.visible = G.kip !== 'giris';
+  if (G.kip === 'baslik' || G.kip === 'yukleniyor' || (G.kip === 'menu' && !G.basladi)) { baslikKam(d); ortak.uN.value.set(0, 0, 0, 0); if (G.alet.m) G.alet.m.g.visible = false; } else if (G.alet.m) G.alet.m.g.visible = G.kip !== 'giris';
   G.ui.guncelle(d); G.stad.satis.ekran(D.torbaDeger * E.carpan(D), D.torba, G.torbaBoy()); G._et = (G._et || 0) - d; if (G.golT > 0) G.golT -= d; else if (G._et <= 0) { G._et = 1; const y = E.yuzde(S.oran), gn = G.gun(); if (G._ey !== y || G._eg !== gn) { G._ey = y; G._eg = gn; G.stad.ekran(y, D.bitti ? T('SAHA HAZIR') : T('{} tutam kaldı', E.tamSayi(S.kalan)), T('{}. GÜN', gn)); } }
   G.kt = (G.kt || 0) + d; if (G.basladi && (G.kt > (KAT > 1 ? 25 : 12) || (G.kirli && G.kt > 1.5))) { G.kt = 0; G.yaz(); }
 };
+/** Başlık ve kurulum kamerası: kapakta sahanın içinde dolaşır, her adımın kendi bakışı vardır (yer, hedef) */
+const BAKIS = { dik: [[3, 4.6, -12], [1, 13, 40]], takim: [[17, 5.6, -3], [29, 5.4, 40]], zorluk: [[-34, 1.3, -14], [30, 1.6, 22]] }, _by = new THREE.Vector3(), _bh = new THREE.Vector3(), _bq = new THREE.Quaternion(), _bm = new THREE.Matrix4(), _be = new THREE.Euler();
+function baslikKam(d) {
+  const t = ortak.uZaman.value * 0.05, k = G.kam, adim = document.body.dataset.adim, a = adim && BAKIS[k.aspect < 0.9 ? 'dik' : adim]; if (a) { _by.set(a[0][0] + Math.sin(t * 2) * 1.6, a[0][1] + Math.sin(t * 3.1) * 0.25, a[0][2] + Math.cos(t * 2) * 1.2); _bm.lookAt(_by, _bh.set(...a[1]), k.up); _bq.setFromRotationMatrix(_bm); } else { _by.set(6 - Math.sin(t) * 30, 1.5 + Math.sin(t * 1.7) * 0.4, -20 - Math.cos(t) * 9); _bq.setFromEuler(_be.set(0.07, Math.PI + 0.5 + Math.sin(t * 0.8) * 0.5, 0)); }
+  const s = a && G._bakis && G.kip === 'baslik' ? Math.min(1, d * 2.2) : 1; G._bakis = !!a; k.position.lerp(_by, s); k.quaternion.slerp(_bq, s);
+}
 G.ciz = () => {
   G.kam.updateMatrixWorld(); G.cim.guncelle(G.kam); lodGuncelle(G.kam); G.yardim.bak(G.kam); const r = G.r, elVar = !G.alet.makine && !G.kamUzak && ['oyun', 'panel', 'menu', 'son'].includes(G.kip) && G.basladi && G.alet.el.visible; if (G.fx) return G.goruntuH.ciz(elVar); r.autoClear = true; r.render(G.sahne, G.kam);
   if (elVar) { r.autoClear = false; r.clearDepth(); r.render(G.alet.el, G.alet.kam); }

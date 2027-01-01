@@ -1,6 +1,6 @@
 // 2.3 denetiminde bulunan hatalar: tabela sayısı, aynı görünen geliştirmeler, hedef kartının sayfası, bayat bildirim, dil değişince mola menüsü, dar ekran. `node test/denetim.mjs`
 import assert from 'node:assert/strict';
-import { ac, sayfa, bekle, kare } from './tarayici.mjs';
+import { ac, sayfa, bekle, kare, kurulum } from './tarayici.mjs';
 const { b, p: ilk } = await ac({ en: 1536, boy: 776 }); await ilk.close();
 const ortam = async (o, f) => { const c = await b.createBrowserContext(), { p, hata } = await sayfa(c, o); await f(p); assert.deepEqual(hata, []); await c.close(); };
 const basla = (p, z = 'orta') => p.evaluate(z => { OYUN.test = { kayitsiz: 1 }; window._t = []; const e = OYUN.stad.ekran.bind(OYUN.stad); OYUN.stad.ekran = (...a) => { _t.push(a); return e(...a); }; OYUN.yeniBasla(z); }, z);
@@ -27,7 +27,7 @@ const isler = [
     await p.evaluate(() => { OYUN.don(); OYUN.panelAc('basari'); }); await bekle(700); assert.deepEqual(await sek(), ['solda', true]); console.log('dar', en); })),
   // Oyunun ortasında dil değişince mola menüsüne, oradan oyuna dönülür
   () => ortam({ en: 1280, boy: 720 }, async p => {
-    await p.click('[data-is=takim][data-no="0"]'); await p.click('[data-is=zorluk][data-no=orta]'); await bekle(1500); await kare(p, 'denetim_tunel'); await p.mouse.click(640, 360); await p.waitForFunction("OYUN.kip === 'oyun'", { timeout: 8000 });
+    await kurulum(p); await bekle(1500); await kare(p, 'denetim_tunel'); await p.mouse.click(640, 360); await p.waitForFunction("OYUN.kip === 'oyun'", { timeout: 8000 });
     await p.evaluate(() => { OYUN.D.para = 777; OYUN.menuAc(); }); await bekle(300); const don = p.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 20000 }); await p.click('[data-ayar=dil] [data-no="1"]'); await don; await p.waitForFunction('window.OYUN?.hazir', { timeout: 40000 }); await bekle(500);
     assert.deepEqual(await p.evaluate(() => [OYUN.kip, OYUN.D.para, document.querySelector('#menu .ana').textContent]), ['menu', 777, 'Resume']); await kare(p, 'denetim_dil'); await p.click('#menu .ana'); await bekle(500); assert.deepEqual(await p.evaluate(() => [OYUN.kip, OYUN.ses.c?.state]), ['oyun', 'running']);
     await p.evaluate(() => { OYUN.yaz(); }); await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForFunction('window.OYUN?.hazir', { timeout: 40000 }); assert.equal(await p.evaluate('OYUN.kip'), 'baslik'); console.log('dil'); }),

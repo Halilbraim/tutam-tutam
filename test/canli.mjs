@@ -2,7 +2,7 @@
 import { ac, kare, bekle } from './tarayici.mjs';
 const istek = process.argv.slice(2), var_ = a => !istek.length || istek.some(i => a.startsWith(i)), { b, p, hata } = await ac({ en: 1280, boy: 720 });
 const cek = async (ad, f, ...a) => { if (!var_(ad)) return; const s = await p.evaluate(f, ...a); if (s) console.log(ad, s); await bekle(90); await kare(p, 'c_' + ad); };
-if (var_('baslik')) { await bekle(1500); await kare(p, 'c_baslik_1'); await p.click('[data-is=takim][data-no="1"]'); await bekle(1200); await kare(p, 'c_baslik_2'); await p.click('[data-is=takimDon]'); await p.click('[data-is=takim][data-no="0"]'); await bekle(300); }
+if (var_('baslik')) { await bekle(1500); await kare(p, 'c_baslik_1'); await p.click('#basla'); await p.click('[data-is=takim][data-no="1"]'); await bekle(3200); await kare(p, 'c_baslik_2'); await p.click('[data-is=ileri]'); await bekle(1500); await kare(p, 'c_baslik_3'); await p.click('[data-is=geriDon]'); await p.click('[data-is=takim][data-no="0"]'); await bekle(300); }
 if (var_('giris')) { await p.evaluate(() => { OYUN.elle = true; OYUN.yeniBasla('orta'); }); let t = 0; for (const s of [0.9, 2.6, 4.1, 5.4, 7]) { await p.evaluate(n => { for (let i = 0; i < n; i++) OYUN.adim(1 / 60); OYUN.ciz(); }, Math.round((s - t) * 60)); t = s; await bekle(60); await kare(p, `c_giris_${s}`); } await p.evaluate(() => { for (let i = 0; i < 60; i++) OYUN.adim(1 / 60); OYUN.ciz(); }); await kare(p, 'c_giris_son'); }
 await p.evaluate(() => {
   const G = OYUN; G.test = { kayitsiz: 1 }; if (G.kip === 'baslik') G.yeniBasla('orta'); G.elle = true; document.querySelector('#yukleniyor').style.display = 'none'; const S = G.saha; S.sifirla(); S.daire(0, 0, 20, 2);
