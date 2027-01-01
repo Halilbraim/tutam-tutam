@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { ortak, RUZGAR } from './cim.js';
 import { renkler } from './model.js';
+import { Yansima } from './yansima.js';
 
 const V = 'out vec2 u; void main() { u = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
 const BAS = `precision highp float; in vec2 u; out vec4 pc_fragColor;
@@ -153,10 +154,10 @@ export class Goruntu {
 
   /** Sahanın ortasından gerçek stadyumun yansımasını çeker: metal ve cam gökyüzünü, tribünü, çimi yansıtır */
   cevre() {
-    const { G, r } = this, st = G.stad; st.cevreIste = false; const t = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType }), k = new THREE.CubeCamera(0.5, 400, t), o = G.oyuncu, gz = ortak.uGoz.value.clone(), gv = ortak.uGV.value; k.position.set(0, 3.2, -8); ortak.uGoz.value.copy(k.position); ortak.uGV.value = 0;
-    const gizli = [...G.cim.lod.map(l => l.m), G.alet.m?.g].filter(q => q?.visible); for (const q of gizli) q.visible = false; k.update(r, G.sahne); for (const q of gizli) q.visible = true; ortak.uGoz.value.copy(gz); ortak.uGV.value = gv;
-    if (!G.tel) { renkler.uAynaVar.value = 0; this.aynaT ??= new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); renkler.uAyna.value = null; ortak.uGoz.value.copy(k.position); ortak.uGV.value = 0; const k2 = new THREE.CubeCamera(0.5, 400, this.aynaT), mg = G.alet.m?.g, mv = mg?.visible; k2.position.copy(k.position); if (mg) mg.visible = false; k2.update(r, G.sahne); if (mg) mg.visible = mv; ortak.uGoz.value.copy(gz); ortak.uGV.value = gv; renkler.uAyna.value = this.aynaT.texture; renkler.uAynaVar.value = 1; }
-    const pm = new THREE.PMREMGenerator(r), y = pm.fromCubemap(t.texture); st.cevre?.dispose(); st.cevre = y; G.sahne.environment = y.texture; G.sahne.environmentIntensity = 0.85; pm.dispose(); t.dispose(); G.alet.isik(st);
+    const { G, r } = this, st = G.stad; st.cevreIste = false; const k = { position: new THREE.Vector3() }, gz = ortak.uGoz.value.clone(), gv = ortak.uGV.value; k.position.set(0, 3.2, -8); ortak.uGoz.value.copy(k.position); ortak.uGV.value = 0;
+    const gizli = [...G.cim.lod.map(l => l.m), G.alet.m?.g].filter(q => q?.visible); for (const q of gizli) q.visible = false; const y = (st.yansi ||= new Yansima(r)).isik(G.sahne, 0, 3.2, -8); for (const q of gizli) q.visible = true; ortak.uGoz.value.copy(gz); ortak.uGV.value = gv;
+    if (!G.tel) { renkler.uAynaVar.value = 0; this.aynaT ||= new Yansima(r, 512, true); renkler.uAyna.value = null; ortak.uGoz.value.copy(k.position); ortak.uGV.value = 0; const mg = G.alet.m?.g, mv = mg?.visible; if (mg) mg.visible = false; const ay = this.aynaT.cek(G.sahne, 0, 3.2, -8); if (mg) mg.visible = mv; ortak.uGoz.value.copy(gz); ortak.uGV.value = gv; renkler.uAyna.value = ay; renkler.uAynaVar.value = 1; }
+    st.cevre?.dispose(); st.cevre = y; G.sahne.environment = y.texture; G.sahne.environmentIntensity = 0.85; G.alet.isik(st);
   }
 
   /** Kamera bir anda başka yere geçince önceki kareler karıştırılmaz */
