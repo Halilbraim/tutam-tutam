@@ -2,7 +2,7 @@ import { t } from './dil.js';
 // Saha kenarı panoları: uydurma markalar, her birinin kendi yazı tipi, amblemi ve zemini. Hepsi tuvale kodla çizilir.
 // DOM'a yalnız çizerken dokunur; araclar/yazitipi.mjs marka listesini Node'da okur.
 export const DAR = '"Tutam Dar", sans-serif', GENIS = '"Tutam Genis", sans-serif';
-const PI = Math.PI, W = 1000, H = 106; // pano çizim birimi (8,3 m × 0,88 m)
+const PI = Math.PI, W = 1000, H = 172; // pano çizim birimi (8,3 m × 1,43 m)
 
 // ---- amblem çizen küçük yardımcılar. (0, 0) merkezli, yaklaşık ±40 birim
 const yol = (c, d, renk) => { c.fillStyle = renk; c.fill(new Path2D(d)); };
@@ -46,7 +46,7 @@ const Z = {
   kose: (c, a, b) => { c.fillStyle = b; c.beginPath(); c.moveTo(0, 0); c.lineTo(190, 0); c.lineTo(130, H); c.lineTo(0, H); c.fill(); },
   serit: (c, a, b) => { c.fillStyle = b; c.fillRect(0, 0, W, 9); c.fillRect(0, H - 9, W, 9); },
   dama: (c, a, b) => { c.fillStyle = b; for (let i = 0; i < W / 13; i++) for (const y of [0, 13, H - 26, H - 13]) if ((i + (y / 13 | 0) + (y > 50 ? 1 : 0)) % 2) c.fillRect(i * 13, y, 13, 13); },
-  nokta: (c, a, b) => { c.fillStyle = b; for (let i = 0; i < 60; i++) for (let j = 0; j < 7; j++) { const r = 7.5 * Math.max(0, i / 60 - 0.35); if (r > 0.4) { c.beginPath(); c.arc(i * 17 + (j % 2) * 8.5, j * 17, r, 0, 7); c.fill(); } } },
+  nokta: (c, a, b) => { c.fillStyle = b; for (let i = 0; i < 60; i++) for (let j = 0; j <= H / 17; j++) { const r = 7.5 * Math.max(0, i / 60 - 0.35); if (r > 0.4) { c.beginPath(); c.arc(i * 17 + (j % 2) * 8.5, j * 17, r, 0, 7); c.fill(); } } },
   ag: (c, a, b) => { c.strokeStyle = b; c.lineWidth = 2; for (let i = -H; i < W + H; i += 22) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + H, H); c.moveTo(i + H, 0); c.lineTo(i, H); c.stroke(); } },
   dalga: (c, a, b) => { c.fillStyle = b; for (const [o, k] of [[0.35, 34], [0.6, 18]]) { c.globalAlpha = o; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 10) c.lineTo(x, H - k + Math.sin(x * 0.016 + k) * 13); c.lineTo(W, H); c.fill(); } c.globalAlpha = 1; },
   bicme: (c, a, b) => { c.fillStyle = b; for (let i = 0; i < 12; i += 2) { c.beginPath(); c.moveTo(i * 84, 0); c.lineTo(i * 84 + 84, 0); c.lineTo(i * 84 + 54, H); c.lineTo(i * 84 - 30, H); c.fill(); } },
@@ -88,11 +88,11 @@ function pano(c, m) {
   m = { ...m, ad: t(m.ad), alt: t(m.alt) };
   c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); c.fillStyle = m.a; c.fillRect(0, 0, W, H); Z[m.z](c, m.a, m.b);
   const yan = m.z === 'dama' ? 0.62 : 0.86; c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.letterSpacing = (m.ek || 0) + 'px';
-  let b = 74 * yan; c.font = `${yaz(m)}${b}px ${aile(m)}`; const q = c.measureText(m.ad), boyH = q.actualBoundingBoxAscent, altH = q.actualBoundingBoxDescent; let en = q.width, k = Math.min(1.08, 520 / en); if (boyH * k > 56 * (yan / 0.86)) k = 56 * (yan / 0.86) / boyH;
-  c.letterSpacing = '1.5px'; c.font = `700 23px ${DAR}`; const sl = c.measureText(m.alt).width, amb = 118, ara = 34, tek = en * k + sl + ara + amb < 850; if (!tek && altH * k > 7) k *= 0.88; /* kuyruklu harfler slogana değmesin */ const top_ = amb + en * k + (tek ? ara + sl : 0), x0 = Math.max(26, (W - top_) / 2);
-  c.save(); c.translate(x0 + 45, H / 2); c.scale(0.92 * yan / 0.86, 0.92 * yan / 0.86); AMB[m.s](c, m.v, m.y, m.a); c.restore();
-  const yb = tek ? H / 2 + (boyH * k - Math.min(altH * k, 6)) / 2 : H / 2 + boyH * k / 2 - (altH * k > 7 ? 17 : 13); c.save(); c.translate(x0 + amb, yb); c.scale(k, k); c.font = `${yaz(m)}${b}px ${aile(m)}`; c.letterSpacing = (m.ek || 0) + 'px'; c.fillStyle = m.y; c.fillText(m.ad, 0, 0); c.restore();
-  c.letterSpacing = '1.5px'; c.font = `700 23px ${DAR}`; c.fillStyle = m.v; if (tek) { const x = x0 + amb + en * k + ara / 2; c.globalAlpha = 0.5; c.fillRect(x - 1, H / 2 - 24, 2.5, 48); c.globalAlpha = 1; const ky = m.z === 'egik' && x > W * 0.6 ? m.y : m.v; c.fillStyle = ky; c.fillText(m.alt, x + ara / 2, H / 2 + 8); } else c.fillText(m.alt, x0 + amb + 3, H - 15);
+  let b = 74 * yan; c.font = `${yaz(m)}${b}px ${aile(m)}`; const q = c.measureText(m.ad), boyH = q.actualBoundingBoxAscent, altH = q.actualBoundingBoxDescent; let en = q.width, k = Math.min(1.7, 690 / en); if (boyH * k > 82 * (yan / 0.86)) k = 82 * (yan / 0.86) / boyH;
+  c.letterSpacing = '1.5px'; c.font = `700 33px ${DAR}`; if (altH * k > 9) k *= 0.88; /* kuyruklu harfler slogana değmesin */ const amb = 176, top_ = amb + Math.max(en * k, c.measureText(m.alt).width), x0 = Math.max(26, (W - top_) / 2);
+  c.save(); c.translate(x0 + 68, H / 2); c.scale(1.45 * yan / 0.86, 1.45 * yan / 0.86); AMB[m.s](c, m.v, m.y, m.a); c.restore();
+  const yb = H / 2 + boyH * k / 2 - (altH * k > 9 ? 27 : 21); c.save(); c.translate(x0 + amb, yb); c.scale(k, k); c.font = `${yaz(m)}${b}px ${aile(m)}`; c.letterSpacing = (m.ek || 0) + 'px'; c.fillStyle = m.y; c.fillText(m.ad, 0, 0); c.restore();
+  c.letterSpacing = '1.5px'; c.font = `700 33px ${DAR}`; c.fillStyle = m.v; c.fillText(m.alt, x0 + amb + 3, H - (m.z === 'dama' ? 34 : 26));
   c.restore();
 }
 export const SUTUN = 2, SATIR = MARKALAR.length / SUTUN;

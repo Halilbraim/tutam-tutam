@@ -99,11 +99,16 @@ def tunel(m):  # oyuncu tüneli; y=0 tribün duvarı, körük sahaya (-Y) uzar
     m.kutu((4.4, d + 3.4, .05), (0, (d - 3.4) / 2, .02), mat='lastik')
     for x in (-1.45, 1.45): m.kutu((.07, d + 3.3, .02), (x, (d - 3.4) / 2, .05), mat='takimA')
     for s in (-1, 1):
-        m.levha([(0, 0), (d, 0), (d, 4.45), (.6, 2.25), (0, 2.25)], .2, 'beton', (s * 2.2, 0, 0), pah=.02, duzlem='yz')
-        m.boru([(s * 2.2, .1, 2.65), (s * 2.2, .7, 2.65), (s * 2.2, d, 4.85)], .028, 'celik', 6)
-        for y in (.1, 1.2, 2.4, 3.6, 4.75): m.kutu((.045, .045, .42), (s * 2.2, y, 2.25 + max(0, y - .6) * .518 + .2), mat='celik')
-        m.kutu((.55, .25, 2.7), (s * 1.95, d + .02, 1.35), mat='takimB', pah=.02)
-    m.kutu((4.4, .25, 1.85), (0, d + .02, 3.55), mat='takimB', pah=.02); m.kutu((3.2, .06, .5), (0, d - .13, 3.5), mat='takimA', pah=.02); m.kutu((2.4, .03, .12), (0, d - .17, 3.5), mat='beyaz')
+        m.levha([(0, 0), (d, 0), (d, 2.60), (3.15, 2.60), (3.15, 2.67), (0, 2.67)], .2, 'beton', (s * 2.2, 0, 0), pah=.01, duzlem='yz'); m.kutu((.55, .25, 2.55), (s * 1.95, d + .02, 1.275), mat='takimB', pah=.02)
+        m.boru([(s * 2.2, .08, 3.52), (s * 2.2, 3.05, 3.52)], .026, 'celik', 8); m.boru([(s * 2.2, .08, 3.14), (s * 2.2, 3.05, 3.14)], .016, 'celik', 7)  # terasın yan korkuluğu
+        for y in (.08, 1.07, 2.06, 3.05): m.kutu((.045, .045, .85), (s * 2.2, y, 3.09), mat='celik')
+        m.kutu((.56, .10, 2.52), (s * 1.94, .06, 1.26), mat='takimB', pah=.012); m.kutu((.05, .012, 2.30), (s * 1.94, .004, 1.30), mat='takimA')  # körükle duvarın arası
+    # üstü kapalı: koltuklu teras (koltuklar oyunda dizilir), önünde alınlık ve korkuluk
+    m.kutu((4.4, 3.15, .16), (0, 1.575, 2.59), mat='beton'); m.kutu((4.4, 1.72, .09), (0, 4.0, 2.555), mat='beton2')
+    m.kutu((4.6, .16, .62), (0, .0, 2.80), mat='takimB', pah=.025); m.kutu((4.6, .012, .06), (0, -.084, 2.58), mat='takimA'); m.kutu((4.6, .012, .06), (0, -.084, 3.02), mat='takimA')
+    m.boru([(-2.2, .0, 3.52), (2.2, .0, 3.52)], .026, 'celik', 8)
+    for x in (-2.2, -1.1, 0, 1.1, 2.2): m.kutu((.045, .045, .42), (x, .0, 3.31), mat='celik')
+    for y in (.9, 2.4, 3.9): m.kutu((1.5, .16, .04), (0, y, 2.495), mat='isikS', pah=.01)  # tavan ışıkları
     # yan duvarlar: boyalı pano, takım şeritleri, tutamak, armatür, kabartma yazı
     for s in (-1, 1):
         X = s * 2.1; dn = (90, 0, -90 * s); ic = lambda k: X - s * k
@@ -116,8 +121,6 @@ def tunel(m):  # oyuncu tüneli; y=0 tribün duvarı, körük sahaya (-Y) uzar
         for y in (.85, 4.0):  # kafesli gemici armatürü
             m.kutu((.03, .15, .27), (ic(.045), y, 1.62), mat='koyu', pah=.012); m.kutu((.06, .10, .21), (ic(.080), y, 1.62), mat='isikS', pah=.028)
             for z in (-.07, 0, .07): m.boru([(ic(.05), y - .068, 1.62 + z), (ic(.115), y - .058, 1.62 + z), (ic(.125), y, 1.62 + z), (ic(.115), y + .058, 1.62 + z), (ic(.05), y + .068, 1.62 + z)], .005, 'celik2', 6)
-        for y in (3.2, 4.2): # kalıp izleri ve bağ delikleri (üstteki çıplak beton)
-            m.kutu((.006, .014, 1.0 if y > 4 else .55), (ic(.002), y, 2.75 if y > 4 else 2.48), mat='beton2'); m.silindir(.022, .006, (ic(.002), y - .35, 2.40), (0, 90, 0), 'koyu', 14); m.silindir(.022, .006, (ic(.002), y + .30, 2.40), (0, 90, 0), 'koyu', 14)
     for s in (-1, 1):
         m.kutu((.08, 4, 2.7), (s * 1.68, d + 2, 1.35), mat='beyaz')
         for z, a in ((1.0, 'takimB'), (1.22, 'takimA')): m.kutu((.03, 4, .16), (s * 1.63, d + 2, z), mat=a)
@@ -147,10 +150,10 @@ def tunel(m):  # oyuncu tüneli; y=0 tribün duvarı, körük sahaya (-Y) uzar
 
 
 @model('tribun')
-def tunelkasa(m):  # tünelin ağzındaki kapı çerçevesi; kepenk (tunelkapi) üstteki kutuya sarılır. Açıklık 3,24 x 2,48
+def tunelkasa(m):  # tünelin ağzındaki kapı çerçevesi. Açıklık 3,24 x 2,48
     Y = -3.42
     for s in (-1, 1):
-        m.kutu((.32, .30, 2.50), (s * 1.78, Y, 1.25), mat='takimB', pah=.018); m.kutu((.05, .12, 2.50), (s * 1.635, Y + .01, 1.25), mat='celik2', pah=.006)  # dikme ve kepenk rayı
+        m.kutu((.32, .30, 2.50), (s * 1.78, Y, 1.25), mat='takimB', pah=.018); m.kutu((.05, .12, 2.50), (s * 1.635, Y + .01, 1.25), mat='celik2', pah=.006)  # dikme
         m.kutu((.09, .012, 2.10), (s * 1.80, Y - .152, 1.33), mat='takimA'); m.kutu((.40, .38, .10), (s * 1.78, Y, .05), mat='koyu', pah=.012)
         for a in (-.15, .15): m.silindir(.016, .02, (s * 1.78 + a, Y - .16, .105), mat='krom', seg=6)
         m.levha([(0, 0), (.34, 0), (0, -.34)], .10, 'takimB', (s * 1.64, Y + .05, 2.52), (90, 0, 0 if s < 0 else 180), pah=.006)  # köşe takviyesi
@@ -158,21 +161,6 @@ def tunelkasa(m):  # tünelin ağzındaki kapı çerçevesi; kepenk (tunelkapi) 
     yazi(m, 'STADIUM SNIP', .27, (0, Y - .206, 2.775), (90, 0, 0), 'beyaz', .006, .009)
     for s in (-1, 1): m.kutu((.20, .07, .12), (s * 1.74, Y - .235, 2.78), mat='koyu', pah=.014); m.kutu((.15, .03, .075), (s * 1.74, Y - .268, 2.78), mat='isikS', pah=.01)
     m.kutu((4.02, .52, .04), (0, Y + .03, 3.08), mat='celik2', pah=.012)
-
-
-@model('tribun')
-def tunelkapi(m):  # inip kalkan kepenk: bombeli çelik lameller, altta lastikli çıta
-    Y, N, h = -3.42, 21, .118
-    for i in range(N):
-        z = .10 + h * (i + .5); a = 'takimA' if i in (3, 4, 15, 16) else 'takimB'
-        bm = bmesh.new(); kes = [(-.018, -h / 2 + .004), (-.030, -h / 2 + .022), (-.036, 0), (-.030, h / 2 - .022), (-.018, h / 2 - .004), (.012, h / 2 - .004), (.012, -h / 2 + .004)]
-        u = [[bm.verts.new((x, Y + y, z + b)) for y, b in kes] for x in (-1.63, 1.63)]
-        for j in range(len(kes)): k = (j + 1) % len(kes); bm.faces.new((u[0][j], u[1][j], u[1][k], u[0][k]))
-        m.ekle(bm, a, yumusak=35, cift=True); m.kutu((3.26, .016, .012), (0, Y, z + h / 2), mat='koyu')
-    m.kutu((3.26, .075, .085), (0, Y - .005, .052), mat='celik2', pah=.010); m.kutu((3.26, .05, .022), (0, Y - .005, .005), mat='lastik')
-    for s in (-1, 1): m.boru([(s * .95 - .11, Y - .035, .062), (s * .95 - .10, Y - .085, .062), (s * .95 + .10, Y - .085, .062), (s * .95 + .11, Y - .035, .062)], .010, 'krom', 8)
-    m.kutu((.16, .03, .09), (0, Y - .05, .135), mat='celik', pah=.008); m.silindir(.016, .012, (0, Y - .068, .135), (90, 0, 0), 'pirinc', 14)
-    yazi(m, 'SNIP', .74, (0, Y - .036, 1.335), (90, 0, 0), 'beyaz', .004, .022)
 
 
 @model('tribun')

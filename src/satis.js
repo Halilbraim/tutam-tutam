@@ -1,10 +1,9 @@
 import { t as cev } from './dil.js';
 // Çim alım makinesi. Tekneye çim atılınca çalışır, çim bitince durur: yürüyen bant, volan, pres pistonu, ibre, ikaz lambası, çıkan balya ve kiosk ekranı.
 import * as THREE from 'three';
-import { tuval } from './yap.js';
 import { modelMesh, modelGeo, modelMal, tekLod, MAFSAL } from './model.js';
 import { para, sayi } from './ekonomi.js';
-import { DAR, GENIS } from './reklam.js';
+import { DAR } from './reklam.js';
 
 const BANT = [[-2.95, 0.42], [-1.22, 2.42]], PALET = 13, RULO = 8; // blender/satis.py ile aynı
 const _o = new THREE.Object3D(), yum = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
@@ -13,20 +12,14 @@ export const HALKA = { x: -2.75, z: 1.5, r: 1.55 }, TEKNE = [-3.02, 0.62, -0.04]
 
 export class SatisMakineleri {
   constructor(ust, yerler) {
-    const yazi = tuval(1024, 240, (c, w, h) => {
-      const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ffd75a'); g.addColorStop(1, '#eeb02a'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.strokeStyle = '#17301f'; c.lineWidth = 7; c.strokeRect(16, 16, w - 32, h - 32);
-      c.fillStyle = '#17301f'; c.font = `900 138px ${GENIS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(cev('ÇİM ALIM'), w / 2, h / 2 + 8, 690);
-      for (const s of [-1, 1]) { c.save(); c.translate(w / 2 + s * 410, h / 2 + 4); c.fillStyle = '#2f7d3d'; for (let i = -2; i < 3; i++) { c.save(); c.rotate(i * 0.3); c.beginPath(); c.moveTo(-13, 62); c.quadraticCurveTo(-10, -20, i * 7, -72 + Math.abs(i) * 12); c.quadraticCurveTo(12, -10, 13, 62); c.fill(); c.restore(); } c.restore(); }
-    });
     this.ek = document.createElement('canvas'); this.ek.width = 512; this.ek.height = 320; this.ekT = new THREE.CanvasTexture(this.ek); this.ekT.colorSpace = THREE.SRGBColorSpace; this.ekT.anisotropy = 8;
-    const yaziM = new THREE.MeshBasicMaterial({ map: yazi }), ekM = new THREE.MeshBasicMaterial({ map: this.ekT }), yg = new THREE.PlaneGeometry(2.9, 0.68), eg = new THREE.PlaneGeometry(0.62, 0.385);
+    const ekM = new THREE.MeshBasicMaterial({ map: this.ekT }), eg = new THREE.PlaneGeometry(0.62, 0.385);
     const parca = (ad, g) => { const m = modelMesh(ad), p = MAFSAL[ad]?.p; if (p) m.position.set(...p); m.receiveShadow = true; g.add(m); return m; };
     this.l = yerler.map(([x, z, y], i) => {
       const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = y; const s = { g, i, guc: 0, t: i, balyaT: 9, yuk: 0, bek: 0, dolu: new Array(PALET).fill(false), tur: new Array(PALET).fill(0), is: false };
-      const govde = tekLod(parca('satis', g), 8); govde.castShadow = i === 0; s.volan = parca('satis_volan', g); s.piston = parca('satis_piston', g); s.ibre = parca('satis_ibre', g); s.lamba = [[1.32, 3.7, -0.5], [1.46, 1.88, 0.46]].map(p => { const m = parca('satis_lamba', g); m.position.set(...p); return m; });
+      const govde = tekLod(parca('satis', g), 8); govde.castShadow = i === 0; s.volan = parca('satis_volan', g); s.piston = parca('satis_piston', g); s.ibre = parca('satis_ibre', g); s.lamba = [[1.46, 1.88, 0.46]].map(p => { const m = parca('satis_lamba', g); m.position.set(...p); return m; });
       s.yigin = parca('satis_yigin', g); s.yigin.visible = false; s.palet = new THREE.InstancedMesh(modelGeo('satis_palet'), modelMal, PALET); s.tutam = new THREE.InstancedMesh(modelGeo('satis_tutam'), modelMal, PALET); s.rulo = new THREE.InstancedMesh(modelGeo('satis_rulo'), modelMal, RULO); for (const m of [s.palet, s.tutam, s.rulo]) { m.frustumCulled = false; m.receiveShadow = true; g.add(m); }
       s.balya = parca('satis_balya', g); [[3.2, 0.22, 0.25, 0.12], [3.28, 0.22, -0.4, -0.08], [3.22, 0.66, -0.05, 0.25]].forEach(([a, b, c, d]) => { const m = parca('satis_balya', g); m.position.set(a, b, c); m.rotation.y = d; });
-      for (const [p, d] of [[-0.294, 0], [-0.586, Math.PI]]) { const m = new THREE.Mesh(yg, yaziM); m.position.set(0, 3.24, p); m.rotation.y = d; g.add(m); }
       const e = new THREE.Mesh(eg, ekM); e.position.set(1.2, 1.548, 0.7135); e.rotation.x = -14 * Math.PI / 180; g.add(e);
       const h = s.halka = new THREE.Mesh(new THREE.RingGeometry(HALKA.r - 0.14, HALKA.r, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf6c945, transparent: true, opacity: 0.85, depthWrite: false })); h.position.set(HALKA.x, 0.06, HALKA.z); h.renderOrder = 2; g.add(h);
       g.visible = i === 0; ust.add(g); return s;
