@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { modelGeo, modelMalzeme, seyrelt, ESKI, renkler } from './model.js';
 import { KABART, El, kolU } from './el.js';
+import { GORUNUM } from './gorunum.js';
 
 const V = (...a) => new THREE.Vector3(...a), UST = 0.285, ON = 0.275, UYLUK = 0.43, KAVAL = 0.425, BILEK = 0.095, OMUZ = V(0.180, 0.466, -0.002), BOYUN = V(0, 0.530, 0.012), KALCA = V(0.092, -0.005, -0.012);
 /** Boyun kökünden göze: [yukarı, öne, eğilince eklenen öne]. Göz boynun önünde kalır ki kendine bakınca yakanın içi görünmesin. */
@@ -34,8 +35,7 @@ const KUMAS_FT = ESKI + 'uniform vec3 uAna, uIki, uBic, uTen; uniform float uDes
 /** Düğme, tişört, pantolon… hepsi aynı gölgelendirici; renkler parça başına. bic: [yarı en, yarı derinlik, radyan başına ilmek] */
 const kumas = (u, bic, ten = { value: new THREE.Color(1, 1, 1) }, desen = { value: 0 }) => modelMalzeme({ ad: 'kisi', ft: KUMAS_FT, boya: KUMAS, f: KABART, u: { uEski: { value: 0 }, uAna: u[0], uIki: u[1], uBic: { value: V(...bic) }, uTen: ten, uDesen: desen } });
 const TUR = 2 * Math.PI, renk = h => ({ value: new THREE.Color(h) });
-/** Varsayılan görünüş */
-export const GORUNUM = { beden: 'a', kilo: 'normal', yuz: 'a', ten: '#d9a281', goz: '#5b3a1e', sac: 'yana', sacR: '#2a1c14', sakal: 'kirli', sapka: 'yok', gozluk: 'yok', ust: 'ceket', ustA: '#39383c', ustB: '#a3a3a6', alt: 'uzun', pant: '#303138', serit: '#303138', ayak: 'bot', bot: '#3a322c' };
+export { GORUNUM };
 /** Beden: [omuz, bel, kalça (en farkı, oran), göğüs (m)]; kilo: [omuz, bel, kalça, göbek (m), kol ve bacak kalınlığı] */
 export const BEDEN = { a: [0, 0, 0, 0], b: [-0.085, -0.13, 0.05, 0.021] }, KILO = { ince: [-0.03, -0.06, -0.02, 0, 0.92], normal: [0, 0, 0, 0, 1], iri: [0.05, 0.14, 0.09, 0.036, 1.13] };
 /** Üst giysiler: [gövde modeli, kol modeli, desen, birinci şahıstaki kol: 0 örgü, 1 dokuma, 2 çıplak, 3 kareli] */
@@ -108,7 +108,7 @@ function bedenGeo(g, ad, parca, o) {
 export class Kisi {
   /** ref: karakterin içinde durduğu grup (ileri -z), eller: tuttuğu aletin El'leri (sonradan değişebilir); boş kalan kola açık el gelir */
   constructor(ref, eller = [], tel = false) {
-    const G = ad => tel ? seyrelt(modelGeo(ad), 0.0016) : modelGeo(ad), r = this.r = { ustA: renk(GORUNUM.ustA), ustB: renk(GORUNUM.ustB), pant: renk(GORUNUM.pant), serit: renk(GORUNUM.serit), bot: renk(GORUNUM.bot) }, ustR = [r.ustA, r.ustB], altR = [r.pant, r.serit];
+    const G = ad => tel && !ad.startsWith('bas_yuz') ? seyrelt(modelGeo(ad), 0.0016) : modelGeo(ad), /* yüz sadeleşince gülerken ağzı çarpılıyor */ r = this.r = { ustA: renk(GORUNUM.ustA), ustB: renk(GORUNUM.ustB), pant: renk(GORUNUM.pant), serit: renk(GORUNUM.serit), bot: renk(GORUNUM.bot) }, ustR = [r.ustA, r.ustB], altR = [r.pant, r.serit];
     const y = this.yz = { uTen: renk('#d9a281'), uSac: renk('#2a1c14'), uGozRenk: renk('#5b3a1e'), uGozY: { value: GOZ_YERI }, uGozR: { value: GOZ_R }, uBakis: { value: new THREE.Vector2() }, uSakal: { value: new THREE.Vector4(0, 0, 0, 0) }, uKirp: { value: 0 }, uGul: { value: 0 }, uCil: { value: 0 }, uRuj: { value: 0 }, uToka: renkler.uTakimB, uSapka: { value: new THREE.Vector4(0, 0, 0, 0) } }, ds = this.desen = { value: 0 }, bacakM = kumas(altR, [1, 1, 144 / TUR], y.uTen), kolM = kumas(ustR, [1, 1, 128 / TUR], y.uTen, ds);
     this.G = G; this.ref = ref; this.eller = eller; this.t = Math.random() * 20; this.by = 0; this.faz = 0; this.fe = 0; this.yur = 0; this.kos = 0; this.sev = 0; this.otr = 0; this.zip = 0; this.kirpT = 2; this.bkT = 0; this.bk = [0, 0, 0, 0]; this.yon = V(0, 0, -1); this.kalcaY = 0; this.goz = [1.6, 0];
     const g = this.g = new THREE.Group(), mesh = (ad, m) => { const q = ad ? new THREE.Mesh(G(ad), m) : new THREE.Mesh(undefined, m); q.receiveShadow = true; q.frustumCulled = false; g.add(q); return q; }, cift = m => [1, -1].map(s => { const q = mesh(null, m); q.scale.x = s; return q; });

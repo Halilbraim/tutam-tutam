@@ -16,15 +16,15 @@ export class Kol {
       this.x = this.y = 0; this.kes = this.kos = false; if (G.kip === 'giris') { if (bas.some((q, i) => q && !this.b[i])) G.girisBitir(); } else {
         let yon = null; for (const i in YON) if (bas[i]) yon = YON[i]; if (!yon && Math.max(Math.abs(sx), Math.abs(sy)) > 0.4) yon = Math.abs(sx) > Math.abs(sy) ? [Math.sign(sx), 0] : [0, Math.sign(sy)];
         if (yon) { if (!this.yon) { this.git(...yon, true); this.tekrar = 0.38; } else if ((this.tekrar -= d) <= 0) { this.git(...yon, true); this.tekrar = 0.11; } } this.yon = yon;
-        if (by) { const e = this.kaydir(); if (e) e.scrollTop += by * 900 * d; } if (yeni(0)) { const o = this.odak(); if (o) this.bas(o); } if (yeni(1)) G.eylem('geri'); if (yeni(9)) G.eylem(G.kip === 'baslik' ? 'menu' : 'geri'); if (yeni(3) && G.kip === 'panel') G.don(); if (yeni(4) || yeni(5)) this.sekme(yeni(5) ? 1 : -1);
+        if (bx && G.vitrin?.acik) G.vitrin.don(bx * 2.6 * d); if (by) { const e = this.kaydir(); if (e) e.scrollTop += by * 900 * d; } if (yeni(0)) { const o = this.odak(); if (o) this.bas(o); } if (yeni(1)) G.eylem('geri'); if (yeni(9)) G.eylem(G.kip === 'baslik' ? 'menu' : 'geri'); if (yeni(3) && G.kip === 'panel') G.don(); if (yeni(4) || yeni(5)) this.sekme(yeni(5) ? 1 : -1);
         if (this.var && !this.odak()) this.ilk();
       }
     }
     this.b = bas;
   }
   // ---- Menüde odak
-  ekran() { return document.getElementById({ baslik: document.body.dataset.adim ? 'kurulum' : 'baslik', panel: 'panel', menu: 'menu', son: 'son' }[this.G.kip]); }
-  kaydir() { return document.querySelector(this.G.kip === 'panel' ? '#icerik' : '#ayar-ic'); }
+  ekran() { return document.getElementById({ baslik: document.body.dataset.adim ? 'kurulum' : 'baslik', panel: 'panel', menu: this.G.vitrin?.acik ? 'kurulum' : 'menu', son: 'son' }[this.G.kip]); }
+  kaydir() { return document.querySelector(this.G.vitrin?.acik ? '#kisi-ic' : this.G.kip === 'panel' ? '#icerik' : '#ayar-ic'); }
   liste() { const e = this.ekran(); return e ? [...e.querySelectorAll('button:not([disabled]):not([tabindex="-1"]), input:not([hidden]), [tabindex="0"]')].filter(q => q.offsetParent && q.getClientRects().length) : []; }
   odak() { const o = document.activeElement, e = this.ekran(); return o && e?.contains(o) && o.offsetParent ? o : null; }
   sec(e) { e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const v = e.dataset; this.anahtar = [v.is, v.no, v.ayar, e.id]; }
@@ -38,5 +38,5 @@ export class Kol {
     const r = o.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; let iyi = null; for (const e of this.liste()) { if (e === o) continue; const q = e.getBoundingClientRect(), ax = q.left + q.width / 2 - x, ay = q.top + q.height / 2 - y, ileri = dx ? (dx > 0 ? q.left - r.right : r.left - q.right) : dy > 0 ? q.top - r.bottom : r.top - q.bottom; if (ileri < -6) continue; const yan = dx ? Math.max(0, Math.max(q.top - r.bottom, r.top - q.bottom)) : Math.max(0, Math.max(q.left - r.right, r.left - q.right)), u = Math.max(0, ileri) + yan * 3 + (Math.abs(dx ? ay : ax)) * 0.15; if (!iyi || u < iyi.u) iyi = { e, u }; }
     if (iyi) { this.sec(iyi.e); this.G.ses.tik(0.1); } else if (dy) { const k = this.kaydir(); if (k) k.scrollTop += dy * 160; }
   }
-  sekme(y) { const l = [...(this.ekran()?.querySelectorAll('[data-is=sekme], [data-is=ayarSekme]') || [])], i = l.findIndex(e => e.classList.contains('secili')); if (l.length) { this.anahtar = null; l[(i + y + l.length) % l.length].click(); this.ilk(); } }
+  sekme(y) { const l = [...(this.ekran()?.querySelectorAll('[data-is=sekme], [data-is=ayarSekme], [data-is=kisiSekme]') || [])], i = l.findIndex(e => e.classList.contains('secili')); if (l.length) { this.anahtar = null; l[(i + y + l.length) % l.length].click(); this.ilk(); } }
 }

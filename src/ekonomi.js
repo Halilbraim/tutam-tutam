@@ -113,7 +113,7 @@ export const sezonMaliyet = n => 1.6 ** (n - 1);
 export function yeniOyun() {
   return {
     surum: 1, kat: Z.kat, para: 0, torba: 0, torbaDeger: 0, alet: 0, sahip: 0, yuk: {}, kupa: 0, kupaYuk: {}, sezon: 1, gece: 0,
-    zorluk: Z.id, tohum: (Math.random() * 2 ** 31) | 0, bolum: [], esya: [], esyaSezon: [], hedef: 0, ipucu: 0, yapi: [], gorev: null, gorevler: { n: 0, puan: 0 }, usta: {}, bant: 1,
+    zorluk: Z.id, tohum: (Math.random() * 2 ** 31) | 0, bolum: [], esya: [], esyaSezon: [], hedef: 0, ipucu: 0, yapi: [], gorev: null, gorevler: { n: 0, puan: 0 }, usta: {}, bant: 1, kisi: null,
     ist: { kesilen: 0, kazanc: 0, sure: 0, satis: 0, altin: 0, sezonSure: 0 }, yer: null, son: 0, bitti: false,
   };
 }

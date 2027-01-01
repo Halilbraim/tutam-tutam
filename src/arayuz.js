@@ -8,6 +8,7 @@ import { resim, yapiResim } from './resim.js';
 import { simge } from './simge.js';
 import { DALLAR } from './ses.js';
 import { armaResim } from './arma.js';
+import { SAYFALAR, BICIMLER, RENKLER, RESIM, gorunumRastgele } from './gorunum.js';
 import { DESENLER, tutamHizi } from './desen.js';
 import { ISIK_PAY, ISIK_R } from './gece.js';
 import { BASARIMLAR } from './basarim.js';
@@ -19,7 +20,7 @@ const $ = s => document.querySelector(s), kis = s => s.replace(/&/g, '&amp;').re
 const sureYaz = s => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? t('{} sa {} dk', h, m) : m ? t('{} dk', m) : t('{} sn', Math.floor(s)); };
 const arma = (i, boy = 256) => `<img class="arma" src="${armaResim(TAKIMLAR[i], boy)}" alt="">`;
 /** Yeni oyunun kurulum adımları */
-const ADIMLAR = { takim: 'Takım', zorluk: 'Zorluk' };
+const ADIMLAR = { takim: 'Takım', kisi: 'Karakter', zorluk: 'Zorluk' };
 /** Zorluk kartındaki çim resmi: kat sayısı kadar sık ve uzun */
 const cimResim = kat => { let o = '', r = 7; const s = () => (r = r * 16807 % 2147483647) / 2147483647, n = 14 + kat * 5, boy = 16 + kat * 4.4; for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) { const x = (i + s()) * 240 / n, h = boy * (0.72 + 0.4 * s()) * (k ? 0.72 : 1), e = (s() - 0.5) * h * 0.5, w = 2.2 + 1.4 * s(); o += `<path class="k${k}${i % 3}" d="M${(x - w).toFixed(1)} 92Q${x.toFixed(1)} ${(92 - h * 0.6).toFixed(1)} ${(x + e).toFixed(1)} ${(92 - h).toFixed(1)}Q${(x + w * 1.1).toFixed(1)} ${(92 - h * 0.5).toFixed(1)} ${(x + w).toFixed(1)} 92Z"/>`; } return `<svg viewBox="0 0 240 92" preserveAspectRatio="none" aria-hidden="true">${o}</svg>`; };
 /** Dükkân ve defterin sayfaları */
@@ -64,6 +65,8 @@ export class Arayuz {
     const { G } = this, D = G.D, s = G.ses; s.ac(); const emin = (m, f) => { if (b.dataset.emin) f(); else { b.dataset.emin = 1; b.textContent = m; s.tik(); } };
     const f = {
       basla: () => document.body.classList.contains('yeni') ? (s.tik(), this.adim('takim')) : G.basla(), adim: () => { s.tik(); this.adim(no); }, ileri: () => this.ileri(), geriDon: () => this.geri(), zorluk: () => { if (this.zor === no && !this.tekTik) return this.ileri(); this.zor = no; s.tik(); this.kurulum(); }, /* seçili karta çift tık ya da kolla yeniden basmak ilerletir */ takim: () => { if (G.ayar.takim === +no) { if (!this.tekTik) this.ileri(); return; } this.takimSec(+no); this.kurulum(); }, yapi: () => { if (!G.yapiAl(no)) return s.olmaz(); this.panel(); }, gorevBirak: () => { G.gorev.birak(); s.tik(); this.panel(); }, dukkan: () => G.panelAc(), menu: () => G.menuAc(), kamera: () => G.eylem('kamera'), kapat: () => G.don(), devam: () => G.don(),
+      kisiSekme: () => { this.kisiS = no; s.tik(); this.kurulum(); }, kisi: () => { const [k, v] = no.split(':'); G.kisiYap({ ...G.D.kisi, [k]: (BICIMLER[k] || RENKLER[k]).find(q => String(q[0]) === v)[0] }); s.tik(); this.kurulum(); }, rastgele: () => { G.kisiYap(gorunumRastgele()); G.vitrin.hiz = 10 * Math.PI; /* yeni hâlini göstermek için bir tur atar */ s.al(); this.kurulum(); },
+      kisiAc: () => { this.eskiKisi = G.D.kisi; s.tik(); this.adim('kisi'); }, kisiTamam: () => this.kisiKapat(true),
       sekme: () => { this.sekme = no; s.tik(); this.panel(true); }, ayarSekme: () => { G.girdi.bekleyen = null; this.ayarS = no; s.tik(); this.menu(); },
       bakAlet: () => { this.bakilan = +no; s.tik(); this.panel(); },
       alet: () => { const i = +no; if (i <= D.sahip) { D.alet = i; s.al(); } else if (!G.aletAl(i)) return s.olmaz(); this.bakilan = i; this.panel(); },
@@ -77,18 +80,29 @@ export class Arayuz {
     }[ad]; f?.();
   }
   /** Kurulumda bir adım geri; ilk adımdan kapağa döner */
-  geri() { const a = document.body.dataset.adim; if (!a) return; const l = Object.keys(ADIMLAR); this.G.ses.tik(); this.adim(l[l.indexOf(a) - 1] || ''); }
+  geri() { const a = document.body.dataset.adim; if (!a) return; if (this.G.basladi) return this.kisiKapat(false); const l = Object.keys(ADIMLAR); this.G.ses.tik(); this.adim(l[l.indexOf(a) - 1] || ''); }
   ileri() { const l = Object.keys(ADIMLAR), s = l[l.indexOf(document.body.dataset.adim) + 1]; if (!s) return this.G.yeniBasla(this.zor); this.G.ses.tik(); this.adim(s); }
-  adim(a) { document.body.dataset.adim = a; this.G.kol.anahtar = null; if (a === 'takim') this.G.stad.tifoAc(0); this.kurulum(); }
-  /** Yeni oyun kurulumu: takım, zorluk. Arkada stadyum canlıdır, seçim anında ona işler */
+  adim(a) { document.body.dataset.adim = a; this.G.kol.anahtar = null; if (a !== 'kisi') this.G.vitrin?.kapat(); if (a === 'takim') this.G.stad.tifoAc(0); this.kurulum(); }
+  /** Oyunun ortasında açılan karakter sayfası kapanır, mola menüsüne dönülür */
+  kisiKapat(sakla) { const { G } = this; if (!sakla) G.kisiYap(this.eskiKisi); else { G.ayar.kisi = G.D.kisi; G.ayarYaz(); G.yaz(); } G.ses.tik(); this.adim(''); this.menu(); }
+  /** Karakter adımının sayfası: solda seçenekler; sağda canlı karakter (vitrin.js) */
+  kisiSayfa() {
+    const o = this.G.D.kisi, S = this.kisiS ||= 'beden', satir = ([k, ad]) => {
+      const y = typeof ad === 'function' ? ad(o) : ad; if (!y) return ''; const l = BICIMLER[k] || RENKLER[k], sc = l.find(q => q[0] === o[k]) || l[0], tur = !BICIMLER[k] ? 'renk' : sc.length > 2 ? 'resimli' : 'yazili';
+      return `<section class="${tur}"><h3>${t(y)}${tur === 'yazili' || k === 'ten' || k === 'yuz' ? '' : `<small>${t(sc[1])}</small>`}</h3><div>${l.map(([v, n, r]) => `<button type="button" class="egik${v === o[k] ? ' secili' : ''}" data-is="kisi" data-no="${k}:${v}"${v === o[k] ? ' aria-pressed="true"' : ''}${tur === 'yazili' ? `>${t(n)}` : ` aria-label="${t(n)}" title="${t(n)}"` + (tur === 'renk' ? ` style="--r:${v}">` : `><i style="background-position:${r % RESIM[0] / (RESIM[0] - 1) * 100}% ${Math.floor(r / RESIM[0]) / (RESIM[1] - 1) * 100}%"></i>`)}</button>`).join('')}</div></section>`;
+    };
+    return `<div id="kisi-panel"><nav>${Object.entries(SAYFALAR).map(([k, q]) => `<button type="button" class="egik${k === S ? ' secili' : ''}" data-is="kisiSekme" data-no="${k}">${t(q.ad)}</button>`).join('')}</nav><div id="kisi-ic">${SAYFALAR[S].satir.map(q => Array.isArray(q[0]) ? `<div class="yanyana">${q.map(satir).join('')}</div>` : satir(q)).join('')}</div></div><p class="dondur egik">${t('Döndürmek için sürükle')}</p>`;
+  }
+  /** Yeni oyun kurulumu: takım, karakter, zorluk. Arkada stadyum canlıdır, seçim anında ona işler */
   kurulum() {
     const { G } = this, a = document.body.dataset.adim; if (!a) return; const odak = G.kol?.tut(), i = G.ayar.takim, l = Object.keys(ADIMLAR), su = l.indexOf(a), T = TAKIMLAR[i];
     $('#adimlar').innerHTML = l.map((q, n) => `<button type="button" class="egik${n === su ? ' secili' : ''}" data-is="adim" data-no="${q}"${n > su ? ' disabled' : ''}><b>${n + 1}</b>${t(ADIMLAR[q])}</button>`).join('');
     const sayfa = {
+      kisi: () => this.kisiSayfa(),
       takim: () => `<div class="kulup"><div class="kulup-ad egik"><h2>${T.ad}</h2></div>${arma(i, 640)}<p>${t('Koltuklar, bayraklar, forman ve menüler bu takımın renklerine boyanır.')}</p></div><div id="takimlar">${TAKIMLAR.map((q, n) => `<button type="button" class="egik${n === i ? ' secili' : ''}" style="--r1:${q.a};--r2:${q.b}" data-is="takim" data-no="${n}" aria-label="${q.ad}"${n === i ? ' aria-pressed="true"' : ''}>${arma(n)}<b>${q.ad}</b></button>`).join('')}</div>`,
       zorluk: () => `<h2 class="kur-ad">${t('Sahanın çimi ne kadar sık olsun?')}</h2><div id="zorluk">${Object.values(E.ZORLUKLAR).map(z => { const g = IZGARA[z.id], olmaz = g.x > G.r.capabilities.maxTextureSize; return `<button type="button" class="egik${z.id === this.zor ? ' secili' : ''}" data-is="zorluk" data-no="${z.id}"${olmaz ? ' disabled' : ''}${z.id === this.zor ? ' aria-pressed="true"' : ''}>${cimResim(z.kat)}<b>${z.ad}</b><span>${t('{} tutam', E.tamSayi(g.x * g.z * z.kat))}</span><small>${olmaz ? t('Bu cihazın ekran kartı kaldırmıyor.') : z.not}</small></button>`; }).join('')}</div>`,
     };
-    $('#kur-ic').className = a; $('#kur-ic').innerHTML = sayfa[a](); $('#kurulum footer').innerHTML = `<button type="button" class="sade" data-is="geriDon">${simge('sol')}${t('Geri')}</button><button type="button" class="ana" data-is="ileri">${t(su < l.length - 1 ? 'Devam' : 'Oyuna başla')}${simge('sag')}</button>`; if (odak || G.kol?.var) G.kol.ilk();
+    const oyunda = G.basladi, ky = a === 'kisi' && this._kys === this.kisiS ? $('#kisi-ic')?.scrollTop || 0 : 0; if (oyunda) $('#adimlar').innerHTML = `<h2>${t('Karakter')}</h2>`; $('#kur-ic').className = a; $('#kur-ic').innerHTML = sayfa[a](); if (a === 'kisi') { this._kys = this.kisiS; $('#kisi-ic').scrollTop = ky; } $('#kurulum footer').innerHTML = `<button type="button" class="sade" data-is="geriDon">${oyunda ? t('Vazgeç') : simge('sol') + t('Geri')}</button>${a === 'kisi' ? `<button type="button" class="sade" data-is="rastgele">${simge('zar')}${t('Rastgele')}</button>` : ''}<button type="button" class="ana" data-is="${oyunda ? 'kisiTamam' : 'ileri'}">${oyunda ? t('Tamam') : t(su < l.length - 1 ? 'Devam' : 'Oyuna başla') + simge('sag')}</button>`; if (a === 'kisi') G.vitrin.ac(SAYFALAR[this.kisiS].yakin || 0); if (odak || G.kol?.var) G.kol.ilk();
   }
   takimSec(i) { const { G } = this; G.ayar.takim = i; G.stad.renk(i); this.tema(); G.ayarYaz(); G.ses.al(); }
 
@@ -222,7 +236,7 @@ export class Arayuz {
     const kay = (id, ad, ust, alt = 0, adim = 0.05) => `<label class="satir2"><span>${t(ad)}${ACIKLA[id] ? `<small>${t(ACIKLA[id])}</small>` : ''}</span><span class="kay"><input type="range" id="a-${id}" min="${alt}" max="${ust}" step="${adim}" value="${a[id]}"><b>${this.kYaz(id, a[id])}</b></span></label>`;
     const sifirla = k => `<div class="dugmeler"><button type="button" class="sade" data-is="ayarSifirla" data-no="${k}">${t('Varsayılana dön')}</button></div>`;
     const sayfa = {
-      oyun: () => sec('dil') + sec('takim') + sec('kesAc') + sec('kosAc') + sec('aracKam') + sec('sallanma') + sec('arayuz') + sec('ipucu'), ses: () => `<h3>${t('Düzey')}</h3>` + kay('ses', 'Ana ses', 1) + kay('muzik', 'Müzik', 1) + kay('kesim', 'Çim kesme', 1) + kay('motor', 'Motorlar', 1) + kay('adim', 'Adımlar', 1) + kay('ortam', 'Ortam', 1) + kay('efekt', 'Efektler', 1) + kay('bildirim', 'Bildirimler', 1) + `<h3>${t('Dinleme')}</h3>` + sec('kesimKis') + sec('muzikHep') + sec('sesGece') + sec('mono') + sec('arkaSus') + sifirla('ses'),
+      oyun: () => sec('dil') + sec('takim') + (G.basladi ? `<div class="satir2"><span>${t('Karakter')}<small>${t('Yüzünü, saçını ve giysilerini değiştir.')}</small></span><span class="dugmeler"><button type="button" class="sade" data-is="kisiAc">${t('Değiştir')}</button></span></div>` : '') + sec('kesAc') + sec('kosAc') + sec('aracKam') + sec('sallanma') + sec('arayuz') + sec('ipucu'), ses: () => `<h3>${t('Düzey')}</h3>` + kay('ses', 'Ana ses', 1) + kay('muzik', 'Müzik', 1) + kay('kesim', 'Çim kesme', 1) + kay('motor', 'Motorlar', 1) + kay('adim', 'Adımlar', 1) + kay('ortam', 'Ortam', 1) + kay('efekt', 'Efektler', 1) + kay('bildirim', 'Bildirimler', 1) + `<h3>${t('Dinleme')}</h3>` + sec('kesimKis') + sec('muzikHep') + sec('sesGece') + sec('mono') + sec('arkaSus') + sifirla('ses'),
       goruntu: () => `<h3>${t('Kalite')}</h3>` + sec('gor') + (G.goruntuH ? sec('olcek') : '') + sec('cimS') + (G.tel ? '' : sec('golge')) + (G.goruntuH ? sec('ao') + sec('parlama') : '') + `<h3>${t('Ekran')}</h3>` + (window.MASA || document.fullscreenEnabled ? sec('pencere') : '') + sec('sinir') + sec('kare') + sec('fov') + `<h3>${t('Renk')}</h3>` + sec('parlak') + (G.goruntuH ? sec('canli') + sec('kesk') : '') + sec('nisanR') + (G.tumlesik?.() && !window.MASA ? `<p class="not">${t('Oyun şu an işlemcinin içindeki ekran kartını kullanıyor. Bilgisayarında ayrı ekran kartı varsa Windows Ayarlar, Sistem, Ekran, Grafik bölümünde tarayıcını “Yüksek performans” yap, sonra tarayıcıyı yeniden aç.')}</p>` : '') + sifirla('goruntu'),
       kontrol: () => kay('duyar', 'Fare hızı', 2.5, 0.3, 0.1) + kay('kolDuyar', 'Oyun kolu bakış hızı', 2.5, 0.3, 0.1) + sec('ters') + sec('titre') + `<div class="tuslar">${Object.keys(ISLER).map(i => `<button type="button" data-is="tusAta" data-no="${i}"><span>${t(ISLER[i][0])}</span><kbd>${kis(G.girdi.atanan(i))}</kbd></button>`).join('')}</div><div class="dugmeler tus-baslik"><button type="button" class="sade" data-is="tusSifirla">${t('Tuşları sıfırla')}</button></div><h3>${t('Oyun kolu')}</h3><div class="kollar">${[['L', 'Yürü'], ['R', 'Bak'], ['RT', 'Kes'], ['LT', 'Koş'], ['A', 'Otur, şut çek, sev'], ['Y', 'Dükkân'], ['LB RB', 'Alet değiştir'], ['R3', 'Araç kamerası'], ['≡', 'Menü']].map(([k, y]) => `<div>${t(y)}<kbd>${k}</kbd></div>`).join('')}</div>`,
       kayit: () => `<p class="not">${t(window.MASA ? 'Oyun kendiliğinden kaydedilir. Kaydın bir kopyasını dosya olarak alabilir ya da dosyadan geri yükleyebilirsin.' : 'Oyun kendiliğinden bu tarayıcıya kaydedilir. Başka bir cihazda sürdürmek için kaydı indir, orada yükle.')}</p><div class="dugmeler"><button type="button" class="sade" data-is="disari">${t('Kaydı indir')}</button><button type="button" class="sade" data-is="iceri">${t('Kayıt yükle')}</button><button type="button" class="tehlike" data-is="sil">${t('Baştan başla')}</button></div><input type="file" id="dosya" accept=".tutam,.txt" hidden>`,
@@ -241,5 +255,5 @@ export class Arayuz {
   baska() { this.e.son.className = 'ekran kucuk'; this.e.son.innerHTML = `<h2>${t('Oyun başka bir sekmede açıldı')}</h2><p>${t('İlerlemen karışmasın diye burası durdu.')}</p><div class="dugmeler"><button type="button" class="ana" data-is="burada">${t('Burada oyna')}</button></div>`; }
   /** Kapaktaki büyük düğme: dönen oyuncuda arması ve ilerlemesiyle devam, yeni oyuncuda kurulumu açar */
   takimYaz() { const { G } = this, yeni = document.body.classList.contains('yeni'); $('#basla').innerHTML = `<i>${yeni ? simge('alet') : arma(G.ayar.takim)}</i><span><b>${t(yeni ? 'Oyna' : 'Devam et')}</b><small>${yeni ? t('Takımını seç, sahaya çık') : [E.Z.ad, t('{}. gün', G.gun()), E.yuzdeKisa(G.saha.oran)].join(' · ')}</small></span>`; }
-  baslik(varMi) { this.zor = 'orta'; document.body.classList.toggle('yeni', !varMi); document.body.dataset.adim = ''; this.takimYaz(); }
+  baslik(varMi) { this.zor = 'orta'; document.body.classList.toggle('yeni', !varMi); document.body.dataset.adim = ''; this.G.vitrin?.kapat(); this.takimYaz(); }
 }

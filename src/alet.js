@@ -39,7 +39,7 @@ export class Alet {
 
   /** Makineyi kullanan karakter: araçta oturur, itilen makinenin arkasında yürür. Kendi gözünden bakarken başı çizilmez. */
   kisiGoster(d = 0) {
-    const { G, m } = this, k = m?.kisi, o = G.oyuncu, gorunur = G.basladi && ['oyun', 'panel', 'menu', 'son', 'foto'].includes(G.kip), dis = !!(G.dis || G.kamUzak), c = Math.cos(o.govde), s = Math.sin(o.govde), f = o.yon - o.govde, sevinir = G.kip === 'son' && !G.kapali; this.yaya.g.visible = gorunur && (!k || sevinir); if (k) { k.g.visible = !sevinir; for (const e of k.eller) e.g.visible = !sevinir; }
+    if (this.G.vitrin?.acik) return this.G.vitrin.guncelle(d); const { G, m } = this, k = m?.kisi, o = G.oyuncu, gorunur = G.basladi && ['oyun', 'panel', 'menu', 'son', 'foto'].includes(G.kip), dis = !!(G.dis || G.kamUzak), c = Math.cos(o.govde), s = Math.sin(o.govde), f = o.yon - o.govde, sevinir = G.kip === 'son' && !G.kapali; this.yaya.g.visible = gorunur && (!k || sevinir); if (k) { k.g.visible = !sevinir; for (const e of k.eller) e.g.visible = !sevinir; }
     if (sevinir) return this.sevin(d); if (!k) { if (gorunur) this.yayaGoster(d, dis); return; } k.birinci(!dis);
     if (m.dur) k.yuru(d, o.vx * c - o.vz * s, o.vx * s + o.vz * c, ...m.dur, o.adim / (2 * Math.PI) % 1); k.guncelle(d, o.don || 0, dis ? null : sar(f));
   }

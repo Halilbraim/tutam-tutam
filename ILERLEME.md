@@ -46,7 +46,7 @@ Durum: `[x]` bitti, `[~]` sürüyor, `[ ]` bekliyor. Fotoğraflar `C:\Projeler\t
 
 ## F) Karakter
 - [x] 32. Model ve animasyonlar
-- [ ] 33. Karakter oluşturma menüsü
+- [x] 33. Karakter oluşturma menüsü
 
 ## G) Son
 - [ ] 34. İndirilen dosyaların adı
