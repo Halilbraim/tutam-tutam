@@ -72,7 +72,8 @@ const KISA_Y = [
 const bol = (y, m) => ({ ...y, ek: Math.round(m * 3), enCok: Math.round(y.enCok * m), ilk: y.ilk / m, kat: y.kat ** (1 / m), deger: l => { const v = y.deger(l / m); return y.id === 'altin' ? Math.round(v) : v; } });
 /** Uzun oyunda torba, biçerdöverle bile sahanın yirmide birinde durur: satış ve dron sona kadar işe yarasın. 2.3'ün kayıtlarındaki fazla basamaklar sayılmaz */
 const TORBA = { ...bol({ ...KISA.find(y => y.id === 'torba'), enCok: 10, kat: 2.4 }, 4), ek: 0, tavan: 40 };
-const UZUN = KISA.map(y => y.id === 'torba' ? TORBA : ['nokta', 'kurye'].includes(y.id) ? y : bol(y, 4)), UZUN_Y = KISA_Y.map(y => y.id === 'ekip' ? bol(y, 4) : { ...y, hiz: y.id === 'koyun' ? 4 : 9 });
+const ALTIN = { ...KISA.find(y => y.id === 'altin'), kat: 3, deger: l => 4 + 0.5 * l + 0.28 * l ** 3 };
+const UZUN = KISA.map(y => y.id === 'torba' ? TORBA : y.id === 'altin' ? bol(ALTIN, 4) : ['nokta', 'kurye'].includes(y.id) ? y : bol(y, 4)), UZUN_Y = KISA_Y.map(y => y.id === 'ekip' ? bol(y, 4) : { ...y, hiz: y.id === 'koyun' ? 4 : 9 });
 export let YUKSELTMELER = UZUN, YARDIMCILAR = UZUN_Y;
 export const YARDIMCI_PAY = 0.6; // yardımcının kestiği çim aracıya gider, %60'ı sana kalır
 

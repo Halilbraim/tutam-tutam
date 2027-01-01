@@ -25,7 +25,7 @@ Durum: `[x]` bitti, `[~]` sürüyor, `[ ]` bekliyor. Fotoğraflar `C:\Projeler\t
 - [x] 17. Tünelin ağzı kapansın (foto 181116)
 
 ## C) Denge
-- [ ] 18. Altın çimler başta aşırı güçlü
+- [x] 18. Altın çimler başta aşırı güçlü
 - [ ] 19. Traktör ve biçerdöver hızlansın
 - [ ] 20. Benzinli makine biraz hızlansın
 - [ ] 21. İtilen makinenin çim dışındaki hızı koşma hızına eşit olmasın
