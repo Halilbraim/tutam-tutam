@@ -69,15 +69,15 @@ export class Yardimcilar {
       }
       if (tur === 'keci' && (y.inat = (y.inat ?? 20 + Math.random() * 30) - d) < 0) { // keçi inatçıdır: arada çimi bırakır, kafasına göre bir yere gider, durup bakınır. Keyfi yerindeyse zıplar
         if (!y.gez) { const a = Math.random() * 6.283, r = 4 + Math.random() * 7; y.gez = { x: Math.max(-54, Math.min(54, y.x + Math.cos(a) * r)), z: Math.max(-33, Math.min(33, y.z + Math.sin(a) * r)), t: 9, bak: 1.5 + Math.random() * 2, zip: Math.random() < 0.6 ? 1 + Math.random() : 0 }; }
-        const k = y.gez, ax = k.x - y.x, az = k.z - y.z, f = sar(Math.atan2(-ax, -az) - y.yon), a = Math.abs(f); k.t -= d; yiyor = false; if (Math.hypot(ax, az) < 0.7 || k.t < 0) { don = yuru = 0; if ((k.bak -= d) < 0) { y.gez = null; y.inat = 25 + Math.random() * 35; y.h = null; } } else { don = Math.sign(f) * Math.min(3, a * 4); yuru = a > 1.2 ? 0.2 : 1.45 / hiz; if (k.zip && (k.zip -= d) <= 0) { k.zip = 0; y.zip = 0; } }
+        const k = y.gez, ax = k.x - y.x, az = k.z - y.z, f = sar(Math.atan2(-ax, -az) - y.yon), a = Math.abs(f); k.t -= d; yiyor = agizda = false; if (Math.hypot(ax, az) < 0.7 || k.t < 0) { don = yuru = 0; if ((k.bak -= d) < 0) { y.gez = null; y.inat = 25 + Math.random() * 35; y.h = null; } } else { don = Math.sign(f) * Math.min(3, a * 4); yuru = a > 1.2 ? 0.2 : 1.45 / hiz; if (k.zip && (k.zip -= d) <= 0) { k.zip = 0; y.zip = 0; } }
       }
       if (y.kac > 0) { y.kac -= d; const f = sar(y.kacY - y.yon), a = Math.abs(f); don = Math.sign(f) * Math.min(4.5, a * 6); yuru = (a < 1.2 ? 1 : 0.35) * 2.1 / hiz; yiyor = false; } // ürktü: kenara koşar
       if (Math.abs(y.x) > 57.4 || Math.abs(y.z) > 35.8) { don = Math.max(-2.6, Math.min(2.6, sar(Math.atan2(y.x, y.z) - y.yon) * 4)); yuru = Math.max(yuru, 0.4); }
       y.w = (y.w || 0) + (don - (y.w || 0)) * Math.min(1, d * 9); y.yon = sar(y.yon + y.w * d); y.v += (yuru * hiz - y.v) * Math.min(1, d * 6); y.x += fx * y.v * d; y.z += fz * y.v * d;
       for (const q of this.l) if (q !== y) { const X = y.x - q.x, Z_ = y.z - q.z; if (X * X + Z_ * Z_ > 2.2) continue; const c = -Math.sin(q.yon), s = -Math.cos(q.yon); for (const [a, r] of GOVDE[y.Y.id]) for (const [b, p] of GOVDE[q.Y.id]) { const dx = X + fx * a - c * b, dz = Z_ + fz * a - s * b, u = Math.hypot(dx, dz) || 0.01, k = r + p - u; if (k > 0) { const m = Math.min(k, d * 1.2); y.x += dx / u * m; y.z += dz / u * m; } } } // iç içe girmesinler
-      y.ac = (y.ac || 0) + d; if (y.but >= YAMA * YAMA) {
+      y.ac = (y.ac || 0) + d; if (y.but >= YAMA * YAMA && !y.gez) {
         const kes = (x, z, r) => { S.sifirla(uzun ? 1 : undefined); const yn = G.gorev.yon(x, z); S[uzun ? 'serp' : 'daire'](x, z, r, yn < 0 ? yonKod(fx, fz) : yn, Math.floor(y.but)); if (!S.s.n) return false; y.but -= S.s.n; y.ac = 0; yiyor = !robot; G.yardimKesti(S.s, x, z, robot); return true; };
-        if (!kes(bx, bz, R) && agizda) kes(y.h.x, y.h.z, R * 0.5);
+        if (!kes(bx, bz, R) && agizda && y.h) kes(y.h.x, y.h.z, R * 0.5);
       }
       if (y.ac > 12) { y.ac = 0; y.h = S.enYakin(Math.max(-57, Math.min(57, y.x + (Math.random() - 0.5) * 8)), Math.max(-35, Math.min(35, y.z + (Math.random() - 0.5) * 8))); y.bek = 3; } // bir yere ulaşamadıysa başka yere gider
       y.yer = yiyor ? 0.5 : (y.yer || 0) - d; if (y.zip !== undefined && (y.zip += d / 0.42) >= 1) y.zip = undefined; y.m.g.position.set(y.x, y.zip ? Math.sin(y.zip * Math.PI) * 0.24 : 0, y.z); y.m.g.rotation.x = y.zip ? Math.cos(y.zip * Math.PI) * 0.22 : 0; y.m.g.rotation.y = y.yon; y.m.oyna(Math.abs(y.v) > Math.abs(y.w) * 0.12 ? y.v : Math.abs(y.w) * 0.12, this.t + y.no, y.yer > 0);
