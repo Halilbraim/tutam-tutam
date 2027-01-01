@@ -62,7 +62,7 @@ export class Alet {
       }
     } else if (a.tur === 'misina') {
       const r = a.r * g; N.set(o.nisan.x, o.nisan.z, r, 1); calis = bas;
-      this.butce = Math.min(this.butce + a.hiz * h * g * d, a.hiz * 0.25);
+      this.butce = Math.min(this.butce + a.hiz * h * (KAT > 1 ? g * g : g) * d, a.hiz * 0.25);
       if (bas) { if (yer < 1) G.torbaDolu(); else if (this.butce >= Math.min(yer, YAMA * YAMA)) { const n = Math.min(yer, Math.floor(this.butce)), y = yonKod(fx, fz); if (KAT > 1) { S.sifirla(1); S.serp(o.nisan.x, o.nisan.z, r, y, Math.floor(n)); } else { S.sifirla(); S.daire(o.nisan.x, o.nisan.z, r, y, n); } this.butce -= S.s.n; if (S.s.n) G.kesildi(S.s, o.nisan.x, o.nisan.z, true); } }
     } else {
       N.set(0, 0, 0, 0); const [gx, gz] = o.govdeIleri, x = o.x + gx * a.on, z = o.z + gz * a.on, w = a.g * g; calis = o.hiz > 0.15;

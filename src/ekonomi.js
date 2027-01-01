@@ -28,7 +28,7 @@ export const ALETLER = [
   { id: 'cim', ad: t('Çim makası'), not: t('Sonunda işe uygun bir alet.'), fiyat: 2400, tur: 'nokta', r: 0.145, sure: 0.33, goz: 1.3 },
   { id: 'orak', ad: t('Orak'), not: t('Bilek işi. Önündeki yayı biçer.'), fiyat: 14000, tur: 'yay', r0: 0.85, r1: 1.1, aci: 0.41, sure: 0.6, goz: 1.42 },
   { id: 'tirpan', ad: t('Tırpan'), not: t('Dedenin samanlıktan çıkardığı.'), fiyat: 55000, tur: 'yay', r0: 1.25, r1: 1.7, aci: 0.5, sure: 1.15, goz: 1.7 },
-  { id: 'misina', ad: t('Motorlu tırpan'), not: t('Basılı tut, sağa sola gezdir.'), fiyat: 180000, tur: 'misina', r: 0.24, ru: 0.24, hiz: 270, goz: 1.7 },
+  { id: 'misina', ad: t('Motorlu tırpan'), not: t('Basılı tut, sağa sola gezdir.'), fiyat: 180000, tur: 'misina', r: 0.24, ru: 0.2, hiz: 270, goz: 1.7 },
   { id: 'itmeli', ad: t('İtmeli biçme makinesi'), not: t('Motoru sensin. Yürümen yeter.'), fiyat: 480000, tur: 'makine', g: 0.2, v: 1.9, on: 1.25, goz: 1.7 },
   { id: 'motorlu', ad: t('Benzinli biçme makinesi'), not: t('Arkasında gerçek saha çizgileri bırakır.'), fiyat: 1100000, tur: 'makine', g: 0.26, v: 2.1, on: 1.35, goz: 1.7 },
   { id: 'traktor', ad: t('Çim traktörü'), not: t('Oturarak çalışma dönemi.'), fiyat: 2600000, tur: 'arac', g: 0.4, v: 2.3, vu: 3, on: 0.35, goz: 1.95 },
@@ -36,7 +36,7 @@ export const ALETLER = [
 ];
 
 /** Kat kat çimde el aletlerinin geliştirmesiz gücü (tutam/sn, orta zorluk). Makaslarınki çaplarından gelir. */
-const GUC = { orak: 100, tirpan: 122, misina: 140 };
+const GUC = { orak: 110, tirpan: 145, misina: 245 };
 /** Kat kat çimde makineler: uzun çimin içindeki geliştirmesiz hızı (m/sn) ve bir geçişte aldığı kat. Gücü bu ikisiyle eninden çıkar */
 const UZUN_V = { itmeli: 1.35, motorlu: 1.65, traktor: 1.8, bicer: 1.6 }, UZUN_D = { itmeli: 2, motorlu: 2, traktor: 2, bicer: 2 };
 /** Uzun oyunun fiyatları: makineler oyuna yayılır, biçerdöver sahanın yarısına doğru gelir */

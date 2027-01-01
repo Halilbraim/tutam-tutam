@@ -29,7 +29,7 @@ Durum: `[x]` bitti, `[~]` sürüyor, `[ ]` bekliyor. Fotoğraflar `C:\Projeler\t
 - [x] 19. Traktör ve biçerdöver hızlansın
 - [x] 20. Benzinli makine biraz hızlansın
 - [x] 21. İtilen makinenin çim dışındaki hızı koşma hızına eşit olmasın
-- [ ] 22. Motorlu tırpan alanı daha kısa sürede bitirsin (tek atmasın)
+- [x] 22. Motorlu tırpan alanı daha kısa sürede bitirsin (tek atmasın)
 - [ ] 23. Bütün denge denetlensin
 
 ## D) Arayüz ve ses

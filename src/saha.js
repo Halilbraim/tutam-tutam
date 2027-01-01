@@ -151,7 +151,7 @@ export class Saha {
   serp(x, z, r, yon, n) {
     const s = this.s, p = n < YAMA * YAMA ? 1 : YAMA; for (let i = n + 12; i > 0 && s.n + p * p <= n; i--) {
       const a = Math.random() * 6.2832, q = r * Math.sqrt(Math.random()), k = Math.floor((x + Math.cos(a) * q + EN / 2) / H), j = Math.floor((z + Math.sin(a) * q + BOY / 2) / H);
-      if (k < 0 || j < 0 || k >= GX || j >= GZ || !(this.h[j * GX + k] & DIK)) continue; const k0 = k - k % p, j0 = j - j % p;
+      if (k < 0 || j < 0 || k >= GX || j >= GZ || !(this.h[j * GX + k] & DIK)) continue; const k0 = k - k % p, j0 = j - j % p; if (p > 1 && Math.hypot((k0 + p / 2) * H - EN / 2 - x, (j0 + p / 2) * H - BOY / 2 - z) > r + H * 0.5) continue; // ısırık dairenin dışına taşmasın, güç oraya gitmesin
       for (let b = j0; b < j0 + p; b++) for (let c = k0; c < k0 + p; c++) if (this.h[b * GX + c] & DIK) this._kes(c, b, yon, 1);
     }
     return s.n ? s : this.daire(x, z, r, yon, n); // iyice seyrekse tek tek toplar
