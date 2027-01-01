@@ -126,7 +126,7 @@ export class Kisi {
   /** Birinci şahıs: baş (alet: eldeki alet ve onu tutan kollar da) kameraya görünmez, yalnız gölgesi düşer (gölge haritası katmanı goruntu.js KAT_GOLGE) */
   birinci(v, alet = null) {
     const ayar = (q, g) => { for (const k of [0, 5]) g ? q.layers.disable(k) : q.layers.enable(k); }; for (const q of this.bas.children) ayar(q, v); if (!alet) return;
-    for (const i of [0, 1]) { const g = v && this.eller.some(e => +(e.solda ?? e.sol) === i); ayar(this.ust[i], g); ayar(this.on[i], g); } alet.traverse(q => { if (q.isMesh) ayar(q, v); });
+    for (const i of [0, 1]) { const g = v && this.eller.some(e => +(e.solda ?? e.sol) === i); ayar(this.ust[i], g); ayar(this.on[i], g); const k = v && this.oturmus; this.ust[i].scale.set(k ? 0.74 : 1, 1, k ? 0.74 : 1); this.on[i].scale.set(k ? 0.80 : 1, 1, k ? 0.80 : 1); /* araçta kollar göze çok yakındır: olduğu kalınlıkta kütük gibi görünür */ } alet.traverse(q => { if (q.isMesh) ayar(q, v); });
   }
 
   /** Oturur. kalca: [y, z]; egim: öne yatma (derece); diz, bilek: sağ bacağın noktaları (sol aynalanır) */
