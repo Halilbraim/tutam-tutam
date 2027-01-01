@@ -102,21 +102,6 @@ export function panoAtlas(kucuk) {
   MARKALAR.forEach((m, i) => { k.save(); k.translate((i % SUTUN) * e / SUTUN, Math.floor(i / SUTUN) * sh); k.scale(e / SUTUN / W, sh / H); pano(k, m); k.restore(); }); return c;
 }
 
-/** Tribün önü duvarı: 36 m'lik kaplama; bölümler birbirinden farklıdır */
-export function duvarCiz(c, w, h, a, b, koyu) {
-  const n = 8, e = w / n, alt = h * 0.87; c.fillStyle = b; c.fillRect(0, 0, w, h); const bol = (i, f) => { c.save(); c.beginPath(); c.rect(i * e, 0, e, alt); c.clip(); c.translate(i * e, 0); f(); c.restore(); };
-  const yazi = (t, x, y, px, renk, f = GENIS, k = 900, en = e * 0.86, hiza = 'center') => { c.font = `${k} ${px}px ${f}`; c.textAlign = hiza; c.textBaseline = 'middle'; const g = c.measureText(t).width, s = Math.min(1, en / g); c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = renk; c.fillText(t, 0, 0); c.restore(); };
-  const egik = (adim, kalin, renk) => { c.fillStyle = renk; for (let x = -h; x < e + h; x += adim) { c.beginPath(); c.moveTo(x, alt); c.lineTo(x + h * 0.7, 0); c.lineTo(x + h * 0.7 + kalin, 0); c.lineTo(x + kalin, alt); c.fill(); } }, m = alt / 2;
-  bol(0, () => { egik(e / 6, e / 12, koyu); yazi('STADIUM', e / 2, m - h * 0.19, h * 0.27, a); yazi('SNIP', e / 2, m + h * 0.14, h * 0.4, a); });
-  bol(1, () => { c.fillStyle = a; c.fillRect(0, 0, e, alt); c.fillStyle = b; for (let i = 0; i < 5; i++) c.fillRect(0, alt * (0.12 + i * 0.17), e, alt * 0.075); });
-  bol(2, () => { yazi('HER TUTAM', e / 2, m - h * 0.16, h * 0.27, '#fff'); yazi('SAYILIR', e / 2, m + h * 0.16, h * 0.31, a); });
-  bol(3, () => { c.fillStyle = koyu; c.fillRect(0, 0, e, alt); for (let i = 0; i < 90; i++) { const x = i / 90 * e, s = h * (0.24 + 0.36 * Math.abs(Math.sin(i * 12.9898) * 0.6 + Math.sin(i * 4.1) * 0.4)); c.fillStyle = i % 3 ? a : b; c.beginPath(); c.moveTo(x, alt); c.quadraticCurveTo(x + 3, alt - s * 0.6, x + Math.sin(i * 7) * 16, alt - s); c.quadraticCurveTo(x + 10, alt - s * 0.5, x + e / 70, alt); c.fill(); } });
-  bol(4, () => { egik(e / 3, e / 6, a); });
-  bol(5, () => { c.fillStyle = a; c.fillRect(0, 0, e, alt); c.save(); c.translate(e * 0.2, m); c.scale(h / 120, h / 120); top(c, 38, '#fff', koyu); c.restore(); yazi('BURASI BİZİM', e * 0.36, m - h * 0.12, h * 0.25, koyu, DAR, 900, e * 0.6, 'left'); yazi('ÇİMİNE KADAR', e * 0.36, m + h * 0.15, h * 0.2, b, DAR, 800, e * 0.6, 'left'); });
-  bol(6, () => { for (let i = 0; i < 9; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) { c.fillStyle = j % 2 ? a : koyu; c.fillRect(i * e / 9, j * alt / 4, e / 9, alt / 4); } });
-  bol(7, () => { c.fillStyle = koyu; c.fillRect(0, 0, e, alt); c.fillStyle = a; c.fillRect(0, alt * 0.1, e, alt * 0.05); c.fillRect(0, alt * 0.85, e, alt * 0.05); yazi('KES · SAT · GELİŞTİR', e / 2, m, h * 0.3, '#fff', DAR, 800); });
-  c.fillStyle = '#1f2427'; c.fillRect(0, alt, w, h - alt); c.fillStyle = a; c.fillRect(0, alt - h * 0.022, w, h * 0.022); c.strokeStyle = '#0005'; c.lineWidth = Math.max(2, h / 90); for (let i = 0; i < n * 2; i++) c.strokeRect(i * e / 2, 0, e / 2, h); c.fillStyle = '#ffffff40'; for (let i = 0; i < n * 2; i++) for (const y of [0.06, 0.8]) for (const x of [0.03, 0.97]) { c.beginPath(); c.arc((i + x) * e / 2, y * h, h / 85, 0, 7); c.fill(); }
-}
 /** Katlar arasındaki ışıklı bant */
 export function ledCiz(c, w, h, a, b) {
   c.fillStyle = '#05070a'; c.fillRect(0, 0, w, h); const e = w / 6, Y = ['STADIUM SNIP SIMULATOR', 'HER TUTAM SAYILIR', 'KES · SAT · GELİŞTİR', 'BU ÇİM BİTECEK', 'MAKASINA KUVVET', 'STADYUM SENİNLE GÜZEL'].map(y => t(y));

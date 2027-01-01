@@ -10,7 +10,7 @@ import { EN, BOY, karma } from './saha.js';
 import { dokulu, modelGeo, modelMal, modelMesh, modelCok, modelMalzeme, renkler, seyrelt } from './model.js';
 import { SatisMakineleri, HALKA, TEKNE } from './satis.js';
 import { YAPILAR } from './ekonomi.js';
-import { DAR, GENIS, SUTUN, SATIR, MARKALAR, panoAtlas, duvarCiz, ledCiz } from './reklam.js';
+import { DAR, GENIS, SUTUN, SATIR, MARKALAR, panoAtlas, ledCiz } from './reklam.js';
 
 export const IC = { x: 64, z: 42, r: 16 };           // tribün önündeki duvarın iç ölçüsü
 export const MAKINELER = [[0, -39.2, 0], [0, 39.2, Math.PI], // ilki oyuncu tünelinin yanında
@@ -121,7 +121,7 @@ export class Stadyum {
     this.mSac = M({ map: sac }); this.mSacAlt = M({ map: sac, color: 0x9aa3a8 });
     this.mCelik = new THREE.MeshStandardMaterial({ color: 0xbfc6ca, roughness: 0.35, metalness: 0.7, side: THREE.DoubleSide }); this.mKoyu = M({ color: 0x3a4146 });
     this.mCam = new THREE.MeshStandardMaterial({ color: 0xbfe0e8, roughness: 0.06, metalness: 0.2, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false });
-    this.duvarC = document.createElement('canvas'); this.duvarC.width = tel ? 4096 : 8192; this.duvarC.height = tel ? 160 : 320; this.duvarT = new THREE.CanvasTexture(this.duvarC); Object.assign(this.duvarT, { colorSpace: THREE.SRGBColorSpace, wrapS: THREE.RepeatWrapping, anisotropy: 8 }); this.mDuvar = dokulu(M({ map: this.duvarT }), 'boya');
+    this.mDuvar = dokulu(M({ map: beton }), 'boya'); // tribün önlerinin boyalı betonu; yazısızdır
     // loca camının ardı: sıcak ışıklı oda
     const oda = tuval(1024, 256, (c, w, h) => { for (let i = 0; i < 2; i++) { const x = i * 512, g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#6b4a2c'); g.addColorStop(0.55, i ? '#8d6239' : '#7a5a3c'); g.addColorStop(1, '#2a1c12'); c.fillStyle = g; c.fillRect(x, 0, 512, h); c.fillStyle = i ? '#4a1016' : '#3c2a1b'; c.fillRect(x + 300, 60, 130, 90); c.strokeStyle = '#d9a441'; c.lineWidth = 4; c.strokeRect(x + 300, 60, 130, 90); for (let k = 0; k < 3; k++) { const lx = x + 60 + k * 170, q = c.createRadialGradient(lx, 34, 2, lx, 40, 90); q.addColorStop(0, '#fff2c8'); q.addColorStop(0.12, '#ffd78e'); q.addColorStop(1, '#ffb84a00'); c.fillStyle = q; c.fillRect(x, 0, 512, h); } c.fillStyle = '#15100c'; c.fillRect(x + 40, 168, 190, 50); c.fillRect(x + 270, 186, 90, 40); c.fillRect(x + 395, 150, 60, 80); c.fillStyle = '#d8e6ee'; c.fillRect(x + 60, 80, 96, 56); c.fillStyle = '#2f7d3d'; c.fillRect(x + 66, 86, 84, 44); } c.fillStyle = '#ffffff12'; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(i * 190, 0); c.lineTo(i * 190 + 60, 0); c.lineTo(i * 190 - 40, h); c.lineTo(i * 190 - 100, h); c.fill(); } }, TEKRAR);
     this.mOda = M({ map: oda, emissiveMap: oda, emissive: 0xffffff, emissiveIntensity: 0.5 });
@@ -194,11 +194,11 @@ export class Stadyum {
     [[0.85, 0.44], [0.82, 0.6]].forEach(([d, h], u) => { const y = new Yap(), P = i => [0, 0, -d * i - 0.42], H = i => h * i; for (const i of [0, 2]) y.arasi([0, H(i), P(i)[2]], [0, H(i) + 0.92, P(i)[2]], 0.024, 0.024, '#c4cbce', 6); for (const t of [0.5, 0.92]) y.arasi([0, H(0) + t, P(0)[2]], [0, H(2) + t, P(2)[2]], 0.024, 0.024, '#c4cbce', 6); this.cok(y.geo(), korkuluk[u], { mal: cz, golge: false }); });
     const S = (p, m, a, golge) => this.ek(supur(p, a), m, golge), D = [13.35, 7.95];
     // ön duvar ve üstündeki pervaz
-    S([[0, 0], [0, 0.84]], this.mBeton2, { ara: TUNELSIZ }); S([[0, 0.84], [0, 1.42]], this.mDuvar, { uB: UZUN / 27, vB: 0, ara: TUNELSIZ }); /* yazılar panoların üstünde kalsın */ S([[-0.04, 1.42], [-0.04, 1.5], [0.42, 1.5], [0.42, 1.35], [0.6, 1.35]], this.mBeton, { ara: TUNELSIZ });
+    S([[0, 0], [0, 0.84]], this.mBeton2, { ara: TUNELSIZ }); S([[0, 0.84], [0, 1.42]], this.mDuvar, { ara: TUNELSIZ }); S([[-0.04, 1.42], [-0.04, 1.5], [0.42, 1.5], [0.42, 1.35], [0.6, 1.35]], this.mBeton, { ara: TUNELSIZ });
     // loca balkonu, loca camı, tavanı
-    S([D, [13.35, 8.78]], this.mDuvar, { uB: UZUN / 16, vB: 0, k: 1.5 }); S([[13.32, 8.78], [13.32, 8.84], [13.52, 8.84], [13.52, 8.15], [15.66, 8.15]], this.mBeton); S([[15.62, 8.15], [15.62, 10.36]], this.mOda, { uB: 9.05, vB: 0, k: 2.2 }, false); S([[15.7, 10.38], [12.95, 10.38]], this.mBeton2, { k: 1.3 });
+    S([D, [13.35, 8.78]], this.mDuvar, {}); S([[13.32, 8.78], [13.32, 8.84], [13.52, 8.84], [13.52, 8.15], [15.66, 8.15]], this.mBeton); S([[15.62, 8.15], [15.62, 10.36]], this.mOda, { uB: 9.05, vB: 0, k: 2.2 }, false); S([[15.7, 10.38], [12.95, 10.38]], this.mBeton2, { k: 1.3 });
     // üst kat ön yüzü
-    S([[12.95, 11.5], [12.95, 12.12]], this.mDuvar, { uB: UZUN / 16, vB: 0 }); S([[12.92, 12.12], [12.92, 12.18], [13.12, 12.18], [13.12, 11.4], [13.9, 11.4]], this.mBeton);
+    S([[12.95, 11.5], [12.95, 12.12]], this.mDuvar, {}); S([[12.92, 12.12], [12.92, 12.18], [13.12, 12.18], [13.12, 11.4], [13.9, 11.4]], this.mBeton);
     // üst koridor, büfeler, dış kabuk
     S([[27.84, 21.6], [31, 21.6]], this.mBeton2); S([[31, 21.6], [31, 25.3]], this.mArka, { uB: 18.02, vB: 0, k: 1.6 }, false); S([[31.05, 25.3], [31.05, 0]], this.mSacAlt, { uB: 2 }); S([[30.9, 25.3], [30.9, 25.5], [31.1, 25.5]], this.mCelik);
     // korkuluklar: boru + cam
@@ -378,8 +378,8 @@ export class Stadyum {
 
   renk(i) {
     const t = TAKIMLAR[i] || TAKIMLAR[0]; this.takim = TAKIMLAR[i] ? i : 0; renkler.uTakimA.value.set(t.a); renkler.uTakimB.value.set(t.b); this.bantRenk.color.set(t.a); this.koltukRenk();
-    const koyu = '#' + new THREE.Color(t.b).multiplyScalar(0.55).getHexString(); duvarCiz(this.duvarC.getContext('2d'), this.duvarC.width, this.duvarC.height, t.a, t.b, koyu); ledCiz(this.ledC.getContext('2d'), this.ledC.width, this.ledC.height, t.a, t.b); this.ledDoku.needsUpdate = true; if (this._ek) this.ekran(...this._ek);
-    this.duvarT.needsUpdate = true; const A = new THREE.Color(t.a), B = new THREE.Color(t.b); for (let k = 0; k < BLOK_N + 4; k++) this.bayrak.setColorAt(k, k % 2 ? B : A); this.bayrak.instanceColor.needsUpdate = true; this.r.shadowMap.needsUpdate = true;
+    ledCiz(this.ledC.getContext('2d'), this.ledC.width, this.ledC.height, t.a, t.b); this.ledDoku.needsUpdate = true; if (this._ek) this.ekran(...this._ek);
+    const A = new THREE.Color(t.a), B = new THREE.Color(t.b); for (let k = 0; k < BLOK_N + 4; k++) this.bayrak.setColorAt(k, k % 2 ? B : A); this.bayrak.instanceColor.needsUpdate = true; this.r.shadowMap.needsUpdate = true;
   }
 
   /** Satış halkasının merkezi */
@@ -394,7 +394,7 @@ export class Stadyum {
     const e = 1 - k, c = (m, yeni, eski) => karis(m.color, yeni, eski, e);
     if (id === 'kulube') { this.eski.kulube.value = e; c(this.mCamK, 0xbfe0e8, 0x8d836a); this.mCamK.opacity = 0.16 + 0.4 * e; this.mCamK.roughness = 0.06 + 0.7 * e; }
     else if (id === 'bayrak') this.bayrak.count = 4 + Math.round(BLOK_N * k);
-    else if (id === 'duvar') { this.duvarK = k; c(this.mDuvar, 0xffffff, 0x857c6c); c(this.mDij, 0xffffff, 0x9a917f); }
+    else if (id === 'duvar') { this.duvarK = k; c(this.mDuvar, 0xf2f1ec, 0x8d8474); c(this.mDij, 0xffffff, 0x9a917f); }
     else if (id === 'alt' || id === 'ust') { const kat = this.kolt[id === 'alt' ? 0 : 1], n = Math.round(BLOK_N * k), l = []; for (let i = 0; i < BLOK_N; i++) { const b = (TUNEL + (i % 2 ? -1 : 1) * Math.ceil(i / 2) + BLOK_N) % BLOK_N, v = +(i < n); if (kat[b] !== v) { kat[b] = v; l.push(b); } } if (this.koltukYazi) for (const b of l) this.blokBoya(b); }
     else if (id === 'isik') { this.isikK = k; renkler.uSaglam.value = 0.3 + 0.71 * k; }
     else if (id === 'led') { this.ledK = k; c(this.mLed, 0xffffff, 0x0d0e0f); }
