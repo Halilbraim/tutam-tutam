@@ -67,7 +67,7 @@ export class Alet {
     } else {
       N.set(0, 0, 0, 0); const [gx, gz] = o.govdeIleri, x = o.x + gx * a.on, z = o.z + gz * a.on, w = a.g * g; calis = o.hiz > 0.15;
       if (!this.eski || Math.hypot(x - this.eski[0], z - this.eski[1]) > 3) this.eski = [x, z, gx, gz];
-      if (calis && G.kip === 'oyun') { if (KAT > 1) { S.sifirla(1); S.gecis(this.eski, x, z, gx, gz, w, yonKod(gx, gz), yer); } else { S.sifirla(); S.serit(this.eski[0], this.eski[1], x, z, Math.atan2(gz, gx), w, 0.12, yonKod(gx, gz), yer); } if (S.s.n) G.kesildi(S.s, x, z, false, w); if (yer < 1 && !S.acik(x + gx * 0.4, z + gz * 0.4)) G.torbaDolu(); }
+      if (calis && G.kip === 'oyun') { if (KAT > 1) { S.sifirla(a.derin); S.gecis(this.eski, x, z, gx, gz, w, yonKod(gx, gz), yer); } else { S.sifirla(); S.serit(this.eski[0], this.eski[1], x, z, Math.atan2(gz, gx), w, 0.12, yonKod(gx, gz), yer); } if (S.s.n) G.kesildi(S.s, x, z, false, w); if (yer < 1 && !S.acik(x + gx * 0.4, z + gz * 0.4)) G.torbaDolu(); }
       this.eski = [x, z, gx, gz];
       const mo = a.tur === 'arac' ? 0 : a.on; m.g.position.set(o.x + gx * mo, 0, o.z + gz * mo); m.g.rotation.y = o.govde; m.oyna((o.vx * gx + o.vz * gz), d, this.t, o.don);
     }

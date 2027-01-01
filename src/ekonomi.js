@@ -3,12 +3,12 @@
 import { t, YER, EN } from './dil.js';
 
 // Zorluk. kat: sahanın her noktasında üst üste kaç tutam var (makas her geçişte birini alır); sik: bir katın metrekaresindeki tutam; alan: bir tutamın para ve torba ağırlığı.
-// kes: el aletlerinin çapı; derin: küçük makasların bir basışta aldığı kat; mg: makinelerin eni; guc: bütün aletlerin saniyede kestiği tutam (orta = 1); yard: yardımcıların hızı. Sahanın süresini test/ekonomi.mjs ölçer.
+// kes: el aletlerinin çapı; derin: küçük makasların bir basışta aldığı kat; mg: makinelerin eni; yv: makinelerin uzun çimdeki hızı; guc: orak ve tırpanların saniyede kestiği tutam; yard: yardımcıların hızı. Sahanın süresini test/ekonomi.mjs ölçer.
 // Aynı yer dibine kadar biçilince her zorlukta aynı para kazanılır; fark o yeri biçmenin ne kadar sürdüğündedir.
 export const ZORLUKLAR = {
-  kolay: { id: 'kolay', ad: t('Kolay'), not: t('Kalın tutamlar, geniş aletler.'), kat: 3, sik: 156.25, alan: 2.56 / 3, kes: 1.24, derin: 1, mg: 0.8, guc: 0.46, yard: 0.46, ilk: 40 },
-  orta: { id: 'orta', ad: t('Orta'), not: t('Oyunun asıl hâli.'), kat: 8, sik: 400, alan: 1 / 8, kes: 1, derin: 2, mg: 0.68, guc: 0.9, yard: 0.9, ilk: 100 },
-  zor: { id: 'zor', ad: t('Zor'), not: t('İncecik tutamlar, dar aletler. Sabır ister.'), kat: 15, sik: 1600, alan: 0.25 / 15, kes: 0.7, derin: 2, mg: 0.5, guc: 2, yard: 2, ilk: 200 },
+  kolay: { id: 'kolay', ad: t('Kolay'), not: t('Kalın tutamlar, geniş aletler.'), kat: 3, sik: 156.25, alan: 2.56 / 3, kes: 1.24, derin: 1, mg: 0.8, yv: 1, guc: 0.46, yard: 0.46, ilk: 40 },
+  orta: { id: 'orta', ad: t('Orta'), not: t('Oyunun asıl hâli.'), kat: 8, sik: 400, alan: 1 / 8, kes: 1, derin: 2, mg: 0.68, yv: 1, guc: 0.9, yard: 0.9, ilk: 100 },
+  zor: { id: 'zor', ad: t('Zor'), not: t('İncecik tutamlar, dar aletler. Sabır ister.'), kat: 15, sik: 1600, alan: 0.25 / 15, kes: 0.7, derin: 2, mg: 0.5, yv: 1, guc: 2, yard: 2, ilk: 200 },
 };
 // 2.2 ve öncesinin kayıtları: tek kat çim, hızlı aletler. O sahalar başladıkları tempoda biter. mv: makinelerin hızı
 const ESKI = {
@@ -28,24 +28,30 @@ export const ALETLER = [
   { id: 'cim', ad: t('Çim makası'), not: t('Sonunda işe uygun bir alet.'), fiyat: 2400, tur: 'nokta', r: 0.145, sure: 0.33, goz: 1.3 },
   { id: 'orak', ad: t('Orak'), not: t('Bilek işi. Önündeki yayı biçer.'), fiyat: 14000, tur: 'yay', r0: 0.85, r1: 1.1, aci: 0.41, sure: 0.6, goz: 1.42 },
   { id: 'tirpan', ad: t('Tırpan'), not: t('Dedenin samanlıktan çıkardığı.'), fiyat: 55000, tur: 'yay', r0: 1.25, r1: 1.7, aci: 0.5, sure: 1.15, goz: 1.7 },
-  { id: 'misina', ad: t('Motorlu tırpan'), not: t('Basılı tut, sağa sola gezdir.'), fiyat: 180000, tur: 'misina', r: 0.24, hiz: 270, goz: 1.7 },
+  { id: 'misina', ad: t('Motorlu tırpan'), not: t('Basılı tut, sağa sola gezdir.'), fiyat: 180000, tur: 'misina', r: 0.24, ru: 0.24, hiz: 270, goz: 1.7 },
   { id: 'itmeli', ad: t('İtmeli biçme makinesi'), not: t('Motoru sensin. Yürümen yeter.'), fiyat: 480000, tur: 'makine', g: 0.2, v: 1.9, on: 1.25, goz: 1.7 },
   { id: 'motorlu', ad: t('Benzinli biçme makinesi'), not: t('Arkasında gerçek saha çizgileri bırakır.'), fiyat: 1100000, tur: 'makine', g: 0.26, v: 2.1, on: 1.35, goz: 1.7 },
-  { id: 'traktor', ad: t('Çim traktörü'), not: t('Oturarak çalışma dönemi.'), fiyat: 2600000, tur: 'arac', g: 0.4, v: 2.3, on: 0.35, goz: 1.95 },
-  { id: 'bicer', ad: t('Biçerdöver'), not: t('Tarladan stadyuma transfer.'), fiyat: 6500000, tur: 'arac', g: 0.85, v: 2.5, on: 3.2, goz: 3.1 },
+  { id: 'traktor', ad: t('Çim traktörü'), not: t('Oturarak çalışma dönemi.'), fiyat: 2600000, tur: 'arac', g: 0.4, v: 2.3, vu: 3, on: 0.35, goz: 1.95 },
+  { id: 'bicer', ad: t('Biçerdöver'), not: t('Tarladan stadyuma transfer.'), fiyat: 6500000, tur: 'arac', g: 0.85, v: 2.5, vu: 3, on: 3.2, goz: 3.1 },
 ];
 
-/** Kat kat çimde her aletin geliştirmesiz gücü (tutam/sn, orta zorluk). Makaslarınki çaplarından gelir. */
-const GUC = { orak: 100, tirpan: 122, misina: 140, itmeli: 104, motorlu: 119, traktor: 136, bicer: 165 };
-/** Uzun oyunun fiyatları: makineler oyuna yayılır, biçerdöver sahanın yarısına doğru gelir. Zorda el aletleri ucuzdur, o dönem orada saatlerce sürerdi */
-const FIYAT = { misina: 150000, itmeli: 330000, motorlu: 700000, traktor: 1700000, bicer: 4500000 }, FIYAT_ZOR = { orak: 8000, tirpan: 20000, misina: 48000, itmeli: 150000, motorlu: 450000, traktor: 900000, bicer: 2700000 };
-/** Aletin seçili zorluktaki ölçüleri. yv: makinenin uzun çimin içindeki hızı (biçilmiş yerde kendi hızıyla gider) */
+/** Kat kat çimde el aletlerinin geliştirmesiz gücü (tutam/sn, orta zorluk). Makaslarınki çaplarından gelir. */
+const GUC = { orak: 100, tirpan: 122, misina: 140 };
+/** Kat kat çimde makineler: uzun çimin içindeki geliştirmesiz hızı (m/sn) ve bir geçişte aldığı kat. Gücü bu ikisiyle eninden çıkar */
+const UZUN_V = { itmeli: 0.43, motorlu: 0.38, traktor: 1.8, bicer: 1.6 }, UZUN_D = { itmeli: 2, motorlu: 2, traktor: 2, bicer: 2 };
+/** Uzun oyunun fiyatları: makineler oyuna yayılır, biçerdöver sahanın yarısına doğru gelir */
+const FIYAT = {
+  kolay: { misina: 150000, itmeli: 330000, motorlu: 700000, traktor: 1700000, bicer: 4500000 },
+  orta: { misina: 150000, itmeli: 330000, motorlu: 700000, traktor: 1700000, bicer: 4500000 },
+  zor: { orak: 8000, tirpan: 20000, misina: 48000, itmeli: 150000, motorlu: 450000, traktor: 900000, bicer: 2700000 },
+};
+/** Aletin seçili zorluktaki ölçüleri. yv: makinenin uzun çimin içindeki hızı (biçilmiş yerde kendi hızıyla gider), derin: bir geçişte aldığı kat */
 export function aletBilgi(i) {
   const a = ALETLER[i], k = Z.kes, c = Z._a || (Z._a = []); if (c[i]) return c[i];
   if (Z.kat > 1) {
     const p = GUC[a.id] * Z.guc; if (a.tur === 'nokta') return c[i] = { ...a, r: a.r * k, derin: a.id === 'cim' ? 1 : Z.derin, sure: a.id === 'kagit' ? 0.38 : a.sure };
     if (a.tur === 'yay') { const r0 = a.id === 'tirpan' ? 1.35 : a.r0, r1 = r0 + 0.25 * k; return c[i] = { ...a, r0, r1, aci: p * a.sure / ((r1 * r1 - r0 * r0) * Z.sik) }; }
-    if (a.tur === 'misina') return c[i] = { ...a, r: a.r * k, hiz: p }; const g = a.g * Z.mg; return c[i] = { ...a, g, yv: p / (2 * g * Z.sik) };
+    if (a.tur === 'misina') return c[i] = { ...a, r: a.ru * k, hiz: p }; return c[i] = { ...a, g: a.g * Z.mg, v: a.vu || a.v, yv: UZUN_V[a.id] * Z.yv, derin: UZUN_D[a.id] };
   }
   if (Z.id === 'orta') return a;
   return c[i] = a.tur === 'nokta' ? { ...a, r: a.r * k } : a.tur === 'yay' ? { ...a, aci: a.aci * k, r1: a.r0 + (a.r1 - a.r0) * k } : a.tur === 'misina' ? { ...a, r: a.r * k, hiz: a.hiz * k * k / Z.alan } : { ...a, g: a.g * Z.mg, v: a.v * Z.mv };
@@ -123,7 +129,7 @@ export function maliyet(D, id) {
   const y = bul(id), l = seviye(D, id);
   return l >= enCok(D, y) ? Infinity : yuvarla(y.ilk * y.kat ** Math.min(l, y.enCok) * 1.07 ** Math.max(0, l - y.enCok) * (Z.kat > 1 ? 1 : sezonMaliyet(D.sezon)));
 }
-export const aletFiyat = (D, i) => { const id = ALETLER[i].id; return yuvarla((Z.kat > 1 && ((Z.id === 'zor' && FIYAT_ZOR[id]) || FIYAT[id])) || ALETLER[i].fiyat * sezonMaliyet(D.sezon)); };
+export const aletFiyat = (D, i) => { const id = ALETLER[i].id; return yuvarla((Z.kat > 1 && FIYAT[Z.id][id]) || ALETLER[i].fiyat * sezonMaliyet(D.sezon)); };
 export const kupaMaliyet = (D, id) => { const k = KUPALAR.find(a => a.id === id), l = D.kupaYuk[id] || 0; return l >= k.enCok ? Infinity : 1 + l; };
 
 export const torbaBoy = D => Math.round(deger(D, 'torba') * kupaDeger(D, 'derin') * [1, 1, 1, 1, 1, 1, 1.5, 2, 3, 5][D.alet] / Z.alan);
@@ -137,7 +143,7 @@ export const kesHizi = D => deger(D, 'hiz') * kupaDeger(D, 'usta') * (1 + USTA_P
 export function guc(D, i = D.alet) {
   const a = aletBilgi(i), g = deger(D, 'genislik'), h = kesHizi({ ...D, alet: i }), s = 400 / (Z.alan * Z.kat);
   if (a.tur === 'nokta') return Math.PI * (a.r * g) ** 2 * s * (a.derin || 1) / a.sure * h; if (a.tur === 'yay') return a.aci * g * ((a.r0 + (a.r1 - a.r0) * g) ** 2 - a.r0 ** 2) * s / a.sure * h;
-  if (a.tur === 'misina') return a.hiz * h * g; return 2 * a.g * g * (a.yv || a.v) * h * s;
+  if (a.tur === 'misina') return a.hiz * h * (Z.kat > 1 ? g * g : g); return 2 * a.g * g * (a.yv || a.v) * (a.derin || 1) * h * s;
 }
 
 // Türkçe sayı yazımı

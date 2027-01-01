@@ -26,7 +26,7 @@ Durum: `[x]` bitti, `[~]` sürüyor, `[ ]` bekliyor. Fotoğraflar `C:\Projeler\t
 
 ## C) Denge
 - [x] 18. Altın çimler başta aşırı güçlü
-- [ ] 19. Traktör ve biçerdöver hızlansın
+- [x] 19. Traktör ve biçerdöver hızlansın
 - [ ] 20. Benzinli makine biraz hızlansın
 - [ ] 21. İtilen makinenin çim dışındaki hızı koşma hızına eşit olmasın
 - [ ] 22. Motorlu tırpan alanı daha kısa sürede bitirsin (tek atmasın)
