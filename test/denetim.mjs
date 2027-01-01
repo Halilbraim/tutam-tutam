@@ -13,7 +13,9 @@ const isler = [
     // Hiçbir geliştirmenin önceki ve sonraki değeri aynı görünmez
     assert.deepEqual(await p.evaluate(async () => { const s = []; for (const L of Object.values(await import('/src/ekonomi.js'))) if (Array.isArray(L)) for (const y of L) if (y?.yaz && y?.deger) for (let l = 0; l < y.enCok; l++) if (y.yaz(y.deger(l)) === y.yaz(y.deger(l + 1))) s.push(`${y.ad} ${l} ${y.yaz(y.deger(l))}`); return s; }), []);
     // Hedef kartı kendi sayfasını açar, dönünce çerçeve kalmaz
+    await p.evaluate(() => { const S = OYUN.saha; window._k = S.kesilen; Object.defineProperty(S, 'kesilen', { configurable: true, get: () => 0, set: () => { } }); }); // tıklarken kesilen çim ilk hedefi gerçekten bitirip kartı ilerletmesin
     const H = await p.evaluate(async () => (await import('/src/hedefler.js')).hedefler(OYUN.D).map((h, i) => [i, h.ad, h.sekme])); for (const s of ['alet', 'yuk', 'yard', 'stad', 'esya', undefined]) { const [i, ad] = H.find(h => (h[2] ?? undefined) === s); await p.evaluate(i => { OYUN.D.hedef = i; }, i); await bekle(150); await p.click('#hedef'); await bekle(150); assert.deepEqual(await p.evaluate(() => [OYUN.kip, OYUN.ui.sekme]), ['panel', s || 'saha'], ad); await p.keyboard.press('Escape'); await bekle(250); assert.equal(await p.evaluate(() => document.activeElement === document.body), true); console.log('hedef', ad, '->', s || 'saha'); }
+    await p.evaluate(() => Object.defineProperty(OYUN.saha, 'kesilen', { configurable: true, writable: true, enumerable: true, value: _k }));
     // Satınca "Torba dolu" bildirimi hemen kalkar
     const yazi = () => p.$eval('#bildirim', e => e.innerText); await p.evaluate(() => { OYUN.D.torba = OYUN.torbaBoy(); OYUN.D.torbaDeger = 100; OYUN.torbaDolu(); }); assert.match(await yazi(), /Torba dolu/); await p.evaluate(() => OYUN.sat()); assert.doesNotMatch(await yazi(), /Torba dolu/);
     // Fıskiye resmi: alınmamışken de görünür, sahadaki hâli değişmez
