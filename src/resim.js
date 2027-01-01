@@ -20,7 +20,7 @@ export function resim(G, ad, kat = 1) {
   const an = ad + kat, EN = kat > 1 ? 960 : 384, BOY = kat > 1 ? 480 : 240, en = /^esya(\d+)$/.exec(ad); if (l.has(an)) return l.get(an);
   if (!s) { s = new THREE.Scene(); const g = new THREE.DirectionalLight(0xfff4e0, 3), h = new THREE.HemisphereLight(0xeaf3ff, 0x5d6b52, 2.1), arka = new THREE.DirectionalLight(0xffffff, 2.4); g.position.set(-0.5, 0.9, 0.8); arka.position.set(0.9, 0.7, -0.6); s.add(g, h, arka); k = new THREE.OrthographicCamera(); dis = new THREE.Group(); s.add(dis); }
   s.environment = G.stad.cevre.texture; s.environmentIntensity = 0.7;
-  const a = ALETLER.find(q => q.id === ad), m = a ? a.g ? MAKINE[ad](a.g) : EL_ALETI[ad]() : en ? esya(+en[1]) : YAP[ad](); for (const e of m.eller || []) e.g.visible = false;
+  const a = ALETLER.find(q => q.id === ad), m = a ? a.g ? MAKINE[ad](a.g) : EL_ALETI[ad]() : en ? esya(+en[1]) : YAP[ad](); for (const e of m.eller || []) e.g.visible = false; if (m.kisi) m.kisi.g.visible = false; /* makineyi kullanan karakter resme girmez */
   if (ad === 'koyun') m.oyna(0, 0, false); // bacaklar yerine otursun
   if (m.eller && !a.g) { m.oyna(0, 0, false); m.g.position.set(0, 0, 0); m.g.rotation.set(0, 0, 0); }
   const [x, y, z] = en ? ESYA_DURUS[en[1]] || [0.6, 0.6, 0] : DURUS[ad]; dis.rotation.set(0, 0, 0); dis.rotation.order = 'ZXY'; dis.rotation.set(x, y, z); dis.add(m.g); dis.updateMatrixWorld(true);
