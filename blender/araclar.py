@@ -50,6 +50,7 @@ MALZEME = {
 
 KALITE = [1]   # 2: yakından görülen modeller (yuvarlak pah, sık silindir), 1: tribün gibi çok sayıda çizilenler
 MODELLER = {}  # ad -> (grup, üretici)
+AO_ATLA = {}   # model -> bundan yakın çarpma gömülü gölgeye sayılmaz (yüzeye yapışık ince yazı çevresini karartmasın)
 AO_MENZIL = {} # model -> gömülü gölgenin baktığı uzaklık (m)
 MAFSAL = {}    # hareketli parça -> dönme noktası ve ekseni (oyun eksenlerinde)
 
@@ -418,6 +419,61 @@ def malzeme(ad):
 
 
 # ---------------------------------------------------------------- dışa aktarma
+def titreme_ayir(me, kos, pay=.0008, it=.0013):
+    """Ayrı malzemeli iki yüzey aynı düzlemde üst üste binerse oyunda titrer: küçük parçanın o yüzü bir milimetre öne çıkar. Yalnız `kos` değişir, gölgelemenin normalleri eskisi gibi kalır."""
+    ana = list(range(len(kos)))
+    def bul(a):
+        while ana[a] != a: ana[a] = ana[ana[a]]; a = ana[a]
+        return a
+    for e in me.edges:
+        a, b = bul(e.vertices[0]), bul(e.vertices[1])
+        if a != b: ana[a] = b
+    ada = [bul(i) for i in range(len(kos))]; alan = {}
+    for p in me.polygons: a = ada[p.vertices[0]]; alan[a] = alan.get(a, 0) + p.area
+    def kesisim(A, B):  # iki üçgenin ortak alanı
+        s = A
+        for i in range(3):
+            (ax, ay), (bx, by) = B[i], B[(i + 1) % 3]; y = []; t = [(bx - ax) * (q[1] - ay) - (by - ay) * (q[0] - ax) for q in s]
+            for j in range(len(s)):
+                k = (j + 1) % len(s); u, v = t[j], t[k]
+                if u >= 0: y.append(s[j])
+                if u * v < 0: r = u / (u - v); y.append((s[j][0] + (s[k][0] - s[j][0]) * r, s[j][1] + (s[k][1] - s[j][1]) * r))
+            s = y
+            if len(s) < 3: return 0
+        return abs(sum(s[i][0] * s[(i + 1) % len(s)][1] - s[(i + 1) % len(s)][0] * s[i][1] for i in range(len(s)))) / 2
+    adlar = [m.name.split('.')[0] for m in me.materials]; say = 0
+    for tur in range(8):  # kova sınırına düşen çiftler öbür turda yakalansın diye sınır kayar
+        kova = {}
+        for t in me.loop_triangles:
+            if adlar[t.material_index] == 'ozel': continue
+            a, b, c = (kos[v] for v in t.vertices); n = (b - a).cross(c - a); L = n.length
+            if L < 1e-5: continue
+            n = n / L; e = max(range(3), key=lambda i: abs(n[i])); x, y = (e + 1) % 3, (e + 2) % 3; s = [(a[x], a[y]), (b[x], b[y]), (c[x], c[y])]
+            if (s[1][0] - s[0][0]) * (s[2][1] - s[0][1]) - (s[1][1] - s[0][1]) * (s[2][0] - s[0][0]) < 0: s.reverse()
+            xs = [q[0] for q in s]; ys = [q[1] for q in s]
+            kova.setdefault((round(n.x * 40 + tur % 2 * .5), round(n.y * 40 + tur % 2 * .5), round(n.z * 40 + tur % 2 * .5)), []).append((n.dot(a), min(xs), max(xs), min(ys), max(ys), t.material_index, ada[t.vertices[0]], s, n, abs(n[e]), t.vertices))
+        it_ = {}
+        for l in kova.values():
+            l.sort(key=lambda q: q[0])
+            for i, A in enumerate(l):
+                for j in range(i + 1, len(l)):
+                    B = l[j]
+                    if B[0] - A[0] > pay: break
+                    if A[5] == B[5] or A[6] == B[6] or A[2] <= B[1] or B[2] <= A[1] or A[4] <= B[3] or B[4] <= A[3] or A[8].dot(B[8]) < .9999 or kesisim(A[7], B[7]) / A[9] < 2e-5: continue
+                    K = A if (alan[A[6]], A[6]) < (alan[B[6]], B[6]) else B
+                    for v in K[10]: it_.setdefault(v, []).append(K[8])
+        if not it_:
+            if tur % 2: break
+            continue
+        for v, l in it_.items():
+            y = Vector((0, 0, 0))
+            for n in l:
+                if y.dot(n) < .99: y += n * (1 - y.dot(n))  # köşede iki yüz birden çıkar
+            kos[v] = kos[v] + y * it
+        say += len(it_)
+    return say
+
+
 def disa_aktar(ob, yol, ao_isin=40):
     me = ob.data
     me.calc_loop_triangles()
@@ -426,7 +482,7 @@ def disa_aktar(ob, yol, ao_isin=40):
     agac = BVHTree.FromPolygons(kos, [tuple(p.vertices) for p in me.polygons])
     boyut = max(ob.dimensions)
     menzil = AO_MENZIL.get(ob.name, max(0.02, min(1.6, boyut * 0.2)))
-    rg = random.Random(7)
+    atla = AO_ATLA.get(ob.name, 0)
     yonler = []
     for i in range(ao_isin):  # kosinüs dağılımlı yarım küre
         u, w = (i + 0.5) / ao_isin, (i * 0.61803398875) % 1
@@ -443,7 +499,7 @@ def disa_aktar(ob, yol, ao_isin=40):
         acik = 0.0
         for dx, dy, dz in yonler:
             h = agac.ray_cast(o, t * dx + b * dy + n * dz, menzil)
-            acik += 1.0 if h[0] is None else min(1.0, (h[3] / menzil) ** 0.8)
+            acik += 1.0 if h[0] is None or h[3] < atla else min(1.0, (h[3] / menzil) ** 0.8)
         v = acik / len(yonler)
         ao_on[k] = v
         return v
@@ -455,6 +511,7 @@ def disa_aktar(ob, yol, ao_isin=40):
     adlar = [m.name.split('.')[0] for m in me.materials]
     tekil, vert, idx = {}, [], []
     lo = [1e9] * 3; hi = [-1e9] * 3
+    titreme_ayir(me, kos)
     for t in me.loop_triangles:
         ad = adlar[t.material_index]
         if ad != 'ozel':
