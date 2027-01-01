@@ -56,7 +56,7 @@ Vite + three.js, düz JavaScript. Adlar ve yorumlar Türkçe. Çıktı `docs/ind
 - Fare kilidi `src/girdi.js` içindedir. Tarayıcı Esc'ten sonra kilidi ~1 sn reddeder: istek yinelenir, bu sırada bakış kilitsiz fareyle de çalışır. Değişince `node test/kilit.mjs`. Testlerde kilit sahtedir (`tarayici.mjs` `sahteKilit`): gerçeği bilgisayarı kullananın faresini sol üste hapseder. `$env:GERCEK_KILIT=1` yalnız Halil'e haber verip kullanılır.
 - `src/kol.js` oyun kolu ve menüde yön tuşları (`node test/kol.mjs`).
 - `src/dil.js` + `src/ingilizce.js`: anahtar Türkçe metnin kendisidir, `t('Ödül {}', para)`. Yeni metin eklenince İngilizcesi de yazılır, `node test/dil.mjs` eksikleri bulur. Dil açılışta bir kez okunur, değişince sayfa yenilenir.
-- Ses: `src/beste.js` (müzik: notalar ve çalgılar), `src/sentez.js` (efektler), `src/isci.js` (ikisini ayrı iş parçacığında üretir), `src/ses.js` (çalar). Ayrı kısılan dallar `DALLAR`; uzun kesimde kesme sesi kendiliğinden kısılır. Dinleme dosyası `node araclar/dinlet.mjs`. **Yeni kırpma sesleri oyunda değil:** `araclar/kirpma.mjs` → `dinle/kirpma.html`; Halil dinleyip seçince `src/sentez.js`'e taşınır.
+- Ses: `src/beste.js` (müzik: notalar ve çalgılar), `src/sentez.js` (efektler), `src/isci.js` (ikisini ayrı iş parçacığında üretir), `src/ses.js` (çalar). Ayrı kısılan dallar `DALLAR`; uzun kesimde kesme sesi kendiliğinden kısılır. Dinleme dosyası `node araclar/dinlet.mjs`. Kesme sesinin dört türü vardır (ayar `kesimTur`: Yumuşak varsayılan, Çıtır, Tok, Eski); üretimi `sentez.js` `AILE`, `kesimSesleri`, dinleme sayfası ve ölçümü `node araclar/kirpma.mjs` → `dinle/kirpma.html`.
 
 ## Kayıt
 

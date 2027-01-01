@@ -15,16 +15,16 @@ export class Ses {
     const n = c.sampleRate * 2; this.gur = c.createBuffer(1, n, c.sampleRate); const d = this.gur.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     // tribün uğultusu: saha biçildikçe yükselir
     this.ug = c.createGain(); this.ug.gain.value = 0; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 0.5; const s = this._gur(f, true); f.connect(this.ug).connect(this.dal.ortam); s.playbackRate.value = 0.8;
-    try { this.isci = new Isci(); this.isci.onmessage = ({ data: m }) => this._geldi(m); this.isci.onerror = () => { this.isci = null; }; this.isci.postMessage({ is: 'efekt', sr: 32000 }); } catch { this.isci = null; }
+    try { this.isci = new Isci(); this.isci.onmessage = ({ data: m }) => this._geldi(m); this.isci.onerror = () => { this.isci = null; }; this.isci.postMessage({ is: 'efekt', sr: 32000, tur: this.tur = this.duzey.tur || 'yumusak' }); } catch { this.isci = null; }
   }
   _geldi(m) {
     const c = this.c, b = (l, sr) => { const q = c.createBuffer(l.length, l[0].length, sr); l.forEach((d, i) => q.copyToChannel(d, i)); return q; };
-    if (m.is === 'efekt') { for (const k in m.s) this.d[k] = m.s[k].map(d => b([d], m.sr)); this.ortam(); this.muzikBak(); } else { this.m = { [m.ad]: b([m.L, m.R], m.sr) }; this.uretiliyor = null; if (this.istenen === m.ad) this._muzikCal(m.ad); }
+    if (m.is === 'kesim' && m.tur !== this.tur) return; if (m.is === 'efekt' || m.is === 'kesim') { for (const k in m.s) { if (m.is === 'efekt' && DAL[k] === 'kesim' && m.tur !== this.tur) continue; this.d[k] = m.s[k].map(d => b([d], m.sr)); } if (m.is === 'kesim') { this.ornek('kesim', this.sonKes); return; } this.ortam(); this.muzikBak(); } else { this.m = { [m.ad]: b([m.L, m.R], m.sr) }; this.uretiliyor = null; if (this.istenen === m.ad) this._muzikCal(m.ad); }
   }
   /** Gece modu: yüksek sesler bastırılır, kısık sesler öne çıkar. Tek kanal: iki kulağa da aynı ses gider */
   cikisYap() { const g = this.duzey.gece, c = this.cikis; if (!c) return; this.sik.threshold.value = g ? -34 : -12; this.sik.ratio.value = g ? 12 : 6; this.sik.knee.value = g ? 18 : 30; c.gain.value = g ? 0.9 : 1; c.channelCountMode = this.duzey.mono ? 'explicit' : 'max'; c.channelCount = this.duzey.mono ? 1 : 2; }
-  /** v: { ses, muzik, efekt, kesim, motor, adim, ortam, bildirim } 0-1; { gece, mono, surekli, kis } açık/kapalı */
-  ayarla(v) { Object.assign(this.duzey, v); if (!this.c) return; const t = this.c.currentTime, d = this.duzey; this.son.gain.setTargetAtTime(d.ses, t, 0.05); this.mk.gain.setTargetAtTime(d.muzik, t, 0.05); for (const k in this.dal) this.dal[k].gain.setTargetAtTime(d[k] ?? 1, t, 0.05); this.cikisYap(); if (!d.muzik || !d.ses) this.muzikDur(0.3); else if (!this.calan) this.muzikBak(); }
+  /** v: { ses, muzik, efekt, kesim, motor, adim, ortam, bildirim } 0-1; { gece, mono, surekli, kis } açık/kapalı; tur: kesme sesinin ailesi */
+  ayarla(v) { Object.assign(this.duzey, v); if (!this.c) return; const t = this.c.currentTime, d = this.duzey; this.son.gain.setTargetAtTime(d.ses, t, 0.05); this.mk.gain.setTargetAtTime(d.muzik, t, 0.05); for (const k in this.dal) this.dal[k].gain.setTargetAtTime(d[k] ?? 1, t, 0.05); this.cikisYap(); if (this.isci && d.tur && d.tur !== this.tur) { this.tur = d.tur; const w = new Isci(); w.onmessage = ({ data }) => { w.terminate(); this._geldi(data); }; w.onerror = () => w.terminate(); w.postMessage({ is: 'kesim', sr: 32000, tur: d.tur }); } /* kesme sesi değişti: yenisi üretilir, gelince bir örneği çalar. Ayrı işçi: öbürü müzik üretiyorsa on saniye beklenirdi */ if (!d.muzik || !d.ses) this.muzikDur(0.3); else if (!this.calan) this.muzikBak(); }
   sustur(s) { this.sus = s; if (!this.c) return; if (s) this.c.suspend(); else this.c.resume(); }
 
   // ---- Müzik: parça bitince bir süre yalnız saha duyulur, sonra sıradaki gelir
@@ -49,7 +49,7 @@ export class Ses {
   /** Kulak yorulmasın: durmadan kesilirse kesme sesi yarım dakikada yarıya iner, birkaç saniye susunca geri gelir */
   kisik(pay) { if (!this.c) return 1; const t = this.c.currentTime, ara = t - (this._kt ?? t); this._kt = t; this.yorgun = ara > 1.6 ? Math.max(0, this.yorgun - ara / 8) : Math.min(1, this.yorgun + pay); return this.duzey.kis === false ? 1 : 1 - 0.5 * this.yorgun; }
   /** `seri` 0-1: ritim yükseldikçe kesme sesi hafifçe incelir */
-  kes(id, seri = 0) { this.cal(id, ({ tirnak: 0.34, kagit: 0.4, cim: 0.46, orak: 0.5, tirpan: 0.55 }[id] || 0.4) * this.kisik(id === 'orak' ? 0.02 : id === 'tirpan' ? 0.035 : 0.01), (0.95 + Math.random() * 0.1) * (1 + 0.1 * seri)); }
+  kes(id, seri = 0) { this.sonKes = id; this.cal(id, ({ tirnak: 0.34, kagit: 0.4, cim: 0.46, orak: 0.5, tirpan: 0.55 }[id] || 0.4) * this.kisik(id === 'orak' ? 0.02 : id === 'tirpan' ? 0.035 : 0.01), (0.95 + Math.random() * 0.1) * (1 + 0.1 * seri)); }
   /** Çim biçilirken hışırtı (makineler) */
   bic(n) { if (this.c && this.c.currentTime - (this._b || 0) > 0.07) { this._b = this.c.currentTime; this.cal('orak', Math.min(0.15, 0.04 + n * 0.001) * this.kisik(0.0025), 1.1 + Math.random() * 0.5); } }
   adim(cim, guc = 1) { this.cal(cim ? 'adimCim' : 'adimBeton', (cim ? 0.12 : 0.1) * guc, 0.9 + Math.random() * 0.2); }
@@ -63,7 +63,6 @@ export class Ses {
   buldun() { [784, 988, 1175, 1568].forEach((f, i) => this.can(f, 0.085, i * 0.1, 1.1)); }
   fisek() { this.hisir(300, 90, 0.7, 0.3, 0.5, 0, 'lowpass'); this.hisir(5000, 2500, 0.6, 0.05, 0.6, 0.12); }
   vur() { this.cal('vur', 0.55, 0.95 + Math.random() * 0.1); }
-  /** Tünelin kepengi iner: gıcırdayan raylar, sonunda yere vuruş */
   duduk(n = 1) { for (let i = 0; i < n; i++) this.cal('duduk', 0.1, i === n - 1 ? 1 : 2.2, i * 0.42); }
   sevinc(guc = 1) { this.hisir(480, 900, 2.6, 0.32 * guc, 0.45); this.hisir(900, 1500, 1.9, 0.14 * guc, 0.6, 0.15); }
   tribun(o) { if (this.c) this.ug.gain.setTargetAtTime(0.006 + 0.06 * o, this.c.currentTime, 0.6); }
