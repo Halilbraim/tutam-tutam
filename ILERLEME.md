@@ -42,7 +42,7 @@ Durum: `[x]` bitti, `[~]` sürüyor, `[ ]` bekliyor. Fotoğraflar `C:\Projeler\t
 - [x] 28. Çimin görüntüsü
 - [x] 29. Stadyumun ayrıntısı
 - [x] 30. En alttaki koltukların rengi (foto 181814)
-- [ ] 31. Bütün grafikler
+- [x] 31. Bütün grafikler
 
 ## F) Karakter
 - [ ] 32. Model ve animasyonlar

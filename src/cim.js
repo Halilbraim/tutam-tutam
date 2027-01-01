@@ -4,9 +4,11 @@
 // incelip kaybolur, kalanlar o oranda genişler. Düzey 1, düzey 0'ın eşiği küçük olanlarıdır (3×3 hücrede birkaç yaprak), düzey 2 onun
 // (9×9 hücrede). Hangi karonun hangi düzeyle çizildiği bu yüzden ekranda belli olmaz. Yaprağın kimliği `kim()` ile bulunur.
 import * as THREE from 'three';
+import { Cicek } from './cicek.js';
 import { KAT, GX, GZ, K1X, K1Z, K2X, K2Z, PARCA, PX, PZ, EN, BOY, H } from './saha.js';
 
 export const ortak = {
+  uYagis: { value: 0 }, // o an yağan yağmur (uIslak yağmurdan sonra da sürer)
   uH: { value: null }, uKat: { value: 1 }, uHc: { value: 0.05 }, uBoyut: { value: new THREE.Vector2(2304, 1440) }, uK1: { value: null }, uK2: { value: null },
   uZaman: { value: 0 }, uGoz: { value: new THREE.Vector3() }, uOyuncu: { value: new THREE.Vector4(0, 0, 0, 0.7) },
   uKul: { value: 0 }, uGunes: { value: new THREE.Vector3(0.45, 0.62, 0.35).normalize() }, uGunesRenk: { value: new THREE.Color(1, 1, 1) }, uOrtam: { value: new THREE.Color(1, 1, 1) },
@@ -254,7 +256,7 @@ export class Cim {
     const yer = new THREE.BufferGeometry(), a = EN / 2, b = BOY / 2;
     yer.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-a, 0, -b, -a, 0, b, a, 0, b, a, 0, -b]), 3)); yer.setIndex([0, 1, 2, 0, 2, 3]);
     const ym = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: ortak, vertexShader: YER_V, fragmentShader: YER_F });
-    this.yer = new THREE.Mesh(yer, ym); this.yer.frustumCulled = false; sahne.add(this.yer);
+    this.yer = new THREE.Mesh(yer, ym); this.yer.frustumCulled = false; sahne.add(this.yer); this.cicek = new Cicek(sahne);
     this.sahaKur(saha, tel ? 0 : 2);
   }
   /** Saha değişince (zorluk seçimi, kayıt yükleme) dokuları ve yaprak kümelerini yeniden kurar */
@@ -278,7 +280,7 @@ export class Cim {
     // hücre, 3×3 ve 9×9 hücre başına yaprak; yaprağın biçimi (2 = kıvrık, 1 = üçgen); en sık çimin bittiği uzaklık; yaprağın yarı eni
     const [y0, y1, y2, dil, u0, en] = [[2, 5, 7, 1, 2.3, 0.0115], [3, 7, 10, 1, 3.2, 0.0092], [4, 10, 14, 2, 4.4, 0.0076], [5, 12, 18, 2, 5.6, 0.0066]][n];
     const Y = [y0, y1, y2].map((y, i) => Math.max(i ? 3 : 1, Math.round(y * q))), M = Y.map((y, i) => y / (H * H * 9 ** i)), D = Math.min(M[0], y0 / 0.0025 * 1.25);
-    this.R0 = u0 * Math.sqrt(1.2 * D / M[1]); this.R1 = u0 * Math.sqrt(1.2 * D / M[2]); ortak.uSik.value.set(D, u0, en, this.R0);
+    this.cicek.nitelik(n); this.R0 = u0 * Math.sqrt(1.2 * D / M[1]); this.R1 = u0 * Math.sqrt(1.2 * D / M[2]); ortak.uSik.value.set(D, u0, en, this.R0);
     this.lod = Y.map((yap, i) => {
       const ad = 3 ** i, kenar = 32 * ad * H, R = [this.R0, this.R1, 0][i] + kenar * 1.5, max = i === 2 ? Math.ceil(GX / 288) * Math.ceil(GZ / 288) : Math.ceil(2 * Math.PI * R * R / (kenar * kenar)) + 40; // en kötü hâl: bütün çember görünüyor ya da fotoğrafta uzağa yakınlaştırılmış
       const g = karoGeo(yap, i ? 1 : dil, max);
@@ -315,7 +317,7 @@ export class Cim {
     F.setFromProjectionMatrix(M.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse));
     const yk = ortak.uYak.value = Math.min(1, Math.tan(kamera.fov * Math.PI / 360) / 0.7), c = ortak.uGoz.value, gor = (x, z, b) => { B.min.set(x - 0.3, 0, z - 0.3); B.max.set(x + b + 0.3, 0.55, z + b + 0.3); return F.intersectsBox(B); };
     const uz = (x, z, b) => Math.hypot(Math.max(x - c.x, 0, c.x - x - b), Math.max(z - c.z, 0, c.z - z - b), c.y) * yk;
-    const L = this.lod; for (const l of L) l.n = 0;
+    this.cicek.guncelle(); const L = this.lod; for (const l of L) l.n = 0;
     const ek = (l, hx, hz) => { if (l.n < l.max) { l.o.array[l.n * 2] = hx; l.o.array[l.n * 2 + 1] = hz; l.n++; } };
     const k0 = 32 * H, k1 = 96 * H, k2 = 288 * H; // küme karolarının kenarı (m)
     for (let j = 0; j * 288 < GZ; j++) for (let i = 0; i * 288 < GX; i++) {

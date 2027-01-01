@@ -10,6 +10,9 @@ import { ortak } from './cim.js';
 /** Oyuncu tribün çatısının gölgesinde mi (0-1): cim.js golge() ile aynı hesap */
 function catiGolge(x, z) { const g = ortak.uGunes.value, k = 23 / g.y, qx = Math.abs(x + g.x * k) - 74 + 26, qz = Math.abs(z + g.z * k) - 52 + 26, d = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - 26, t = Math.max(0, Math.min(1, (d + 1.5) / 3)); return t * t * (3 - 2 * t); }
 
+/** Egzozun ağzı (yana, yukarı, öne; m), dumanın boyu ve saniyedeki nefes sayısı */
+const EGZOZ = { motorlu: [0.22, 0.36, 0.05, 0.10, 5], traktor: [0.40, 1.06, 0.42, 0.13, 7], bicer: [-0.5, 3.32, -2.2, 0.24, 9] };
+
 export class Alet {
   constructor(G) {
     this.G = G; this.el = new THREE.Scene(); this.kam = new THREE.PerspectiveCamera(58, 1, 0.01, 10); this.i = -1; this.t = 0; this.p = 0; this.bek = 0; this.butce = 0; this.dir = 1;
@@ -69,7 +72,7 @@ export class Alet {
       if (!this.eski || Math.hypot(x - this.eski[0], z - this.eski[1]) > 3) this.eski = [x, z, gx, gz];
       if (calis && G.kip === 'oyun') { if (KAT > 1) { S.sifirla(a.derin); S.gecis(this.eski, x, z, gx, gz, w, yonKod(gx, gz), yer); } else { S.sifirla(); S.serit(this.eski[0], this.eski[1], x, z, Math.atan2(gz, gx), w, 0.12, yonKod(gx, gz), yer); } if (S.s.n) G.kesildi(S.s, x, z, false, w); if (yer < 1 && !S.acik(x + gx * 0.4, z + gz * 0.4)) G.torbaDolu(); }
       this.eski = [x, z, gx, gz];
-      const mo = a.tur === 'arac' ? 0 : a.on; m.g.position.set(o.x + gx * mo, 0, o.z + gz * mo); m.g.rotation.y = o.govde; m.oyna((o.vx * gx + o.vz * gz), d, this.t, o.don);
+      const mo = a.tur === 'arac' ? 0 : a.on; m.g.position.set(o.x + gx * mo, 0, o.z + gz * mo); m.g.rotation.y = o.govde; m.oyna((o.vx * gx + o.vz * gz), d, this.t, o.don); const q = EGZOZ[a.id]; if (q && G.kip === 'oyun' && (this.eg = (this.eg || 0) - d * (0.55 + Math.min(1, o.hiz / 3))) <= 0) { this.eg = 1 / q[4]; const px = m.g.position.x - gz * q[0] + gx * q[2], pz = m.g.position.z + gx * q[0] + gz * q[2]; G.efekt.duman(px, q[1], pz, o.vx * 0.35 - gz * q[0] * 0.8, 0.7 + Math.random() * 0.4, o.vz * 0.35 + gx * q[0] * 0.8, q[3]); }
     }
     if (!this.makine) { m.oyna(this.p, this.t, calis); const s = Math.min(1, o.hiz / 3.3), c = 1 - this.cek, k = o.k.rotation, sn = v => Math.max(-0.09, Math.min(0.09, v)), y = Math.min(1, d * 10);
       // Dönerken alet geride kalır, dururken nefesle oynar

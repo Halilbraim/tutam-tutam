@@ -2,7 +2,7 @@ import { t as cev } from './dil.js';
 // Stadyumun canlılığı: günün akışı, yağmur, saksağanlar, kelebekler, fıskiyeler. Seyirci yoktur.
 import * as THREE from 'three';
 import { ortak, ORTAK_KOD } from './cim.js';
-import { gunAni } from './stadyum.js';
+import { gunAni, ENGEL } from './stadyum.js';
 import { modelGeo, modelMalzeme, modelCok, cokLod, hizla } from './model.js';
 import { ALETLER } from './ekonomi.js';
 import { tuval } from './yap.js';
@@ -25,16 +25,20 @@ const YAGIS_V = `uniform float uYag; void main() { vD = position.xy;
   p = mod(p - uGoz, B) - B * .5 + uGoz; float u = distance(p, uGoz), a = step(iR.w, uYag) * smoothstep(.5, 1.6, u) * (1. - smoothstep(9., 13., u)) * step(yuvKutu(p.xz, vec2(73.5, 51.5), 25.5), 0.) * step(0., p.y);
   vec3 d = normalize(v), y = normalize(cross(d, p - uGoz)); p += y * position.x * (.007 + u * .0014) + d * position.y * .55;
   vRenk = vec4(uOrtam * 1.15 + uGunesRenk * .25, a * .55); gl_Position = a > 0. ? projectionMatrix * viewMatrix * vec4(p, 1.) : vec4(2., 2., 2., 1.); }`;
+// Piste düşen damlanın sıçraması: iki üç zerre yukarı fırlar, söner
+const SICRAMA_V = `uniform float uYag; void main() { vD = position.xy; float c = uZaman * 3.2 + iR.x * 7., n = floor(c), t = fract(c); vec4 q = rast(vec2(n + iR.y * 91., iR.z * 57.)), q2 = rast(vec2(n * 1.7, iR.w * 83.)); float a = q.x * 6.2832, R = 1. + 13. * sqrt(q.y); vec3 p = vec3(uGoz.x + cos(a) * R, .0, uGoz.z + sin(a) * R); float k = yuvKutu(p.xz, vec2(57.6, 36.), .01);
+  float ac = step(iR.w, uYag) * step(.05, k) * step(yuvKutu(p.xz, vec2(64., 42.), 16.), -.2) * (1. - t) * smoothstep(14., 9., R); vec3 v = vec3((q.z - .5) * .9, .9 + .5 * q.w, (q2.x - .5) * .9); float s = t * .31; p += v * s - vec3(0., 4.9 * s * s, 0.); vec3 b = normalize(p - uGoz), d = normalize(v - vec3(0., 9.8 * s, 0.)), y = normalize(cross(d, b)); float u = distance(p, uGoz); p += y * position.x * (.006 + u * .0012) + d * position.y * .035;
+  vRenk = vec4(uOrtam * 1.3 + uGunesRenk * .25, ac * .7); gl_Position = ac > 0. ? projectionMatrix * viewMatrix * vec4(p, 1.) : vec4(2., 2., 2., 1.); }`;
 // Fıskiye (uYan: suyun geldiği yan, 0 iki yandan birden): damla, atıldığı andaki başlık açısıyla uçar; su perdesi böylece kendiliğinden kıvrılır
 const SU = pus => `uniform float uAc, uYan; void main() { vD = position.xy;
   float yan = uYan == 0. ? (fract(iR.x * 4.) < .5 ? -1. : 1.) : uYan, n = floor(iR.x * 4.), yas = fract(uZaman * .62 + iR.y) * 1.62, te = uZaman - yas; vec2 o = vec2(-39. + n * 26., 36.95) * vec2(1., yan);
-  float ko = floor(iR.z * 5.) < 1. ? .55 : 1., a = sin(te * .55 + n * 1.9) * 1.25 - yan * 1.5708 + (iR.z - .5) * .07 * (1. + yas), hiz = (uYan == 0. ? 17.2 : 14.6) * ko * (.93 + .10 * iR.w), yk = (uYan == 0. ? .80 : .56) - .10 * fract(iR.w * 7.); float s = (1. - exp(-yas * .32)) / .32;
+  float ko = floor(iR.z * 5.) < 1. ? .55 : 1., a = sin(te * .55 + n * 1.9) * 1.25 - yan * 1.5708 + (iR.z - .5) * .06 * (1. + yas * 2.2), hiz = (uYan == 0. ? 17.2 : 14.6) * ko * (.93 + .10 * iR.w), yk = (uYan == 0. ? .80 : .56) - .10 * fract(iR.w * 7.); float s = (1. - exp(-yas * .32)) / .32;
   vec3 v0 = vec3(cos(a) * cos(yk), sin(yk), sin(a) * cos(yk)) * hiz, p = vec3(o.x, .16, o.y) + v0 * s - vec3(0., 4.9 * yas * yas * .92, 0.), v = v0 * exp(-yas * .32) - vec3(0., 9.4 * yas, 0.);
-  float u = distance(p, uGoz), ac = step(fract(iR.w * 13.), uAc) * step(0., p.y) * smoothstep(.4, 1.2, u); vec3 b = normalize(p - uGoz); ${pus ? `vec3 x = normalize(cross(b, vec3(0., 1., 0.))), y = cross(x, b); float e = .25 + 1.15 * yas; p += x * position.x * e * 1.5 + y * (position.y - .5) * e; ac *= smoothstep(1.5, 5., u) * smoothstep(0., .25, yas) * .11;`
-    : 'vec3 d = normalize(v), y = normalize(cross(d, b)); p += y * position.x * (.007 + .012 * yas + u * .0023) + d * position.y * (.16 + .16 * yas + u * .004); ac *= .74;'}
+  float u = distance(p, uGoz), ac = step(fract(iR.w * 13.), uAc) * step(0., p.y) * smoothstep(.4, 1.2, u); vec3 b = normalize(p - uGoz); ${pus ? `vec3 x = normalize(cross(b, vec3(0., 1., 0.))), y = cross(x, b); float e = .22 + 1.5 * yas; p += x * position.x * e * 1.5 + y * (position.y - .5) * e; ac *= smoothstep(1.5, 5., u) * smoothstep(0., .25, yas) * .10;`
+    : 'vec3 d = normalize(v), y = normalize(cross(d, b)); p += y * position.x * (.005 + .005 * yas + u * .0015) + d * position.y * (.11 + .05 * yas + u * .0026); ac *= .30 + .26 * smoothstep(2., 14., u);'}
   // güneşi arkana alınca suyun içinde gökkuşağı: güneşin tersine 42 derece
   float ga = acos(clamp(dot(b, -uGunes), -1., 1.)) * 57.3 - 41.5; vec3 gk = clamp(vec3(1. - abs(ga - 1.4) * .9, 1. - abs(ga) * .9, 1. - abs(ga + 1.4) * .9), 0., 1.) * golge(p.xz);
-  vec3 r = uOrtam * .9 + uGunesRenk * .75 * golge(p.xz) + gk * uGunesRenk * ${pus ? '1.1' : '.5'}; vRenk = vec4(sisle(r, u), ac * (1. - .40 * yas)); gl_Position = ac > 0. ? projectionMatrix * viewMatrix * vec4(p, 1.) : vec4(2., 2., 2., 1.); }`;
+  vec3 r = uOrtam * .85 + uGunesRenk * .55 * golge(p.xz) + gk * uGunesRenk * ${pus ? '1.1' : '.5'}; vRenk = vec4(sisle(r, u), ac * (1. - .40 * yas)); gl_Position = ac > 0. ? projectionMatrix * viewMatrix * vec4(p, 1.) : vec4(2., 2., 2., 1.); }`;
 const lekeG = new THREE.CircleGeometry(1, 16).rotateX(-PI / 2), lekeM = new THREE.MeshBasicMaterial({ color: 0x0a1406, transparent: true, opacity: 0.32, depthWrite: false });
 // Saksağanın siyahı bakış açısına göre yeşilden mora döner
 // Yem yerken gövde kalçadan eğilir, boyun kıvrılır, bacaklar yerde kalır. Eğilme payı (0-1) örnek matrisinin boş duran köşesinde, binde bir olarak taşınır.
@@ -43,12 +47,13 @@ const kusMal = modelMalzeme({ ad: 'kus', n: YEM + DON('objectNormal', 'yB + yG')
   mat4 imD = instanceMatrix; imD[0][3] = 0.;
 #define instanceMatrix imD
 `, f: 'float kfr = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.); diffuseColor.rgb += smoothstep(.08, .2, vM.x) * mix(vec3(0., .028, .040), vec3(.018, .008, .040), smoothstep(.3, .9, kfr));' });
-const KUS = 1.3, FISKIYE = [-1, 1].flatMap(s => [0, 1, 2, 3].map(n => [-39 + n * 26, -0.02, s * 36.95, 0]));
+const ANIT = [0, 0, 0, 1.5, 1.5], KUS = 1.3, FISKIYE = [-1, 1].flatMap(s => [0, 1, 2, 3].map(n => [-39 + n * 26, -0.02, s * 36.95, 0]));
 
 export class Canli {
   constructor(G) {
     this.G = G; const tel = G.tel, s = G.sahne; this.t = 0; this.yag = 0; this.yagIs = false; this.yagT = rnd(260, 380); this._ht = 0;
-    this.yagisM = damla(tel ? 420 : 1300, YAGIS_V, { uYag: this.uYag = { value: 0 } }, 6); const su = { uAc: this.uAc = { value: 0 }, uYan: this.uYan = { value: 1 } }; this.su = damla(tel ? 1400 : 7000, SU(false), su, 4); this.pus = damla(tel ? 160 : 700, SU(true), su, 4); s.add(this.yagisM, this.su, this.pus); this.suT = 0; this.suIs = false; this.cik = 0;
+    this.yagisM = damla(tel ? 520 : 2600, YAGIS_V, { uYag: this.uYag = { value: 0 } }, 6); this.sicrama = damla(tel ? 160 : 900, SICRAMA_V, { uYag: this.uYag }, 4); const su = { uAc: this.uAc = { value: 0 }, uYan: this.uYan = { value: 1 } }; this.su = damla(tel ? 1800 : 15000, SU(false), su, 4); this.pus = damla(tel ? 200 : 1000, SU(true), su, 4); s.add(this.yagisM, this.sicrama, this.su, this.pus); this.suT = 0; this.suIs = false; this.cik = 0;
+    { const g = this.anit = new THREE.Group(); g.add(...modelCok('anit', [[0, 0, 0, 0, 1]], { bol: 1 })); g.visible = false; this.an = 0; s.add(g); }
     this.basliklar = modelCok('fiskiye', FISKIYE.map(([x, y, z]) => [x, y, z, z < 0 ? PI : 0, 1]), { bol: 1, golge: false }); s.add(...this.basliklar);
     // saksağanlar: iki sürü
     const N = this.kusN = tel ? 7 : 11, cok = (g, m = kusMal) => { const q = new THREE.InstancedMesh(g, m, N); q.frustumCulled = false; q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); s.add(q); return q; };
@@ -68,7 +73,7 @@ export class Canli {
     kg.setAttribute('position', new THREE.Float32BufferAttribute(KP, 3)); kg.setAttribute('uv', new THREE.Float32BufferAttribute(KU, 2)); kg.setIndex(KI);
     const km = this.kelMal = new THREE.MeshBasicMaterial({ map: kanat, alphaTest: 0.5, side: THREE.DoubleSide }); km.onBeforeCompile = q => { q.uniforms.uZaman = ortak.uZaman; q.vertexShader = 'uniform float uZaman;\n' + q.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; float kx = max(abs(position.x) - .0036, 0.) * step(-.0385, position.z) * step(.02, distance(uv, vec2(.469, .734))), ca = sin(uZaman * 19. - kx * 14. + float(gl_InstanceID) * 2.1) * .95 + .35; transformed.x -= sign(position.x) * kx * (1. - cos(ca)); transformed.y += kx * sin(ca);'); };
     const K = this.kelN = tel ? 5 : 9; this.kelM = new THREE.InstancedMesh(kg, km, K); this.kelM.frustumCulled = false; s.add(this.kelM); hizla(this.kelM); const renk = ['#ff9a2a', '#fffaf0', '#ffe04a', '#7fb4ff', '#ff6a35']; this.kel = Array.from({ length: K }, (_, i) => { this.kelM.setColorAt(i, new THREE.Color(renk[i % 5])); return { x: 0, y: 0.6, z: 0, ax: 99, az: 99, f: i * 1.7, t: 0 }; });
-    this.golgeli = [this.kusM.yer, this.kusM.govde, this.kusM.sag, this.kusM.sol, this.kelM, ...this.basliklar];
+    this.golgeli = [this.anit, this.kusM.yer, this.kusM.govde, this.kusM.sag, this.kusM.sol, this.kelM, ...this.basliklar];
   }
 
   // ---- Gün ve hava
@@ -76,13 +81,14 @@ export class Canli {
   yagdir(sn) { this.yagIs = true; this.yagT = sn; }
   hava(d) {
     const { G } = this, st = G.stad; this.yagT -= d; if (this.yagT <= 0) { this.yagIs = !this.yagIs; this.yagT = this.yagIs ? rnd(65, 100) : rnd(420, 760); }
-    this.yag = Math.max(0, Math.min(1, this.yag + (this.yagIs ? d / 9 : -d / 12))); this.uYag.value = Math.max(0, this.yag * 1.35 - 0.35); this.yagisM.visible = this.uYag.value > 0; ortak.uIslak.value = Math.max(this.yag, ortak.uIslak.value - d / 70);
+    this.yag = Math.max(0, Math.min(1, this.yag + (this.yagIs ? d / 9 : -d / 12))); this.uYag.value = Math.max(0, this.yag * 1.35 - 0.35); this.yagisM.visible = this.sicrama.visible = this.uYag.value > 0; ortak.uYagis.value = this.uYag.value; ortak.uIslak.value = Math.max(this.yag, ortak.uIslak.value - d / 70);
     st.sure = G.D.ist.sezonSure; if ((this._ht -= d) > 0) return; this._ht = 0.2; const h = gunAni(st.sure, st.ad), y = this.yag * 0.9; if (Math.abs(h.x - st.hal.x) > 4e-4 || Math.abs(y - st.yag) > 0.004) { st.hal = h; st.yag = y; st.isikla(); }
   }
   /** Fıskiyeler saha bitince topraktan çıkar: önce iki yandan birden, sonra arada bir sırayla sular */
   fiskiye(d) {
-    const D = this.G.D, b = D.bitti, ilk = this._D !== D, ol = b && this.yag < 0.1; if (ilk) { this._D = D; this.cik = +b; this.suIs = false; this.suT = 6; this.uYan.value = 1; } // açılan kayıtta bitmişse baştan yerindedir
+    const D = this.G.D, b = D.bitti, ilk = this._D !== D, ol = b && this.yag < 0.1; if (ilk) { this._D = D; this.cik = this.an = +b; this.suIs = false; this.suT = 6; this.uYan.value = 1; } // açılan kayıtta bitmişse baştan yerindedir
     if (b && !ilk && !this.cik) { this.suIs = true; this.suT = 45; this.uYan.value = 0; } this.cik = Math.max(0, Math.min(1, this.cik + (b ? d / 1.6 : -d))); for (const m of this.basliklar) { m.visible = this.cik > 0; m.position.y = (this.cik - 1) * 0.2; }
+    this.an = Math.max(0, Math.min(1, this.an + (b ? d / 5 : -1))); const A = this.anit; A.visible = this.an > 0; A.position.y = (yum(this.an) - 1) * 4.3; const ei = ENGEL.indexOf(ANIT); if (A.visible && ei < 0) ENGEL.push(ANIT); else if (!A.visible && ei >= 0) ENGEL.splice(ei, 1); // kupa orta yuvarlakta yükselir
     this.suT -= d; if (!ol) { this.suIs = false; if (this.suT < 5) this.suT = 5; } else if (this.suT <= 0) { this.suIs = !this.suIs; if (this.suIs) this.uYan.value = this.uYan.value > 0 ? -1 : 1; this.suT = this.suIs ? 30 : rnd(50, 80); }
     this.uAc.value = Math.max(0, Math.min(1, this.uAc.value + (this.suIs && this.cik === 1 ? d / 2 : -d / 1.5))); this.su.visible = this.pus.visible = this.uAc.value > 0;
   }

@@ -2,6 +2,8 @@
 from araclar import *
 from saha import teker
 
+MALZEME.update({'altinK': ((1.00, 0.60, 0.16), 1.0, 0.13, 0.0, 0), 'altinM': ((0.80, 0.42, 0.09), 1.0, 0.34, 0.0, 0)})
+
 
 def yarim(m, x0, x1, y, z, n, der, dus, mat=('takimA', 'takimB')):
     """çizgili tente: duvardan (y) sahaya doğru iner, ucunda dalgalı etek"""
@@ -150,3 +152,36 @@ def mikrofon(m):  # saha kenarı mikrofonu: tüylü rüzgârlık, alçak ayak
     rg = random.Random(3); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1)
     for v in bm.verts: k = 1 + .10 * rg.random(); v.co = Vector((v.co.x * .050 * k, v.co.y * .165 * k, v.co.z * .050 * k + .37))
     m.ekle(bm, 'koyu', yumusak=20); m.boru([(0, .15, .35), (.02, .24, .20), (.05, .32, .02), (.2, .60, .012)], .006, 'siyah', 7)
+
+@model('saha')
+def anit(m):  # saha bitince orta yuvarlakta yükselen kupa: üç basamaklı kaide, iki kulplu kupa, içinde açık makas. Yüksekliği 4,1 m
+    D = (90, 0, 0)
+    m.torna([(0, 0), (1.50, 0), (1.52, .02), (1.52, .20), (1.50, .22), (0, .22)], 64, ['takimB', 'celik2'], (0, 0, 0), D, matfn=lambda c, n: 'celik2' if c.z < .03 else 'takimB')
+    m.torna([(1.515, .205), (1.530, .215), (1.530, .235), (1.50, .240), (1.46, .235)], 64, 'altinK', (0, 0, 0), D)
+    m.torna([(0, .22), (1.06, .22), (1.07, .24), (1.07, .44), (1.05, .46), (0, .46)], 56, 'takimA', (0, 0, 0), D)
+    m.torna([(1.065, .445), (1.080, .455), (1.080, .475), (1.05, .480), (1.01, .475)], 56, 'altinK', (0, 0, 0), D)
+    m.torna([(0, .46), (.70, .46), (.72, .48), (.66, .56), (.60, .62), (.58, .92), (.62, .97), (.68, 1.00), (.68, 1.05), (.64, 1.07), (0, 1.07)], 48, ['beyaz', 'altinK'], (0, 0, 0), D, matfn=lambda c, n: 'altinK' if c.z < .50 or c.z > 1.0 else 'beyaz', yumusak=40)
+    for i in range(24):  # kaidenin yivleri
+        a = i * math.pi / 12; m.boru([(.592 * math.cos(a), .592 * math.sin(a), .64), (.577 * math.cos(a), .577 * math.sin(a), .91)], .020, 'beyaz', 6)
+    for k in range(4):  # kalkan ve defne
+        a = k * math.pi / 2; c, s = math.sin(a), -math.cos(a); don = (0, 0, math.degrees(a))
+        m.levha([(-.16, .15), (0, .18), (.16, .15), (.15, -.04), (0, -.19), (-.15, -.04)], .05, 'altinK', (.60 * c, .60 * s, .78), don, .010, duzlem='xz'); m.levha([(-.125, .118), (0, .142), (.125, .118), (.118, -.030), (0, -.150), (-.118, -.030)], .012, 'takimB', (.632 * c, .632 * s, .78), don, duzlem='xz')
+        p = [((.066 if i % 2 == 0 else .028) * math.sin(i * math.pi / 5), (.066 if i % 2 == 0 else .028) * math.cos(i * math.pi / 5)) for i in range(10)]; m.levha(p, .014, 'altinK', (.643 * c, .643 * s, .785), don, duzlem='xz')
+    q, z0 = 6.0, 1.07 - .033 * 6.0
+    m.torna([(r * q, z0 + z * q) for r, z in [(0, .033), (.050, .033), (.052, .036), (.049, .040), (.030, .046), (.019, .056), (.0145, .070), (.0145, .078), (.022, .083), (.0235, .088), (.022, .093), (.0145, .098), (.016, .106), (.030, .118), (.050, .136), (.066, .158), (.077, .186), (.082, .216), (.083, .240), (.086, .250), (.0905, .256), (.0905, .260), (.0855, .260), (.0800, .250), (.0780, .215), (.060, .160), (.030, .128), (0, .122)]], 64, ['altinK', 'altinM'], (0, 0, 0), D, matfn=lambda c, n: 'altinM' if n.z > .15 and c.z > z0 + .12 * q and math.hypot(c.x, c.y) < .078 * q else 'altinK', yumusak=40)
+    for z, r in ((.170, .0722), (.238, .0838)): m.halka(r * q, .013, (0, 0, z0 + z * q), D, 'altinK', 64, 8)
+    for i in range(18):
+        a = i * math.pi / 9; c, s = math.cos(a), math.sin(a); m.boru([(r * q * c, r * q * s, z0 + z * q) for r, z in ((.027, .1145), (.047, .1315), (.0635, .1520), (.0705, .1650))], lambda t: .024 * (1 - .75 * t), 'altinK', 7)
+    for s in (-1, 1):
+        kl = kivrim([(s * r * q, 0, z0 + z * q) for r, z in ((.080, .240), (.104, .252), (.126, .238), (.128, .208), (.110, .180), (.092, .162), (.070, .158))], 3); m.boru(kl, .034, 'altinK', 12); m.kure(.050, (s * .1285 * q, 0, z0 + .222 * q), 'altinK', bol=3)
+        m.boru([((s * (.112 + .013 * (1 - k / 14 * .6) * math.sin(k * .42))) * q, 0, z0 + (.166 + .013 * (1 - k / 14 * .6) * math.cos(k * .42)) * q) for k in range(15)], .019, 'altinK', 9)
+    zt = z0 + .206 * q
+    for s in (-1, 1):  # kupanın iki yüzündeki yıldız
+        p = [((.105 if i % 2 == 0 else .044) * math.sin(i * math.pi / 5), (.105 if i % 2 == 0 else .044) * math.cos(i * math.pi / 5)) for i in range(10)]; m.levha(p, .03, 'altinM', (0, s * .492, zt), (-6 * s, 0, 0), .005, duzlem='xz')
+    zp = 2.98  # açık makas: iki bıçak perçinde çapraz
+    for s in (-1, 1):
+        a = s * 17; y = s * .020; don = (0, a, 0); M = lambda x, z: (x * math.cos(math.radians(a)) + z * math.sin(math.radians(a)), y, zp - x * math.sin(math.radians(a)) + z * math.cos(math.radians(a)))
+        m.levha([(-.055 * s, -.12), (.050 * s, -.12), (.062 * s, .06), (.052 * s, .60), (.018 * s, 1.06), (-.004 * s, 1.12), (-.040 * s, .55), (-.060 * s, .06)][::s], .032, 'krom', (0, y, zp), don, .006, duzlem='xz')
+        m.boru([M(0, -.08), M(-.02 * s, -.22), M(-.05 * s, -.34)], .040, 'altinK', 10)
+        x, _, z = M(-.075 * s, -.50); m.halka(.165, .038, (x, y, z), (0, 0, 0), 'altinK', 36, 10)
+    m.silindir(.052, .12, (0, 0, zp), (0, 0, 0), 'altinM', 20, pah=.01)

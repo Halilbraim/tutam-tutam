@@ -149,7 +149,15 @@ export class Stadyum {
           vec4 bl = vec4(0., 0., 0., 1.); if (uBul > .5 && n.y > 0.) { vec2 bu = n.xz / (1. + n.y) * .5 + .5; bl = mix(texture2D(tB0, bu), texture2D(tB1, bu), uBk); }
           vec2 p = n.xz / (y + .18) * 1.3 + uZaman * .004; float b = g(p) * .5 + g(p * 2.1) * .27 + g(p * 4.3) * .15 + g(p * 9.) * .08;
           float k = smoothstep(.5 - .45 * kapali, .8 - .35 * kapali, b) * smoothstep(.02, .25, y); if (uBul > .5) { float f = smoothstep(.0, .06, n.y); c = mix(c, c * bl.a + bl.rgb * mix(vec3(1.), vec3(1.05, .72, .74), kizil), f); k = 1. - bl.a; } else c = mix(c, mix(ufuk, gun, .55) * mix(1.05, .55 + .5 * b, kapali), k * mix(.85, .12, gece));
-          vec2 q = n.xz / (y + .3) * 90.; float yl = step(.9965, h(floor(q))) * (1. - smoothstep(.1, .45, length(fract(q) - .5))); c += yl * gece * y * (1. - kapali) * (uBul > .5 ? bl.a : 1.);
+          float fw = length(fwidth(n)); if (gece > .01 && n.y > .02) { // yıldızlar, Samanyolu, ay
+            vec3 an = abs(n); vec2 q = an.y >= max(an.x, an.z) ? n.xz / an.y : an.x > an.z ? n.yz / an.x + 4. : n.xy / an.z + 9.; float ac = gece * (1. - kapali) * (uBul > .5 ? bl.a * bl.a : 1.), yk = smoothstep(.04, .42, y); vec3 gk = vec3(0.);
+            float bd = dot(n, normalize(vec3(.52, .30, .80))), bant = exp(-bd * bd * 22.), toz = g(q * 5.) * .5 + g(q * 11.) * .3 + g(q * 23.) * .2; bant *= smoothstep(.25, .75, toz) * (1. - .8 * smoothstep(.5, .7, g(q * 4. + 30.)) * exp(-bd * bd * 160.)); gk += mix(vec3(.018, .022, .040), vec3(.050, .040, .042), toz) * bant;
+            for (int i = 0; i < 3; i++) { float S = i == 0 ? 15. : i == 1 ? 42. : 95.; vec2 k2 = q * S, hc = floor(k2); float r1 = h(hc + float(i) * 57.); if (r1 < (i == 0 ? .90 : i == 1 ? .90 : .90 - .42 * bant)) continue; vec2 o = .2 + .6 * vec2(h(hc + 7.7), h(hc + 19.3)); float r2 = h(hc + 33.1), px = max(fw * S, .012), w = max(px * .62, S * .00085 * (1. + r2 * .5)); float m = exp(-dot(fract(k2) - o, fract(k2) - o) / (w * w)) * (i == 0 ? .7 + 2.6 * r2 * r2 * r2 : i == 1 ? .16 + .8 * r2 * r2 * r2 : .08 + .20 * r2) * min(1., pow(S * .0013 / w, 1.2) * 1.3);
+              gk += m * mix(vec3(.66, .80, 1.25), vec3(1.2, .95, .66), smoothstep(.25, .9, h(hc + 71.))) * (.84 + .16 * sin(uZaman * (1.5 + 4. * r2) + r1 * 400.)); }
+            vec3 M = normalize(vec3(.56, .66, -.58)), mx = normalize(cross(M, vec3(0., 1., 0.))), my = cross(mx, M); float ma = dot(n, M); vec2 mu = vec2(dot(n, mx), dot(n, my)) / .024; float mr = length(mu);
+            gk *= 1. - smoothstep(1.02, .98, mr) * step(0., ma); gk += vec3(.55, .66, .95) * (pow(max(ma, 0.), 1400.) * .30 + pow(max(ma, 0.), 90.) * .05);
+            if (mr < 1.03 && ma > 0.) { vec3 mn = vec3(mu, sqrt(max(0., 1. - mr * mr))); float den = smoothstep(.42, .68, g(mu * 1.5 + 4.3) * .65 + g(mu * 3.4 + 9.) * .35), kr = g(mu * 9.) * .5 + g(mu * 21.) * .5, is = smoothstep(-.06, .22, dot(mn, normalize(vec3(-.62, .30, .55)))); gk += vec3(1.28, 1.24, 1.14) * (1. - .42 * den) * (.82 + .30 * kr) * is * smoothstep(1.03, .97, mr) * 2.3; }
+            float ayv = smoothstep(1.1, .9, mr) * step(0., ma); c += gk * mix(ac * yk, gece * (1. - kapali) * (uBul > .5 ? .22 + .78 * bl.a : 1.), ayv); }
           gl_FragColor = vec4(c, 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -174,9 +182,9 @@ export class Stadyum {
   zemin() {
     // Çimin çevresindeki tartan pist; ortası oyuk değil, sahanın altında kalır
     const g = new THREE.PlaneGeometry(EN + 40, BOY + 40).rotateX(-Math.PI / 2).translate(0, -0.03, 0);
-    const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...ortak, uPist: this.uPist = { value: 1 } },
+    const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...ortak, uPist: this.uPist = { value: 1 }, uAyna: renkler.uAyna, uAynaVar: renkler.uAynaVar },
       vertexShader: 'out vec2 vP; void main() { vP = position.xz; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }',
-      fragmentShader: `${ORTAK_KOD} in vec2 vP; out vec4 pc_fragColor; uniform sampler2D uDetay; uniform float uPist;
+      fragmentShader: `${ORTAK_KOD} in vec2 vP; out vec4 pc_fragColor; uniform sampler2D uDetay; uniform float uPist, uAynaVar, uYagis; uniform samplerCube uAyna;
 #define gl_FragColor pc_fragColor
         void main() { float u = distance(uGoz, vec3(vP.x, 0., vP.y)), yk = exp(-u * .12);
           vec3 r = vec3(.42, .145, .085) * (.86 + .2 * gur(vP * 1.3) + (uGV > .5 ? 0. : (gur(vP * 95.) - .5) * .6 * yk)); vec4 ta = vec4(.5), tb = vec4(.5); vec2 eg = vec2(0.); float ty = 0.;
@@ -192,7 +200,13 @@ export class Stadyum {
             vec2 tk = vec2(min(abs(vP.x + 18.5), abs(vP.x - 9.6)), vP.y + 39.3); vec2 td = abs(tk) - vec2(5.6, 1.75); float te = abs(max(td.x, td.y)), ty2 = td.x > td.y ? vP.y : vP.x; if (vP.y < -37. && vP.y > -40.7) r = mix(r, vec3(.8, .78, .72), (1. - smoothstep(.03, .05 + ke, te)) * step(.42, fract(ty2 * 1.1)) * (1. - bo)); }
           r = mix(r, vec3(.8, .78, .72), (1. - smoothstep(.03, .06, abs(yuvKutu(vP, vec2(61.2, 39.6), 13.2)))) * (uGV > .5 ? .62 + .5 * smoothstep(.25, .6, ta.r * .6 + tb.b * .5) : .8) * (1. - bo)); r *= clamp(1. - dot(eg, uGunes.xz) * 2.6 * ty, .55, 1.6);
           float su = uIslak * (.55 + .45 * smoothstep(.35, .7, gur(vP * .55))); r *= 1. - .42 * su;
-          float gl = golge(vP); if (uGV > .5) gl *= mix(.12, 1., yakinGolge(vec3(vP.x, -.02, vP.y), rast1(gl_FragCoord.xy + uKare * 7.))); r = isik(r, gl, 1.); float bak = normalize(uGoz - vec3(vP.x, 0., vP.y)).y; r = mix(r, uSis * .9, su * .55 * pow(1. - bak, 4.));
+          float gl = golge(vP); if (uGV > .5) gl *= mix(.12, 1., yakinGolge(vec3(vP.x, -.02, vP.y), rast1(gl_FragCoord.xy + uKare * 7.))); r = isik(r, gl, 1.); vec3 by = normalize(vec3(vP.x, 0., vP.y) - uGoz); float fr = pow(1. - clamp(-by.y, 0., 1.), 4.);
+          if (uIslak > .02 && uAynaVar > .5) { // ıslak tartan stadyumu bulanık, su birikintisi keskin yansıtır; yağarken halkalar açılır
+            float gz = gur(vP * .46 + 3.) * .62 + gur(vP * 1.5 + 8.) * .28 + tb.b * .10, gol = smoothstep(.615, .665, gz) * smoothstep(.30, .80, uIslak) * smoothstep(.32, .55, k); vec2 eg2 = eg * .5 * ty * (1. - gol);
+            if (uYagis > .01 && u < 26.) for (int i = 0; i < 2; i++) { vec2 rq = vP * (i == 0 ? 3.1 : 4.3) + float(i) * 5.3, rc = floor(rq); float fz = uZaman * 1.7 + rast1(rc + 3.) * 9.; vec4 rr = rast(rc + floor(fz) * 1.3); vec2 rd = fract(rq) - .25 - .5 * rr.xy; float rl = length(rd), rt = fract(fz); eg2 += rd / (rl + 1e-3) * sin((rl - rt * .42) * 62.) * exp(-abs(rl - rt * .42) * 26.) * (1. - rt) * step(rr.z, uYagis) * .20 * smoothstep(26., 8., u) * (.25 + .75 * gol); }
+            vec3 yr = reflect(by, normalize(vec3(eg2.x, 1., eg2.y))); yr.y = abs(yr.y); vec3 ta2 = (sign(yr) * vec3(68., 0., 46.) - vec3(vP.x, 0., vP.y)) / (yr + sign(yr) * 1e-5); vec3 yh = vec3(vP.x, 0., vP.y) + yr * min(ta2.x, ta2.z) - vec3(0., 3.2, -8.);
+            r = mix(r, textureLod(uAyna, yh, 4.2).rgb, su * (1. - gol) * (.03 + .42 * fr)); r = mix(r * (1. - .45 * gol), textureLod(uAyna, yh, .6).rgb, gol * (.05 + .90 * fr));
+          } else r = mix(r, uSis * .9, su * .55 * fr);
           gl_FragColor = vec4(sisle(r, u), 1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
