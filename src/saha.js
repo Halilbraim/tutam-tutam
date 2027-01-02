@@ -17,6 +17,8 @@ boyutKur('orta');
 
 // Hücre baytı: 128 = hâlâ uzun, 64 = altın; uzun hücrede alttaki altı bit = kesilen kat sayısı, bitmiş hücrede 0-7 = biçilme yönü
 export const DIK = 128, ALTIN = 64;
+/** Kayan nişanın erişimi (m): makas ve misinada kestiği dairenin kenarından, yayda yayın ortasından */
+export const YAKIN = 0.15, YAKIN_YAY = 0.3;
 
 // Futbol sahası ölçüleri (m)
 export const SAHA = { x: 52.5, z: 34, yuvarlak: 9.15, cezaX: 16.5, cezaZ: 20.16, altiX: 5.5, altiZ: 9.16, nokta: 11 };
@@ -236,6 +238,25 @@ export class Saha {
       }
     }
     return iyi;
+  }
+
+  /** Aletin (x, z)'ye konan izindeki uzun hücreler. ic(dx, dz): izin merkezine göre o nokta bıçağın altında mı, R: izi içine alan yarıçap. Sonuç `_iz`: n uzun, y yarım kesilmiş, t bütün hücreler (saha dışındakiler de) */
+  izSay(x, z, R, ic) {
+    const s = this._iz ||= { n: 0, y: 0, t: 0 }, h = this.h; s.n = s.y = s.t = 0;
+    for (let j = Math.floor((z - R + BOY / 2) / H), j1 = Math.floor((z + R + BOY / 2) / H); j <= j1; j++) for (let k = Math.floor((x - R + EN / 2) / H), k1 = Math.floor((x + R + EN / 2) / H); k <= k1; k++) {
+      if (!ic((k + 0.5) * H - EN / 2 - x, (j + 0.5) * H - BOY / 2 - z)) continue; s.t++; if (k < 0 || j < 0 || k >= GX || j >= GZ) continue;
+      const v = h[j * GX + k]; if (v & DIK) { s.n++; if (v & 63) s.y++; }
+    } return s;
+  }
+  /** Elle kesilen aletlerin kayan nişanı. Bakılan yerin `yeter` kadarı uzunsa (0: tek tutam bile varsa) orası kesilir, nişan kıpırdamaz. Değilse `menzil` içindeki en yakın uzun tutam izin içinde kalacak biçimde en dolu yere kayar:
+   *  bakılana en yakın çim önce biter, arkada ince şerit kalmaz. Yakında uzun çim yoksa bakılan yer döner. */
+  yanas(x, z, R, menzil, ic, yeter = 0.7) {
+    const s = this.izSay(x, z, R, ic), n0 = s.n, t0 = s.t || 1; if (n0 && n0 >= yeter * t0) return { x, z, n: n0, kaydi: false };
+    const y = this.enYakin(x, z, Math.ceil(menzil / (H * 9))); if (!y || y.d > menzil) return { x, z, n: n0, kaydi: false };
+    let iyi = null, p = -1e9; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { // merkez, en yakın tutamın çevresinde gezer
+      const a = i * R / 4, b = j * R / 4; if (!ic(-a, -b)) continue; const cx = y.x + a, cz = y.z + b, u = Math.hypot(cx - x, cz - z); if (u > menzil) continue; this.izSay(cx, cz, R, ic);
+      const q = (s.n + 0.15 * s.y) / t0 - 0.35 * u / menzil; if (q > p) { p = q; iyi = { x: cx, z: cz, n: s.n, kaydi: true }; } // başlanmış öbek önce biter
+    } return iyi || { x, z, n: n0, kaydi: false };
   }
 
   // Kayıt: her satır "değer × uzunluk" dizisi olarak sıkışır (0-7 = biçilme yönü, 8 = el değmemiş, 9 ve üstü = bir, iki… katı alınmış). Üstündekiyle aynı satır boş yazılır.

@@ -1,7 +1,7 @@
 // Eldeki alet: modeli, hareketi ve ne zaman nereyi kestiği.
 import * as THREE from 'three';
 import { aletBilgi, deger, kesHizi, Z } from './ekonomi.js';
-import { yonKod, KAT, YAMA } from './saha.js';
+import { yonKod, KAT, YAMA, YAKIN, YAKIN_YAY } from './saha.js';
 import { MAKINE } from './modeller.js';
 import { EL_ALETI, OMUZ } from './el.js';
 import { GOZ, Kisi } from './kisi.js';
@@ -60,19 +60,28 @@ export class Alet {
   /** Karakterin gözü: [yerden yükseklik, oyuncunun yerinden öne uzaklık]. Göz boynun çevresinde döner: arkaya ya da aşağı bakınca beden doğru yerinde görünür. */
   goz(yon, egim) { const k = this.m?.kisi, o = this.G.oyuncu; if (!k || k.goz[0] < 1.61 && !k.goz[1]) return null; const mo = this.a.tur === 'arac' ? 0 : this.a.on, [gx, gz] = o.govdeIleri, z = mo - k.goz[1], u = GOZ[1] + GOZ[2] * Math.max(0, -Math.sin(egim)); return [o.x + gx * z - Math.sin(yon) * u, k.goz[0], o.z + gz * z - Math.cos(yon) * u]; }
 
+  /** Kayan nişan (saha.js yanas): kaydığı öbek yarılanana (misinada bitene) ya da bakış kıpırdayana kadar orada durur, işaret titremez */
+  nisanla(x, z, R, menzil, ic, yeter, aci) {
+    const S = this.G.saha, k = this.kay; if (k?.kaydi && k.S === S && k.R === R && k.i === this.i && Math.abs(sar(k.aci - aci)) < 0.12 && Math.hypot(k.gx - x, k.gz - z) < Math.min(0.03, R * 0.4) && S.izSay(k.x, k.z, R, ic).n > (yeter ? k.n / 2 : 0)) return k;
+    return this.kay = Object.assign(S.yanas(x, z, R, menzil, ic, yeter), { S, R, i: this.i, aci, gx: x, gz: z });
+  }
+
   guncelle(d) {
     { const o = this.G.oyuncu, h = 1 - ortak.uGolgeK.value * 1.35 * catiGolge(o.x, o.z); this.isk = (this.isk ?? h) + (h - (this.isk ?? h)) * Math.min(1, d * 5); this.gun.intensity = (this.gunG || 0) * this.isk; }
     this.kur(); const { G, a, m } = this, o = G.oyuncu, D = G.D, g = this.gen, h = kesHizi(D), S = G.saha, yer = G.gorev.torbasiz ? 1e9 : Math.max(0, G.torbaBoy() - D.torba), bas = G.girdi.kes && G.kip === 'oyun' && !o.oturan; this.t += d; this.cek = o.oturan ? Math.max(0, this.cek - d * 3) : Math.min(1, (this.cek || 0) + d * 3.5);
     const [fx, fz] = o.ileri, aci = Math.atan2(fz, fx), N = ortak.uN.value, N2 = ortak.uN2.value; let calis = false; this.bek -= d;
     if (a.tur === 'nokta') {
-      const r = a.r * g, n = o.nisan;
-      // Yalnız bakılan yer kesilir ve parlar: yerde halka yoktur, işaret yandaki çime kaymaz
+      // Bakılan yer kesilir ve parlar, yerde halka yoktur. Orada çim bitmişse nişan en yakın uzun çime kayar.
+      const r = a.r * g, L = a.boy * g, n = this.nisanla(o.nisan.x, o.nisan.z, a.boy ? Math.hypot(r, L) : r, r + YAKIN, a.boy ? (x, z) => Math.abs(x * fx + z * fz) < L && Math.abs(x * fz - z * fx) < r : (x, z) => x * x + z * z < r * r, 0.7, aci);
       N.set(n.x, n.z, o.oturan ? 0 : r, o.oturan ? 0 : a.boy ? 3 : 1); if (a.boy) N2.set(0, a.boy * g, aci, 0);
       if (bas && this.bek <= 0) { if (yer < 1) { G.torbaDolu(); this.bek = 0.3; } else { S.sifirla(a.derin); G.kesildi(a.boy ? S.serit(n.x, n.z, n.x, n.z, aci, r, a.boy * g, yonKod(fx, fz), yer) : S.daire(n.x, n.z, r, yonKod(fx, fz), yer), n.x, n.z, true); this.bek = a.sure / h; this.p = 0.0001; G.ses.kes(a.id, G.ritimOran()); } }
       if (this.p > 0) { this.p += d * h / a.sure * 1.05; if (this.p >= 1) this.p = 0; }
     } else if (a.tur === 'yay') {
       // yayın ortası bakılan yere gelir: merkezi oyuncunun önüne ya da arkasına kayar, biçilen alan değişmez
-      const pay = a.cift ? 1 : 0.62, r1 = a.r0 + (a.r1 - a.r0) * g, ac = a.aci * g, kay = Math.max(0.55, Math.hypot(o.nisan.x - o.x, o.nisan.z - o.z)) - (a.r0 + r1) / 2, mx = o.x + fx * kay, mz = o.z + fz * kay; N.set(mx, mz, 0, 2); N2.set(a.r0, r1, aci, ac);
+      const pay = a.cift ? 1 : 0.62, r1 = a.r0 + (a.r1 - a.r0) * g, ac = a.aci * g, or = (a.r0 + r1) / 2, u = Math.max(0.55, Math.hypot(o.nisan.x - o.x, o.nisan.z - o.z)), bx = o.x + fx * u, bz = o.z + fz * u;
+      // kayma vuruş başlarken belli olur, savururken değişmez: biçtikçe yay kaçmasın
+      if (!(this.p > 0)) { const n = this.nisanla(bx, bz, Math.hypot(r1 * Math.sin(Math.min(ac, 1.57)), r1 - a.r0 * Math.cos(Math.min(ac, 1.57))), YAKIN_YAY, (x, z) => { const q = x * fx + z * fz + or, v = z * fx - x * fz, m = Math.hypot(q, v); return m >= a.r0 && m <= r1 && Math.abs(Math.atan2(v, q)) <= ac; }, 0.7, aci); this.yx = n.x - bx; this.yz = n.z - bz; }
+      const mx = bx - fx * or + (this.yx || 0), mz = bz - fz * or + (this.yz || 0); N.set(mx, mz, 0, 2); N2.set(a.r0, r1, aci, ac);
       if (bas && this.p === 0 && this.bek <= 0) { if (yer < 1) { G.torbaDolu(); this.bek = 0.3; } else { this.p = 0.0001; this.kesti = 0; if (a.cift) this.dir = -this.dir; else { this.dir = 1; G.ses.kes(a.id, G.ritimOran()); } } } calis = bas && !!a.cift;
       if (this.p > 0) {
         const e = Math.min(1, this.p / pay); this.p += d * h / a.sure; const s = Math.min(1, this.p / pay), f = x => x * x * (3 - 2 * x);
@@ -83,9 +92,10 @@ export class Alet {
         if (this.p >= 1) this.p = 0;
       }
     } else if (a.tur === 'misina') {
-      const r = a.r * g; N.set(o.nisan.x, o.nisan.z, r, 1); calis = bas;
+      // misina çimi seyrelterek biçer: dairede tek tutam kalmayana kadar yerinden ayrılmaz, yoksa gücü dağılır ve aynı yer iki kat uzun sürer
+      const r = a.r * g, n_ = this.nisanla(o.nisan.x, o.nisan.z, r, r + YAKIN, (x, z) => x * x + z * z < r * r, 0, 0); N.set(n_.x, n_.z, r, 1); calis = bas;
       this.butce = Math.min(this.butce + a.hiz * h * (KAT > 1 ? g * g : g) * d, a.hiz * 0.25);
-      if (bas) { if (yer < 1) G.torbaDolu(); else if (this.butce >= Math.min(yer, YAMA * YAMA)) { const n = Math.min(yer, Math.floor(this.butce)), y = yonKod(fx, fz); if (KAT > 1) { S.sifirla(1); S.serp(o.nisan.x, o.nisan.z, r, y, Math.floor(n)); } else { S.sifirla(); S.daire(o.nisan.x, o.nisan.z, r, y, n); } this.butce -= S.s.n; if (S.s.n) G.kesildi(S.s, o.nisan.x, o.nisan.z, true); } }
+      if (bas) { if (yer < 1) G.torbaDolu(); else if (this.butce >= Math.min(yer, YAMA * YAMA)) { const n = Math.min(yer, Math.floor(this.butce)), y = yonKod(fx, fz); if (KAT > 1) { S.sifirla(1); S.serp(n_.x, n_.z, r, y, Math.floor(n)); } else { S.sifirla(); S.daire(n_.x, n_.z, r, y, n); } this.butce -= S.s.n; if (S.s.n) G.kesildi(S.s, n_.x, n_.z, true); } }
     } else {
       N.set(0, 0, 0, 0); const [gx, gz] = o.govdeIleri, x = o.x + gx * a.on, z = o.z + gz * a.on, w = a.g * g; calis = o.hiz > 0.15;
       if (!this.eski || Math.hypot(x - this.eski[0], z - this.eski[1]) > 3) this.eski = [x, z, gx, gz];

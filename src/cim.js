@@ -148,7 +148,8 @@ void main() {
   float boy = dik ? uBoy * (.60 + .52 * r2.x) * (.66 + .56 * n) * (.74 + .50 * kr.z) * (1.06 - .35 * dot(kd, kd)) : (.030 + .018 * r2.x) * (1. - smoothstep(uSik.w * .6, uSik.w * .97, us));
   if (altin) boy = uBoy * (1.05 + .3 * r2.x);
   if (dik && kal < .995) boy *= mix(.26, .90, kal);
-  float en = uSik.z * uk * smoothstep(0., .2, var_); if (!dik) en = min(en * 1.15, .02);
+  bool nis = dik && nisanda((h + .5) * uHc - vec2(57.6, 36.));
+  float en = uSik.z * uk * smoothstep(0., .2, var_); if (!dik) en = min(en * 1.15, .02); if (nis) en *= 1.4;
   float a = r.w * 6.2832; vec2 yan = vec2(cos(a), sin(a));
   vec2 kam = normalize(uGoz.xz - p + 1e-4);
   float don = .8 * smoothstep(1., 2., uk); if (dot(yan, vec2(-kam.y, kam.x)) < 0.) yan = -yan; yan = normalize(mix(yan, vec2(-kam.y, kam.x), don)); // uzaktaki yaprak yüzünü döner: ince kenarından görünüp titremez
@@ -186,7 +187,7 @@ void main() {
     float ters = pow(max(dot(-bak, uGunes), 0.), 5.) * t;
     renk = renk * (uOrtam * (.30 + .74 * ka) + uGunesRenk * gl * ka * (isi * (1.30 + .30 * es) + ters * 1.2)) + uGunesRenk * parl * (.10 + .10 * es) * ka;
     if (altin) renk = mix(vec3(.5, .2, .0), vec3(1., .67, .02), t) * (.95 + .25 * sin(uZaman * 3.2 + h.x)) * (.72 + .5 * isi) + uGunesRenk * parl * .5;
-    if (nisanda((h + .5) * uHc - vec2(57.6, 36.))) renk = mix(renk, uNisR, .3 + .4 * t);
+    if (nis) renk = mix(renk, uNisR, .50 + .42 * t); // kesilecek öbek dibinden ucuna parlar, uzun çimin arasında kaybolmaz
     if (uIz > 0.) renk = mix(renk, vec3(1., .55, .1), uIz * (.55 + .35 * sin(uZaman * 5.)) * t);
   } else {
     renk = kisaRenk(p, yon, r.w) * mix(vec3(1.), mix(vec3(.80, .90, .78), vec3(1.26, 1.10, .84), r2.w), .75) * (.50 + .74 * t) * (.86 + .28 * r2.y); if (r.z > .965) renk = mix(renk, uKuru * .5, .5 * t);
