@@ -63,7 +63,7 @@ Telefonda "Ana ekrana ekle" dersen uygulama gibi tam ekran açılır.
 
 ## Arkasındaki matematik
 
-Oyuncunun karakteri açık lisanslı (CC0) [MakeHuman](https://www.makehumancommunity.org) modellerinden türetildi. Onun ve kapak resminin dışında hazır model, doku ya da ses dosyası yoktur; hepsi kodla üretilir. Stadyum parçaları, traktör, biçerdöver, koyunlar, aletler ve eller `blender/` klasöründeki Python betiklerinden çıkar.
+Oyuncunun karakteri açık lisanslı (CC0) [MakeHuman](https://www.makehumancommunity.org) modellerinden türetildi, makas, orak ve tırpan sesleri [Freesound](https://freesound.org)'daki gerçek kayıtlardan (CC0) kesildi. Bunların ve kapak resminin dışında hazır model, doku ya da ses dosyası yoktur; hepsi kodla üretilir. Stadyum parçaları, traktör, biçerdöver, koyunlar, aletler ve eller `blender/` klasöründeki Python betiklerinden çıkar.
 
 - **Saha bir matristir.** Orta zorlukta 1440 × 2304 hücre, her hücre 5 cm ve 1 bayt (Kolay 8 cm, Zor 2,5 cm): dik mi, altın mı, hangi yönde biçildi. Ekrandaki yüzde, bu matristeki dik hücrelerin sayımıdır; hiçbir tutam göz kararı sayılmaz.
 - **İki kaba katman.** Hücreler 3 × 3 ve 9 × 9 öbeklerde toplanır. Uzaktaki çim kaba katmandan çizilir, en yakın çim de önce öbeklerde aranır.
@@ -73,7 +73,7 @@ Oyuncunun karakteri açık lisanslı (CC0) [MakeHuman](https://www.makehumancomm
 - **Akıllı ölçekleme.** DLSS'in fikri, yapay zekâ olmadan: sahne düşük çözünürlükte, her karede piksel altı kadar kaydırılarak çizilir; önceki kareler `yeni = (1-a)·eski + a·şimdi` ile üst üste birikir ve büyük, temiz bir görüntü çıkar. Kamera dönünce eski piksel, hareket kadar geri taşınarak bulunur.
 - **Bulutlar üç boyutludur.** Gökyüzü boyunca ışın yürütülür, her adımda yoğunluk toplanır; ışık `e^(-yoğunluk)` ile söner (Beer yasası).
 - **Eldiven gerçek bir elden çıkar.** MakeHuman'ın eli, parmak eklemleri aletin sapına oturacak şekilde poza sokulur; sonra bir uzaklık fonksiyonuna (`f(p) < 0` içeride) çevrilip yumuşatılır ve kalınlaştırılır. Dikişler elin açık duruşuna göre hesaplanır, poz ne olursa olsun aynı yerden geçer. Bilek her karede kolu omza çeviren dönüşle bükülür.
-- **Müzik ve sesler hesaplanır.** Notalar kodda durur, çalgıların dalgası oyun açılırken üretilir. Çimin sesi art arda kopan yüzlerce ince sap, metalin sesi birbirine katı olmayan titreşimlerin toplamıdır.
+- **Müzik ve kesme dışındaki sesler hesaplanır.** Notalar kodda durur, çalgıların dalgası oyun açılırken üretilir. Makinelerin biçtiği çimin sesi art arda kopan yüzlerce ince sap, metalin sesi birbirine katı olmayan titreşimlerin toplamıdır.
 - **Ekonomi.** Aletin hızı da fiyatı da üstel büyür. `test/ekonomi.mjs` bütün oyunu saniye saniye benzetip aletlerin ne zaman alındığını ölçer.
 
 ## Geliştirme

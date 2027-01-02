@@ -1,11 +1,11 @@
-// Bütün sesler ve müzik oyunun içinde üretilir; ses dosyası yoktur. Hammadde: sentez.js (efekt), beste.js (müzik), ikisi de isci.js'te çalışır.
+// Kesme sesleri gerçek kayıttır (kesim.gen.js), öteki sesler ve müzik oyunun içinde üretilir. Hammadde: sentez.js (efekt), beste.js (müzik), ikisi de isci.js'te çalışır.
 import Isci from './isci.js?worker&inline';
 
 const SIRA = { baslik: ['baslik'], gunduz: ['gunes', 'ikindi', 'baslik'], gece: ['gece', 'safak'] };
 const MOTOR = { akulu: [0.11, 0, 1.75, 'misina'], budayici: [0.17, 0.50, 0.92, 'misina'], silindirli: [0.30, 0.66, 0.90, 'motorlu'], sifir: [0.33, 0.80, 1.14, 'traktor'], kanatli: [0.38, 0.64, 0.88, 'traktor'], misina: [0.16, 0.62, 1.12], motorlu: [0.30, 0.74, 1.05], traktor: [0.36, 0.72, 1], bicer: [0.40, 0.72, 1], itmeli: [0.20, 0, 0.7] }; // [ses, boşta hız, çalışırken hız, sesini ödünç aldığı motor]
 /** Ayrı ayrı kısılabilen dallar. Ses adı burada yoksa `efekt` dalından çalar. */
 export const DALLAR = ['kesim', 'motor', 'adim', 'ortam', 'bildirim'];
-const DAL = { tirnak: 'kesim', kagit: 'kesim', cim: 'kesim', orak: 'kesim', tirpan: 'kesim', adimCim: 'adim', adimBeton: 'adim', kus: 'ortam', tik: 'bildirim' };
+const DAL = { tirnak: 'kesim', kagit: 'kesim', cim: 'kesim', orak: 'kesim', tirpan: 'kesim', bicme: 'kesim', adimCim: 'adim', adimBeton: 'adim', kus: 'ortam', tik: 'bildirim' };
 export class Ses {
   constructor() { this.c = null; this.duzey = { ses: 0.7, muzik: 0.6, efekt: 1 }; for (const k of DALLAR) this.duzey[k] = 1; this.yorgun = 0; this.d = {}; this.m = {}; this.yer = 'baslik'; this.no = 0; }
   ac() {
@@ -15,11 +15,11 @@ export class Ses {
     const n = c.sampleRate * 2; this.gur = c.createBuffer(1, n, c.sampleRate); const d = this.gur.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     // tribün uğultusu: saha biçildikçe yükselir
     this.ug = c.createGain(); this.ug.gain.value = 0; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 0.5; const s = this._gur(f, true); f.connect(this.ug).connect(this.dal.ortam); s.playbackRate.value = 0.8;
-    try { this.isci = new Isci(); this.isci.onmessage = ({ data: m }) => this._geldi(m); this.isci.onerror = () => { this.isci = null; }; this.isci.postMessage({ is: 'efekt', sr: 32000, tur: this.tur = this.duzey.tur || 'yumusak' }); } catch { this.isci = null; }
+    try { this.isci = new Isci(); this.isci.onmessage = ({ data: m }) => this._geldi(m); this.isci.onerror = () => { this.isci = null; }; this.isci.postMessage({ is: 'efekt', sr: 32000, tur: this.tur = this.duzey.tur || 'dogal' }); } catch { this.isci = null; }
   }
   _geldi(m) {
     const c = this.c, b = (l, sr) => { const q = c.createBuffer(l.length, l[0].length, sr); l.forEach((d, i) => q.copyToChannel(d, i)); return q; };
-    if (m.is === 'kesim' && m.tur !== this.tur) return; if (m.is === 'efekt' || m.is === 'kesim') { for (const k in m.s) { if (m.is === 'efekt' && DAL[k] === 'kesim' && m.tur !== this.tur) continue; this.d[k] = m.s[k].map(d => b([d], m.sr)); } if (m.is === 'kesim') { this.ornek('kesim', this.sonKes); return; } this.ortam(); this.muzikBak(); } else { this.m = { [m.ad]: b([m.L, m.R], m.sr) }; this.uretiliyor = null; if (this.istenen === m.ad) this._muzikCal(m.ad); }
+    if (m.is === 'kesim' && m.tur !== this.tur) return; if (m.is === 'efekt' || m.is === 'kesim') { for (const k in m.s) { if (m.is === 'efekt' && DAL[k] === 'kesim' && k !== 'bicme' && m.tur !== this.tur) continue; this.d[k] = m.s[k].map(d => b([d], m.sr)); } if (m.is === 'kesim') { this.ornek('kesim', this.sonKes); return; } this.ortam(); this.muzikBak(); } else { this.m = { [m.ad]: b([m.L, m.R], m.sr) }; this.uretiliyor = null; if (this.istenen === m.ad) this._muzikCal(m.ad); }
   }
   /** Gece modu: yüksek sesler bastırılır, kısık sesler öne çıkar. Tek kanal: iki kulağa da aynı ses gider */
   cikisYap() { const g = this.duzey.gece, c = this.cikis; if (!c) return; this.sik.threshold.value = g ? -34 : -12; this.sik.ratio.value = g ? 12 : 6; this.sik.knee.value = g ? 18 : 30; c.gain.value = g ? 0.9 : 1; c.channelCountMode = this.duzey.mono ? 'explicit' : 'max'; c.channelCount = this.duzey.mono ? 1 : 2; }
@@ -50,8 +50,8 @@ export class Ses {
   kisik(pay) { if (!this.c) return 1; const t = this.c.currentTime, ara = t - (this._kt ?? t); this._kt = t; this.yorgun = ara > 1.6 ? Math.max(0, this.yorgun - ara / 8) : Math.min(1, this.yorgun + pay); return this.duzey.kis === false ? 1 : 1 - 0.5 * this.yorgun; }
   /** `seri` 0-1: ritim yükseldikçe kesme sesi hafifçe incelir */
   kes(id, seri = 0) { const cit = id === 'cit'; if (cit) id = 'cim'; /* çit makası: çim makasının sesi, biraz kalın */ this.sonKes = id; this.cal(id, ({ tirnak: 0.34, kagit: 0.4, cim: 0.46, orak: 0.5, tirpan: 0.55 }[id] || 0.4) * this.kisik(id === 'orak' ? 0.02 : id === 'tirpan' ? 0.035 : 0.01), (0.95 + Math.random() * 0.1) * (1 + 0.1 * seri) * (cit ? 0.84 : 1)); }
-  /** Çim biçilirken hışırtı (makineler) */
-  bic(n) { if (this.c && this.c.currentTime - (this._b || 0) > 0.07) { this._b = this.c.currentTime; this.cal('orak', Math.min(0.15, 0.04 + n * 0.001) * this.kisik(0.0025), 1.1 + Math.random() * 0.5); } }
+  /** Çim biçilirken hışırtı (makineler): kısa aralıklarla üst üste çalar, orağın gerçek kaydı burada vuruş vuruş duyulurdu */
+  bic(n) { if (this.c && this.c.currentTime - (this._b || 0) > 0.07) { this._b = this.c.currentTime; this.cal('bicme', Math.min(0.15, 0.04 + n * 0.001) * this.kisik(0.0025), 1.1 + Math.random() * 0.5); } }
   adim(cim, guc = 1) { this.cal(cim ? 'adimCim' : 'adimBeton', (cim ? 0.12 : 0.1) * guc, 0.9 + Math.random() * 0.2); }
   altin() { this.cal('para', 0.2, 1.12); this.can(2093, 0.05, 0.04); this.can(2637, 0.045, 0.12); }
   sat(k = 1) { const n = Math.min(8, 2 + Math.floor(Math.log10(k + 1) * 1.3)); this.cal('kasa', 0.34); for (let i = 0; i < n; i++) this.cal('para', 0.13 + 0.05 * Math.random(), 0.85 + i * 0.045, 0.1 + i * 0.055, (i % 2 ? 1 : -1) * 0.25); this.hisir(700, 1900, 0.3, 0.09); }

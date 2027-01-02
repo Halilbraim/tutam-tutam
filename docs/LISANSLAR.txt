@@ -1081,3 +1081,27 @@ https://creativecommons.org/publicdomain/zero/1.0/
 
 Copyright (C) 2020 Data Collection AB, Joel Palmius, Jonas Hauquier
 (copyright holders at the point of the release to CC0)
+
+========================================================================
+Freesound kayıtları (makas, orak ve tırpan sesleri
+/ scissors, sickle and scythe sounds)
+========================================================================
+
+Kesme sesleri aşağıdaki kayıtlardan kesildi ve işlendi. Hepsi CC0 1.0
+Universal ile kamu malı olarak yayımlandı.
+
+The cutting sounds were cut and processed from the recordings below, all
+released into the public domain under CC0 1.0 Universal:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Nail Clippers                lucaslara          https://freesound.org/s/154445/
+nail clipper foley 2         lighteningjimmy88  https://freesound.org/s/495858/
+Nail clipping                (user 231372)      https://freesound.org/s/708911/
+Scissor Foley                CVLTIV8R           https://freesound.org/s/800082/
+Scissors Cutting             courtneyeck        https://freesound.org/s/672381/
+garden shears 02             _sinny_            https://freesound.org/s/822427/
+Grass pruner                 jaziel_.arroyo     https://freesound.org/s/850585/
+Grass Rip                    RoyalRose          https://freesound.org/s/560274/
+knife and sickle             hadescolossus      https://freesound.org/s/705228/
+Sickle Wheat                 silencyo           https://freesound.org/s/81721/
+mowing with a scythe         blukotek           https://freesound.org/s/251660/

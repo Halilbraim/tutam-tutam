@@ -1,5 +1,6 @@
 // Efekt seslerinin hammaddesi: her ses burada tek tek üretilir, ses.js çalar. Tarayıcıya bağlı değildir (araclar/dinlet.mjs de kullanır).
 // Çim sesi tek parça hışırtı değil, art arda kopan yüzlerce ince saptır; metal sesi ise birbirine katı olmayan titreşimlerin toplamıdır.
+import { KAYITLAR } from './kesim.gen.js';
 const PI2 = Math.PI * 2;
 export const rast = t => () => { t = (t + 0x6d2b79f5) | 0; let q = Math.imul(t ^ (t >>> 15), 1 | t); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; };
 export const bos = (sr, sn) => new Float32Array(Math.ceil(sr * sn));
@@ -50,9 +51,13 @@ function sav(sr, r, buyuk, a) {
 export const yeniSes = (sr, r, alet, aile) => (alet === 'orak' || alet === 'tirpan' ? sav(sr, r, alet === 'tirpan', AILE[aile]) : kirp(sr, r, alet, AILE[aile]));
 /** Her alet ve ailede kulağa gelen güç eskisiyle aynı kalsın (`node araclar/kirpma.mjs` ölçer) */
 const KES_GUC = { tirnak: { yumusak: 1.11, citir: 1.04, tok: 1.42 }, kagit: { yumusak: 1.34, citir: 1.15, tok: 1.64 }, cim: { yumusak: 1.39, citir: 1.03, tok: 1.47 }, orak: { yumusak: 1.28, citir: 1.05, tok: 1.58 }, tirpan: { yumusak: 1.14, citir: 1.03, tok: 1.34 } };
-/** Kesme seslerinin hepsi: ad -> on iki değişik hâl. tur: AILE'nin adı ya da 'eski' */
-export function kesimSesleri(sr = 32000, tur = 'yumusak') {
-  const r = rast(4711), o = {}; for (const k in KES) o[k] = Array.from({ length: AILE[tur] ? 12 : 5 }, () => { if (!AILE[tur]) return esitle(KES[k](sr, r)); const d = esitle(yeniSes(sr, r, k, tur)), g = KES_GUC[k][tur] * (0.88 + r() * 0.24); for (let i = 0; i < d.length; i++) d[i] *= g; return d; }); return o;
+/** Gerçek kayıtlar örnek başına 8 bittir, µ yasasıyla sıkışık: kısık sesler ince adımlarla durur (sıkıştıran: araclar/kayit.mjs) */
+export const muAc = m => Float32Array.from(atob(m), c => { const v = (c.charCodeAt(0) - 128) / 127; return Math.sign(v) * (256 ** Math.abs(v) - 1) / 255; });
+/** 32 kHz'lik kaydı istenen hıza çevirir */
+const ornekle = (d, sr) => { if (sr === 32000) return d; const k = 32000 / sr, o = new Float32Array(Math.floor(d.length / k)); for (let i = 0; i < o.length; i++) { const x = i * k, a = Math.floor(x); o[i] = d[a] + ((d[a + 1] || 0) - d[a]) * (x - a); } return o; };
+/** Kesme seslerinin hepsi: ad -> değişik hâlleri. tur: 'dogal' (gerçek kayıt), AILE'nin adı ya da 'eski' */
+export function kesimSesleri(sr = 32000, tur = 'dogal') {
+  const r = rast(4711), o = {}; if (tur === 'dogal') { for (const k in KAYITLAR) o[k] = KAYITLAR[k].map(m => { const g = 0.88 + r() * 0.24; return ornekle(muAc(m), sr).map(v => v * g); }); return o; } for (const k in KES) o[k] = Array.from({ length: AILE[tur] ? 12 : 5 }, () => { if (!AILE[tur]) return esitle(KES[k](sr, r)); const d = esitle(yeniSes(sr, r, k, tur)), g = KES_GUC[k][tur] * (0.88 + r() * 0.24); for (let i = 0; i < d.length; i++) d[i] *= g; return d; }); return o;
 }
 /** Patlamalı motor, dönen bir saniyelik döngü: `s` saniyedeki ateşleme */
 function motor(sr, r, s, bas, orta, ust, gurultu, oyna) {
@@ -80,8 +85,8 @@ const TEK = {
   duduk(sr, r) { const d = bos(sr, 0.8); let p = 0, q = 0; for (let i = 0; i < d.length; i++) { const t = i / sr, z = Math.min(1, t * 60) * Math.min(1, (0.8 - t) * 28), b = Math.sin(PI2 * 41 * t); p += PI2 * (2790 + 60 * b) / sr; q += PI2 * (3010 + 40 * b) / sr; d[i] = (Math.sin(p) + 0.6 * Math.sin(q)) * (0.72 + 0.28 * b) * z + (r() * 2 - 1) * 0.12 * z; } return d; },
 };
 /** Bütün sesler: ad -> aynı sesin birkaç değişik hâli */
-export function sesler(sr = 32000, tur = 'yumusak') {
+export function sesler(sr = 32000, tur = 'dogal') {
   const o = kesimSesleri(sr, tur), r = rast(20270), cok = (ad, f, n, t) => { o[ad] = Array.from({ length: n }, () => esitle(f(sr, r), t)); };
-  for (const k in MOTOR) cok('motor-' + k, MOTOR[k], 1); cok('kus', kus, 10); cok('circir', circir, 1); cok('ruzgar', ruzgar, 1);
+  for (const k in MOTOR) cok('motor-' + k, MOTOR[k], 1); o.bicme = kesimSesleri(sr, 'yumusak').orak; cok('kus', kus, 10); cok('circir', circir, 1); cok('ruzgar', ruzgar, 1);
   for (const k in TEK) cok(k, TEK[k], { adimCim: 5, adimBeton: 4, para: 4 }[k] || 1); return o;
 }

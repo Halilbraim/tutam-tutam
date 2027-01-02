@@ -38,7 +38,7 @@ import { yoneticiKur } from './yonetici.js';
 
 const G = window.OYUN = { kip: 'yukleniyor', hazir: false, ritim: 1, ritimT: 0, basladi: false, hiz: 1 };
 const tel = G.tel = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 1100;
-G.ayar = { ...AYAR_ILK, ...kayit.ayarOku() }; if (!(G.ayar.sur >= 2)) G.ayar.gor = { 0: '1', 2: '3', 4: '5' }[G.ayar.gor] || 'oto'; /* 1.4: kalite düzeyleri değişti */ if (G.ayar.sur !== 3) { if (!tel) delete G.ayar.kad; G.ayar.sur = 3; } /* 1.4.3: çizim hafifledi, ekran kartı bir kez daha ölçülsün */ G.ayarYaz = () => kayit.ayarYaz(G.ayar);
+G.ayar = { ...AYAR_ILK, ...kayit.ayarOku() }; if (!G.ayar.kesS) { delete G.ayar.kesimTur; G.ayar.kesS = 1; } /* gerçek kayıtlar geldi: eski seçim ne olursa olsun bir kez Doğal'a geçilir */ if (!(G.ayar.sur >= 2)) G.ayar.gor = { 0: '1', 2: '3', 4: '5' }[G.ayar.gor] || 'oto'; /* 1.4: kalite düzeyleri değişti */ if (G.ayar.sur !== 3) { if (!tel) delete G.ayar.kad; G.ayar.sur = 3; } /* 1.4.3: çizim hafifledi, ekran kartı bir kez daha ölçülsün */ G.ayarYaz = () => kayit.ayarYaz(G.ayar);
 const kipYap = G.kipYap = k => { G.kip = k; document.body.dataset.kip = k; G.ui?.tusYaz(); };
 
 // ---- Kurallar
@@ -154,7 +154,7 @@ G.kisiYap = o => { G.D.kisi = gorunumTemiz(o); gorunumSec(G.D.kisi); };
 G.yeniBasla = z => { if (G.kip !== 'baslik') return; if (G.D.zorluk !== z || KAT !== E.ZORLUKLAR[z].kat) { zorlukKur(z); const g = G.D.kisi; G.D = E.yeniOyun(); G.D.kisi = g; dunyaKur(null); } G.D.takim0 = G.ayar.takim; G.ayar.kisi = G.D.kisi; G.ayarYaz(); G.stad.yapiKur(G.D.yapi); if (G.test) G.basla(); else G.girisYap(); };
 /** Oyuncu tünelinden sahaya yürüyüş (yeni oyun). Herhangi bir tuş ya da dokunuş atlar. */
 const GIRIS = [[0, -49.6, 0.02], [0, -47.2, 0.03], [0, -43.5, 0.05], [0, -39.6, 0.14], [0.6, -37.2, 0.17], [3.1, -34.7, -0.12]].map(([x, z, e]) => [TUNEL_X + x, z, e]), GIRIS_T = 7.4;
-G.sesAyar = () => { const a = G.ayar, v = { ses: a.ses, muzik: a.muzik, efekt: a.efekt, gece: !!a.sesGece, mono: !!a.mono, surekli: !!a.muzikHep, kis: a.kesimKis !== false, tur: a.kesimTur || 'yumusak' }; for (const k of DALLAR) v[k] = a[k] ??= a.efekt; /* eski ayarlarda yalnız Efektler vardı: yeni dallar onun düzeyinden başlar */ G.ses.ayarla(v); };
+G.sesAyar = () => { const a = G.ayar, v = { ses: a.ses, muzik: a.muzik, efekt: a.efekt, gece: !!a.sesGece, mono: !!a.mono, surekli: !!a.muzikHep, kis: a.kesimKis !== false, tur: a.kesimTur || 'dogal' }; for (const k of DALLAR) v[k] = a[k] ??= a.efekt; /* eski ayarlarda yalnız Efektler vardı: yeni dallar onun düzeyinden başlar */ G.ses.ayarla(v); };
 G.girisYap = () => { G.ses.ac(); G.sesAyar(); G.girdi.kilitle(); G.giris = { t: 0 }; ortak.uN.value.set(0, 0, 0, 0); G.D.yer = null; const o = G.oyuncu; o.yon = o.govde = Math.PI; kipYap('giris'); };
 G.girisBitir = () => { if (!G.giris) return; G.giris = null; const o = G.oyuncu, s = GIRIS[GIRIS.length - 1]; o.x = s[0]; o.z = s[1]; o.yon = o.govde = Math.PI - 0.25; o.egim = -0.62; G.girdi.birak(); G.girdi.bx = G.girdi.by = 0; G.basla(); };
 function girisAdim(d) {

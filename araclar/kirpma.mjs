@@ -15,7 +15,7 @@ function kulak(d, sr) {
 const ALETLER = { tirnak: ['Tırnak makası', 300], kagit: ['Kâğıt makası', 300], cim: ['Çim makası', 330], orak: ['Orak', 600], tirpan: ['Tırpan', 1150] };
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const sr = 32000, r = rast(4242), olc = {}; for (const al in ALETLER) { const ort = f => { const q = Array.from({ length: 8 }, () => kulak(esitle(f()), sr)); return ['guc', 'yor', 'orta'].map(k => q.reduce((t, x) => t + x[k], 0) / q.length); }; const e = ort(() => KES[al](sr, r)); olc[al] = { eski: [1, e[1], e[2]] }; for (const a in AILE) { const y = ort(() => yeniSes(sr, r, al, a)); olc[al][a] = [Math.sqrt(e[0] / y[0]), y[1], y[2]]; } console.log(al.padEnd(7), Object.entries(olc[al]).map(([k, [g, y, o]]) => `${k}: güç ×${g.toFixed(2)}, yoran bant %${(y * 100).toFixed(0)}, ağırlık ${o.toFixed(0)} Hz`).join(' | ')); }
-  const sen = readFileSync(new URL('../src/sentez.js', import.meta.url), 'utf8').replace(/^export /gm, '').replace(/^\/\*\* Bütün sesler[\s\S]*$/m, '');
+  const sen = readFileSync(new URL('../src/sentez.js', import.meta.url), 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '').replace(/^\/\*\* Bütün sesler[\s\S]*$/m, '');
   const guc = Object.fromEntries(Object.entries(olc).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).map(([q, x]) => [q, +x[0].toFixed(3)]))]));
   mkdirSync(new URL('../dinle/', import.meta.url), { recursive: true }); writeFileSync(new URL('../dinle/kirpma.html', import.meta.url), sayfa(sen, guc)); console.log('dinle/kirpma.html yazıldı');
 }
